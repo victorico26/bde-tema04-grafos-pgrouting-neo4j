@@ -39,7 +39,7 @@ La comparación se hace en tres niveles:
 
 | Código | Experimento | Estado |
 |:--|:--|:--|
-| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Dijkstra medido en escala `s`; faltan A*, escalas `m` y `l` |
+| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Escalas `s` y `m` medidas; falta `l` |
 | E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
 | E3 | Pesos dinámicos (cierres y congestión) | Por hacer |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
@@ -144,6 +144,37 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
    python codigo/04_benchmark.py --escala s
    python codigo/04_benchmark.py --escala s --peso longitud_m
    ```
+
+### 2026-11-17: escala `m` (Bogotá D. C.), el cruce
+
+- Red: 59.314 nodos, 148.177 aristas, 10.988,4 km; idéntica en ambos motores.
+  Proyección en GDS: 1,34 s (casi igual que en `s`: domina un costo fijo).
+- Entorno: Neo4j con heap 2G y caché 1G; WSL limitado a 10 GB; archivo de paginación
+  de Windows ampliado a 16–32 GB (con 2 GB, Docker se caía por falta de memoria confirmada).
+
+Latencia en el servidor, mediana en ms, peso `tiempo_s` (70 pares × 5 repeticiones):
+
+| Motor | Algoritmo | Escala `s` | Escala `m` | `m`, rutas 0–1 km | `m`, rutas 32–64 km |
+|:--|:--|--:|--:|--:|--:|
+| pgRouting | Dijkstra | 2,1 | 161,0 | 175,2 | 167,7 |
+| pgRouting | Dijkstra bidireccional | 2,3 | 160,5 | 173,2 | 164,8 |
+| pgRouting | A* | 2,4 | 179,6 | 187,9 | 196,7 |
+| Neo4j GDS | Dijkstra | 4 | 12 | 6 | 33 |
+| Neo4j GDS | A* | 5 | 22 | 6,5 | 78 |
+
+Lecturas:
+
+- **La ventaja se invierte entre `s` y `m`.** Con 50 veces más aristas, pgRouting pasa
+  de 2,1 a 161 ms (unas 77 veces) y GDS de 4 a 12 ms. En `m`, GDS es unas 13 veces
+  más rápido en la mediana y unas 5 veces más rápido en las rutas más largas.
+- pgRouting tiene un piso de unos 150 ms que no depende de la distancia: es la lectura
+  de las 148.177 aristas y la construcción del grafo en cada consulta. GDS, con el grafo
+  ya en memoria, crece con la distancia (de 6 a 33 ms).
+- A* empeora en ambos motores. En GDS, la heurística en millas náuticas es despreciable
+  frente a pesos en segundos o metros, y su costo de cálculo no se compensa. En
+  pgRouting, A* además lee cuatro columnas más (x1, y1, x2, y2) en cada consulta.
+- `pgr_bdDijkstra` sigue sin ser óptimo: 5 de 70 pares con `tiempo_s` (exceso hasta
+  1,9 %) y 9 de 70 con `longitud_m` (hasta 5,0 %), repartidos en todos los rangos.
 
 ## Escalas m y l
 
