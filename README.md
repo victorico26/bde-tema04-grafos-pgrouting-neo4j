@@ -16,7 +16,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/01_descargar_red_osm.py` | Descarga la red vial de OSM y la exporta a CSV | Apoyo |
 | `codigo/02_cargar_postgis.sql` | Carga los CSV en PostgreSQL/PostGIS | Apoyo |
 | `codigo/03_cargar_neo4j.cypher` | Carga los mismos CSV en Neo4j y proyecta el grafo | Apoyo |
-| `codigo/04_benchmark.py` | Mide latencias de camino mínimo en ambos motores | Apoyo |
+| `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
 | `data_heavy/` | Datos descargados y resultados (ignorado por Git) | No se versiona |
 
 La carpeta de código se llama `codigo/` y no `scripts/` porque el `.gitignore`
@@ -66,6 +66,16 @@ llamada al procedimiento GDS) domina. La hipótesis para la Fase 2 es que la
 ventaja se invierte al crecer la red, porque pgRouting reconstruye el grafo en
 cada consulta y GDS no.
 
+### 2026-11-17: benchmark de E1 ampliado
+
+- Mide latencia desde el cliente y dentro del servidor, con calentamiento descartado,
+  pares estratificados por distancia en línea recta y orden de ejecución aleatorio.
+- A* en pgRouting usa la heurística 4 (euclidiana) con un factor admisible calculado
+  desde los datos; la heurística por defecto (5, Manhattan) puede sobrestimar.
+- Hallazgo por confirmar en pgRouting 4.0.0: en una prueba con pgRouting 3.6.1 sobre la
+  red de Chapinero, `pgr_bdDijkstra` devolvió un costo mayor que el óptimo en 2 de 20
+  pares (dirigido, sin aristas paralelas ni bucles). Dijkstra, A* y GDS coincidieron.
+
 ## Primeros pasos
 
 Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code.
@@ -109,7 +119,8 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
 6. Medir:
 
    ```bash
-   python codigo/04_benchmark.py --escala s --pares 50 --repeticiones 5
+   python codigo/04_benchmark.py --escala s
+   python codigo/04_benchmark.py --escala s --peso longitud_m
    ```
 
 ## Pendientes por confirmar

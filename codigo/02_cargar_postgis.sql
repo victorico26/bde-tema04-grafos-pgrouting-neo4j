@@ -39,6 +39,19 @@ ALTER TABLE red.aristas ADD COLUMN geom geometry(LineString, 4326);
 UPDATE red.aristas SET geom = ST_GeomFromText(wkt, 4326);
 ALTER TABLE red.aristas DROP COLUMN wkt;
 
+-- Coordenadas de los extremos de cada arista: las exige pgr_aStar para su heurística
+ALTER TABLE red.aristas
+    ADD COLUMN x1 double precision,
+    ADD COLUMN y1 double precision,
+    ADD COLUMN x2 double precision,
+    ADD COLUMN y2 double precision;
+
+UPDATE red.aristas a
+SET x1 = ns.lon, y1 = ns.lat, x2 = nt.lon, y2 = nt.lat
+FROM red.nodos ns, red.nodos nt
+WHERE ns.id = a.source
+  AND nt.id = a.target;
+
 -- 4. Índices: GiST para filtros espaciales, B-tree para la adyacencia
 CREATE INDEX idx_nodos_geom ON red.nodos USING gist (geom);
 CREATE INDEX idx_aristas_geom ON red.aristas USING gist (geom);
