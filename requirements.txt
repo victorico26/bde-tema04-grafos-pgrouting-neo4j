@@ -2,3 +2,4 @@
 osmnx==2.1.2
 psycopg2-binary
 neo4j
+osmium==4.3.2

@@ -217,6 +217,23 @@ python codigo/04_benchmark.py --peso longitud_m
 En la escala `l` conviene reducir la muestra, porque cada consulta de pgRouting
 reconstruye un grafo grande: `--pares-por-rango 5 --repeticiones 3`.
 
+### Escala `l` desde un archivo de Geofabrik
+
+Los servidores públicos de Overpass no responden la consulta de Bogotá más
+Cundinamarca (seis intentos agotados en tres servidores el 2026-11-17). En su lugar
+se descarga el extracto de Colombia de Geofabrik y la red se recorta localmente con
+el mismo filtro `drive` de osmnx:
+
+```bash
+pip install -r requirements.txt
+New-Item -ItemType Directory -Force data_heavy\osm
+curl.exe -L -o data_heavy\osm\colombia-latest.osm.pbf https://download.geofabrik.de/south-america/colombia-latest.osm.pbf
+python codigo/01_descargar_red_osm.py --escala l --pbf data_heavy/osm/colombia-latest.osm.pbf
+```
+
+Con `--pbf` también se pueden regenerar `s` y `m` desde el mismo archivo, para que
+las tres escalas compartan fecha de corte.
+
 ## Pendientes por confirmar
 
 - [ ] Con el profesor: fecha exacta de la sesión 14B y del avance de la semana 10.
