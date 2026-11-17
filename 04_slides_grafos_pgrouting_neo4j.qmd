@@ -1,0 +1,90 @@
+---
+title: "Neo4j Spatial frente a pgRouting"
+subtitle: "Bases de datos espaciales orientadas a grafos y análisis de redes"
+author: "Equipo 04"
+date: today
+bibliography: references.bib
+format:
+  revealjs:
+    theme: default
+    slide-number: true
+    hash-type: number
+    preview-links: auto
+    transition: fade
+    width: 1280
+    height: 720
+    margin: 0.08
+---
+
+<!-- Bloque 1: 30 minutos. Unas 16 diapositivas, cerca de 2 minutos por diapositiva. -->
+
+## Agenda
+
+1. El problema: redes en un motor relacional
+2. Dos modelos de datos para un mismo grafo
+3. Arquitectura interna de cada tecnología
+4. Diseño experimental
+5. Resultados
+6. Criterios de elección
+
+## El problema
+
+<!-- Un caso concreto: ruta e isócrona sobre la red vial. Qué hace costosa la consulta en SQL. -->
+
+## Modelo relacional topológico
+
+<!-- Tabla de aristas con source, target y cost. Diagrama pequeño. -->
+
+## Modelo de grafos de propiedades
+
+<!-- Nodos, relaciones y propiedades. El mismo tramo vial en ambos modelos. -->
+
+## Adyacencia libre de índices
+
+<!-- Qué es, y por qué no basta para explicar las diferencias con pgRouting. -->
+
+## Arquitectura de pgRouting
+
+<!-- De la consulta de aristas al grafo en memoria, en cada llamada. -->
+
+## Arquitectura de Neo4j con GDS
+
+<!-- Almacén nativo, proyección en memoria, y las tres piezas espaciales. -->
+
+## SQL frente a Cypher
+
+<!-- La misma consulta de camino mínimo en ambos lenguajes, lado a lado. -->
+
+## Preguntas orientadoras
+
+<!-- Las dos preguntas y la hipótesis de cada una. -->
+
+## Datos y entorno
+
+<!-- Red de OSM en tres escalas, contenedores y versiones. -->
+
+## Batería de experimentos
+
+<!-- Tabla E1 a E5 con su métrica. -->
+
+## Resultados: camino mínimo
+
+<!-- Gráfica de latencia por escala. -->
+
+## Resultados: isócronas y pesos dinámicos
+
+<!-- Gráfica y hallazgo principal. -->
+
+## Resultados: concurrencia
+
+<!-- Consultas por segundo frente a clientes. -->
+
+## Precisión e integridad frente a OGC
+
+<!-- Qué soporta cada motor y qué se pierde. -->
+
+## Criterios de elección
+
+<!-- Cuándo usar cada tecnología. Cierre y paso al taller. -->
+
+## Referencias

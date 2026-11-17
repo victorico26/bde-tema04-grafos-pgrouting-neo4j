@@ -1,0 +1,19 @@
+# Datos descargados, plugins y resultados de mediciones (pesados o regenerables)
+data_heavy/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Salidas de Quarto
+.quarto/
+_freeze/
+*.html
+*_files/
+*.pdf
+
+# Archivos del sistema anfitrión
+Thumbs.db
+desktop.ini
+.DS_Store

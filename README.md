@@ -1,0 +1,126 @@
+# Tema 04: Neo4j Spatial frente a pgRouting
+
+Espacio de trabajo del Equipo 04 para el proyecto final de Bases de datos espaciales.
+Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min de debate.
+
+## Contenido de la carpeta
+
+| Archivo | Para qué sirve | Entregable oficial |
+|:--|:--|:-:|
+| `04_informe_grafos_pgrouting_neo4j.qmd` | Reporte científico (capítulo del libro) | Sí |
+| `04_slides_grafos_pgrouting_neo4j.qmd` | Diapositivas RevealJS del Bloque 1 | Sí |
+| `04_taller_grafos_pgrouting_neo4j.qmd` | Guía del laboratorio del Bloque 2 | Sí |
+| `references.bib` | Bibliografía en BibTeX | Sí |
+| `docker-compose.neo4j.yml` | Servicio de Neo4j que se suma al compose del curso | Apoyo |
+| `codigo/01_descargar_red_osm.py` | Descarga la red vial de OSM y la exporta a CSV | Apoyo |
+| `codigo/02_cargar_postgis.sql` | Carga los CSV en PostgreSQL/PostGIS | Apoyo |
+| `codigo/03_cargar_neo4j.cypher` | Carga los mismos CSV en Neo4j y proyecta el grafo | Apoyo |
+| `codigo/04_benchmark.py` | Mide latencias de camino mínimo en ambos motores | Apoyo |
+| `data_heavy/` | Datos descargados y resultados (ignorado por Git) | No se versiona |
+
+La carpeta de código se llama `codigo/` y no `scripts/` porque el `.gitignore`
+del curso excluye cualquier carpeta `scripts/`. Por la misma regla, todo lo que
+quede en `data_heavy/` no se sube al repositorio.
+
+## Idea central del proyecto
+
+Ambos motores reciben **exactamente el mismo grafo** (los mismos CSV de nodos y
+aristas), de modo que cualquier diferencia medida se debe al motor y no a los datos.
+
+La comparación se hace en tres niveles:
+
+1. **Motor puro:** CTE recursiva en SQL frente a un recorrido en Cypher.
+2. **Librería de grafos:** pgRouting frente a Graph Data Science (GDS).
+3. **Costo de preparación:** pgRouting arma el grafo en cada consulta; GDS lo
+   proyecta una vez en memoria y debe reproyectar si cambian los pesos.
+
+## Experimentos
+
+| Código | Experimento | Estado |
+|:--|:--|:--|
+| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Código base listo, falta ejecutar |
+| E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
+| E3 | Pesos dinámicos (cierres y congestión) | Por hacer |
+| E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
+| E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
+
+## Primeros pasos
+
+Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code.
+
+1. Levantar Neo4j junto al entorno del curso, desde la raíz del repositorio:
+
+   ```bash
+   docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d neo4j
+   ```
+
+2. Comprobar que pgRouting existe en la base del curso y anotar la versión:
+
+   ```bash
+   psql -h localhost -p 5434 -U profe_unal -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting; SELECT pgr_version();"
+   ```
+
+3. Descargar la red pequeña (escala `s`), desde la carpeta del tema:
+
+   ```bash
+   pip install osmnx
+   python codigo/01_descargar_red_osm.py --escala s
+   ```
+
+4. Cargar en PostgreSQL/PostGIS:
+
+   ```bash
+   psql -h localhost -p 5434 -U profe_unal -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
+   psql -h localhost -p 5434 -U profe_unal -d bde_tema04 -f codigo/02_cargar_postgis.sql
+   ```
+
+5. Cargar en Neo4j:
+
+   ```bash
+   docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 < codigo/03_cargar_neo4j.cypher
+   ```
+
+6. Medir:
+
+   ```bash
+   pip install psycopg2-binary neo4j
+   python codigo/04_benchmark.py --escala s --pares 50 --repeticiones 5
+   ```
+
+## Pendientes por confirmar
+
+- [ ] Con el profesor: fecha exacta de la sesión 14B y del avance de la semana 10.
+- [ ] Con el profesor: cómo se entrega (el clon local apunta al repositorio del
+      libro; falta saber si es por *fork* y *pull request* o por repositorio propio).
+- [ ] Versión de pgRouting del contenedor `postgis_unal:v1.12`.
+- [ ] Que el primer arranque de Neo4j descargue GDS y APOC sin errores (`docker logs contenedor_neo4j_tema04`).
+- [ ] Región definitiva para las tres escalas (por defecto: Chapinero, Bogotá y Cundinamarca).
+- [ ] Soporte de CRS en los puntos nativos de Neo4j frente a EPSG:9377.
+- [ ] Unidades de la heurística de A* en GDS (millas náuticas según la documentación).
+
+## Reparto sugerido para dos personas
+
+| Frente | Integrante A | Integrante B |
+|:--|:--|:--|
+| Motor | PostgreSQL/PostGIS y pgRouting | Neo4j, GDS y plugin Spatial |
+| Experimentos | E1 y E2 en pgRouting, E4 | E1 y E2 en Neo4j, E3 |
+| Informe | Marco relacional, diseño experimental, resultados | Marco de grafos, E5, discusión |
+| Sesión | Conduce el taller en PostGIS | Conduce el taller en Neo4j |
+| Compartido | Datos, benchmark, diapositivas y ensayo cronometrado | |
+
+## Cronograma
+
+| Semana | Meta |
+|:--|:--|
+| 10 | Entorno funcionando, red `s` en ambos motores, un camino mínimo en cada uno (avance) |
+| 11 | Escalas `m` y `l`, E1 y E2 completos |
+| 12 | E3, E4, E5 y gráficas |
+| 13 | Informe, diapositivas y ensayo del taller |
+| 14 | Sesión 14B |
+
+## Reglas de trabajo
+
+- Un *commit* por avance pequeño, con mensaje descriptivo. La rúbrica penaliza la entrega en un único *commit*.
+- Cada integrante trabaja en su rama y se integra por *pull request* al otro.
+- Etiquetas de bloque en `kebab-case` con prefijos `setup-`, `docker-`, `ddl-`, `dml-`, `query-`, `audit-`, `export-`.
+- Encabezados en *Sentence case*, redacción impersonal y una línea en blanco antes de listas, tablas y bloques de código.

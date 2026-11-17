@@ -1,0 +1,190 @@
+---
+engine: knitr
+execute:
+  echo: true
+  warning: false
+  message: false
+bibliography: references.bib
+format:
+  html:
+    css: ../../styles.css
+    toc: true
+    number-sections: true
+  pdf:
+    documentclass: scrreprt
+    number-sections: true
+    toc: false
+---
+
+# Bases de datos espaciales orientadas a grafos y análisis de redes: Neo4j Spatial frente a pgRouting {#sec-tema04-grafos-pgrouting-neo4j}
+
+<!-- Autores: Equipo 04. Completar nombres. -->
+
+## Resumen
+
+<!-- 150 a 200 palabras: problema, método, resultado principal y conclusión. Se escribe al final. -->
+
+## Introducción
+
+<!--
+Qué debe quedar claro aquí:
+- Por qué el análisis de redes (vial, hidrológica, de servicios) tensiona al modelo relacional.
+- Cuál es el cuello de botella concreto: la adyacencia se resuelve con uniones e índices.
+- Qué propone el modelo de grafos de propiedades.
+- Qué se compara y con qué alcance.
+-->
+
+## Marco teórico
+
+### Modelo relacional topológico: tablas de aristas y nodos
+
+<!-- Estructura source/target/cost, rol de los índices B-tree y GiST, relación con el capítulo @sec-topologia-pgrouting. -->
+
+### Modelo de grafos de propiedades y adyacencia libre de índices
+
+<!-- Nodos, relaciones y propiedades; cómo se almacena la adyacencia en Neo4j [@robinson2015; @angles2008]. -->
+
+### Algoritmos de camino mínimo
+
+El algoritmo de Dijkstra [@dijkstra1959] resuelve el camino mínimo desde un origen $s$ sobre un grafo $G = (V, E)$ con pesos no negativos, con complejidad:
+
+$$
+O\left((|V| + |E|) \log |V|\right)
+$$ {#eq-complejidad-dijkstra}
+
+El algoritmo A* [@hart1968] prioriza la expansión según una función de evaluación que suma el costo acumulado y una estimación del costo restante:
+
+$$
+f(n) = g(n) + h(n)
+$$ {#eq-funcion-astar}
+
+<!-- Explicar la condición de admisibilidad de h(n) y qué heurística usa cada motor. -->
+
+### Lenguajes de consulta: SQL frente a Cypher y GQL
+
+<!-- CTE recursivas en SQL; Cypher [@francis2018] y el estándar ISO/IEC GQL [@isogql2024]. -->
+
+### Soporte espacial y estándares OGC
+
+<!-- Simple Features [@ogcsfs2011] en PostGIS; en Neo4j distinguir: puntos nativos, GDS y plugin Neo4j Spatial [@neo4jspatial]. -->
+
+## Arquitectura de las tecnologías evaluadas
+
+### pgRouting sobre PostgreSQL/PostGIS
+
+<!-- La consulta de aristas (edges_sql) se materializa en un grafo en memoria en cada llamada [@pgroutingdocs]. -->
+
+### Neo4j, Graph Data Science y Neo4j Spatial
+
+<!-- Almacén nativo, proyección en memoria de GDS [@neo4jgds], y rol del plugin Spatial. -->
+
+@tbl-comparacion-arquitecturas resume las diferencias de arquitectura.
+
+| Aspecto | PostgreSQL/PostGIS + pgRouting | Neo4j + GDS |
+|:--|:--|:--|
+| Modelo de datos | | |
+| Almacenamiento de la adyacencia | | |
+| Construcción del grafo de trabajo | | |
+| Lenguaje de consulta | | |
+| Tipos geométricos y CRS | | |
+| Modelo transaccional | | |
+
+: Comparación de arquitecturas para el análisis de redes {#tbl-comparacion-arquitecturas}
+
+## Preguntas orientadoras e hipótesis
+
+Las preguntas orientadoras del tema son:
+
+1. ¿En qué magnitud supera la adyacencia libre de índices de Neo4j la latencia de las consultas relacionales recursivas con índices GiST en caminos mínimos?
+
+2. ¿Qué limitaciones de precisión métrica e integridad topológica presentan los modelos de propiedades de grafos frente a los estándares OGC implementados en motores objeto-relacionales?
+
+<!--
+Precisión metodológica importante para la pregunta 1: pgRouting no ejecuta SQL
+recursivo, sino que carga las aristas a un grafo en memoria. Por eso la comparación
+se plantea en tres niveles (ver sección de diseño experimental).
+
+Redactar una hipótesis por pregunta, verificable con las métricas definidas.
+-->
+
+## Diseño experimental
+
+### Conjunto de datos
+
+<!-- Fuente (OpenStreetMap vía OSMnx [@boeing2017]), región, fecha de descarga y licencia. -->
+
+| Escala | Región | Nodos | Aristas | Longitud total (km) |
+|:--|:--|--:|--:|--:|
+| S | | | | |
+| M | | | | |
+| L | | | | |
+
+: Redes viales utilizadas en las tres escalas del experimento {#tbl-escalas-red}
+
+### Entorno de ejecución
+
+<!-- Hardware del equipo, versión de Docker, imágenes y versiones exactas, memoria asignada a cada motor. -->
+
+| Componente | Versión | Configuración relevante |
+|:--|:--|:--|
+| PostgreSQL | | |
+| PostGIS | | |
+| pgRouting | | |
+| Neo4j | | |
+| Graph Data Science | | |
+| Neo4j Spatial | | |
+
+: Versiones y configuración del entorno contenerizado {#tbl-entorno-ejecucion}
+
+### Niveles de comparación
+
+1. **Motor puro:** CTE recursiva en SQL frente a recorrido en Cypher, sin librerías de grafos.
+
+2. **Librería de grafos:** `pgr_dijkstra` y `pgr_aStar` frente a los algoritmos equivalentes de GDS.
+
+3. **Costo de preparación:** construcción del grafo por consulta en pgRouting frente a proyección única en GDS.
+
+### Experimentos
+
+| Código | Experimento | Variable independiente | Métrica principal |
+|:--|:--|:--|:--|
+| E1 | Camino mínimo | Escala de la red y distancia entre origen y destino | Latencia p50 y p95 |
+| E2 | Isócronas | Umbral de tiempo (10, 20 y 30 min) | Latencia y nodos alcanzados |
+| E3 | Pesos dinámicos | Fracción de aristas actualizadas | Tiempo hasta la primera consulta correcta |
+| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 |
+| E5 | Precisión e integridad | CRS, tipo geométrico y regla topológica | Error métrico y capacidades soportadas |
+
+: Batería de experimentos del proyecto {#tbl-experimentos}
+
+### Protocolo de medición
+
+<!--
+- Repeticiones por consulta y descarte de la primera ejecución (frío frente a caliente).
+- Semilla fija para los pares origen-destino.
+- CPU, memoria y E/S con docker stats; planes con EXPLAIN (ANALYZE, BUFFERS) y PROFILE.
+- Verificación de que ambos motores devuelven el mismo costo óptimo.
+-->
+
+## Resultados
+
+### Camino mínimo (E1)
+
+### Isócronas (E2)
+
+### Pesos dinámicos (E3)
+
+### Concurrencia (E4)
+
+### Precisión métrica e integridad topológica (E5)
+
+<!-- Cada subsección: una figura o tabla con etiqueta (#fig-..., #tbl-...) citada en el texto con @fig-... o @tbl-... -->
+
+## Discusión
+
+<!-- Responder las dos preguntas orientadoras con los datos. Cuándo conviene cada motor. Amenazas a la validez. -->
+
+## Conclusiones
+
+## Reproducibilidad
+
+<!-- Enlace al repositorio, comandos para replicar, y ubicación de los datos abiertos. -->

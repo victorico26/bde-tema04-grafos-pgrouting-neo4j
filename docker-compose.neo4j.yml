@@ -1,0 +1,38 @@
+# Servicio de Neo4j para el Tema 04. No reemplaza el compose del curso: se suma a él.
+#
+# Uso (desde la raíz del repositorio, donde está docker-compose.yml):
+#   docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d neo4j
+#
+# Al combinarse con el compose del curso, Neo4j queda en la misma red interna que
+# contenedor_sig_unal y contenedor_postgis_unal. Las rutas relativas se resuelven
+# desde la raíz del repositorio.
+
+services:
+  neo4j:
+    # Versión fijada: 5.26 es la serie LTS para la que existe el plugin Spatial 5.26.0
+    image: neo4j:5.26.0
+    container_name: contenedor_neo4j_tema04
+    environment:
+      - NEO4J_AUTH=neo4j/geomatica2025
+      # GDS (ruteo) y APOC se descargan en el primer arranque, en la versión compatible
+      - NEO4J_PLUGINS=["apoc", "graph-data-science"]
+      - NEO4J_dbms_security_procedures_unrestricted=gds.*,apoc.*,spatial.*
+      # Memoria: ajustar según el equipo y reportar estos valores en el informe
+      - NEO4J_server_memory_heap_initial__size=1G
+      - NEO4J_server_memory_heap_max__size=2G
+      - NEO4J_server_memory_pagecache_size=1G
+    ports:
+      # Neo4j Browser (HTTP) y protocolo Bolt
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data_tema04:/data
+      # Carpeta desde la que LOAD CSV lee nodos.csv y aristas.csv
+      - ./proyectos/tema_04_grafos_pgrouting_neo4j/data_heavy/import:/import
+      # Experimento E5 (plugin Neo4j Spatial): descargar el .jar 5.26.0 desde
+      # https://github.com/neo4j-contrib/spatial/releases a data_heavy/plugins
+      # y descomentar la línea siguiente.
+      # - ./proyectos/tema_04_grafos_pgrouting_neo4j/data_heavy/plugins:/plugins
+
+volumes:
+  neo4j_data_tema04:
