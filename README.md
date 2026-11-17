@@ -72,9 +72,31 @@ cada consulta y GDS no.
   pares estratificados por distancia en línea recta y orden de ejecución aleatorio.
 - A* en pgRouting usa la heurística 4 (euclidiana) con un factor admisible calculado
   desde los datos; la heurística por defecto (5, Manhattan) puede sobrestimar.
-- Hallazgo por confirmar en pgRouting 4.0.0: en una prueba con pgRouting 3.6.1 sobre la
-  red de Chapinero, `pgr_bdDijkstra` devolvió un costo mayor que el óptimo en 2 de 20
-  pares (dirigido, sin aristas paralelas ni bucles). Dijkstra, A* y GDS coincidieron.
+
+Resultados en red `s` (40 pares estratificados × 5 repeticiones, mediana en ms):
+
+| Motor | Algoritmo | Servidor 0–1 km | Servidor 4–8 km | Cliente (todos) |
+|:--|:--|--:|--:|--:|
+| pgRouting | Dijkstra | 2,07 | 2,18 | 3,66 |
+| pgRouting | Dijkstra bidireccional | 2,11 | 2,38 | 3,79 |
+| pgRouting | A* | 2,30 | 2,45 | 3,97 |
+| Neo4j GDS | Dijkstra | 3 | 4 | 7,34 |
+| Neo4j GDS | A* | 4 | 5 | 7,95 |
+
+: Peso `tiempo_s`. Con `longitud_m` el patrón es el mismo.
+
+Lecturas:
+
+- En pgRouting el tiempo casi no crece con la distancia: lo domina la construcción
+  del grafo a partir de la consulta de aristas, no la búsqueda. En GDS, con el grafo
+  ya proyectado, el tiempo sí crece con la distancia. Es el mecanismo de la hipótesis
+  de cruce al aumentar el tamaño de la red.
+- A* no mejora a Dijkstra en esta escala en ningún motor.
+- Sobrecosto cliente–servidor: unos 1,5 ms en pgRouting y unos 3 ms en Neo4j.
+- **`pgr_bdDijkstra` no es óptimo en pgRouting 4.0.0:** costo mayor que Dijkstra en
+  3 de 40 pares con `tiempo_s` (exceso de 0,07 % a 3,3 %) y 1 de 40 con `longitud_m`
+  (7,0 %), determinista entre repeticiones. Los mismos pares fallaron en una prueba
+  con pgRouting 3.6.1. Dijkstra, A* y GDS coinciden en todos los pares.
 
 ## Primeros pasos
 
