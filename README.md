@@ -39,11 +39,32 @@ La comparación se hace en tres niveles:
 
 | Código | Experimento | Estado |
 |:--|:--|:--|
-| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Código base listo, falta ejecutar |
+| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Dijkstra medido en escala `s`; faltan A*, escalas `m` y `l` |
 | E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
 | E3 | Pesos dinámicos (cierres y congestión) | Por hacer |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
+
+## Bitácora de resultados
+
+### 2026-11-17: Fase 1 completa (red `s`, Chapinero)
+
+- Red: 1.530 nodos, 2.964 aristas, 277,6 km; conteos idénticos en PostGIS y Neo4j, 0 geometrías inválidas.
+- Proyección del grafo en GDS: 1,3 s.
+- E1, Dijkstra, 50 pares × 5 repeticiones, latencia medida desde el cliente: 0 de 50 pares con costo distinto entre motores.
+
+| Motor | p50 (ms) | p95 (ms) | Primera consulta en frío (ms) |
+|:--|--:|--:|--:|
+| pgRouting | 3,7 | 4,5 | 45 |
+| Neo4j GDS | 9,9 | 17,1 | 2.241 |
+
+: Latencias en caliente (repeticiones 2 a 5) y primera consulta absoluta.
+
+Lectura preliminar: en una red pequeña, pgRouting construye el grafo en
+memoria tan rápido que el costo fijo de Neo4j (Bolt, planificación de Cypher y
+llamada al procedimiento GDS) domina. La hipótesis para la Fase 2 es que la
+ventaja se invierte al crecer la red, porque pgRouting reconstruye el grafo en
+cada consulta y GDS no.
 
 ## Primeros pasos
 
@@ -116,7 +137,7 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
 
 | Semana | Meta |
 |:--|:--|
-| 10 | Entorno funcionando, red `s` en ambos motores, un camino mínimo en cada uno (avance) |
+| 10 | Entorno funcionando, red `s` en ambos motores, un camino mínimo en cada uno (avance) ✔ |
 | 11 | Escalas `m` y `l`, E1 y E2 completos |
 | 12 | E3, E4, E5 y gráficas |
 | 13 | Informe, diapositivas y ensayo del taller |
