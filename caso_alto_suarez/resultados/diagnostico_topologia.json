@@ -1,0 +1,43 @@
+{
+  "srid": 9377,
+  "area_uh_km2": 1926.0,
+  "tramos_originales": 10133,
+  "longitud_total_km": 7336.4,
+  "km_por_tipo_via": {
+    "1": 179,
+    "2": 92,
+    "3": 35,
+    "4": 469,
+    "5": 1317,
+    "6": 825,
+    "7": 4419
+  },
+  "como_viene": {
+    "nodos": 17348,
+    "extremos_colgantes": 15456,
+    "componentes": 7231
+  },
+  "partida_en_cruces": {
+    "tramos": 20645,
+    "nodos": 17348,
+    "extremos_colgantes": 5497,
+    "componentes": 486,
+    "componente_principal_nodos": 16035,
+    "componente_principal_tramos": 19797,
+    "componente_principal_km": 7085.4
+  },
+  "sedes": {
+    "Chiquinquirá": {
+      "distancia_a_via_m": 82.9,
+      "en_componente_principal": true
+    },
+    "Ubaté": {
+      "distancia_a_via_m": 169.5,
+      "en_componente_principal": true
+    },
+    "Ráquira": {
+      "distancia_a_via_m": 0.5,
+      "en_componente_principal": true
+    }
+  }
+}
