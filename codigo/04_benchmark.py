@@ -38,6 +38,7 @@ PGPASSWORD, PGDATABASE, NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD).
 
 import argparse
 import csv
+import json
 import math
 import os
 import random
@@ -51,6 +52,7 @@ from neo4j import GraphDatabase
 
 RAIZ = Path(__file__).resolve().parent.parent
 NODOS_CSV = RAIZ / "data_heavy" / "import" / "nodos.csv"
+METADATOS = RAIZ / "data_heavy" / "import" / "metadatos.json"
 RESULTADOS = RAIZ / "data_heavy" / "resultados"
 
 PESOS = ("tiempo_s", "longitud_m")
@@ -247,9 +249,9 @@ def imprimir_resumen(filas):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--escala", default="s", help="Etiqueta de la red cargada (s, m, l)")
+    parser.add_argument("--escala", help="Etiqueta de la red; por defecto, la de metadatos.json")
     parser.add_argument("--peso", choices=PESOS, default="tiempo_s")
-    parser.add_argument("--rangos-km", default="0,1,2,4,8,16,32,64",
+    parser.add_argument("--rangos-km", default="0,1,2,4,8,16,32,64,128,256",
                         help="Límites de los rangos de distancia en línea recta")
     parser.add_argument("--pares-por-rango", type=int, default=10)
     parser.add_argument("--repeticiones", type=int, default=5)
@@ -257,6 +259,17 @@ def main():
                         help="Consultas descartadas por cada combinación motor-algoritmo")
     parser.add_argument("--semilla", type=int, default=2026)
     args = parser.parse_args()
+
+    # La escala se toma de los metadatos de la red descargada, para que los
+    # resultados no queden con una etiqueta que no corresponde a los datos.
+    escala_datos = None
+    if METADATOS.exists():
+        escala_datos = json.loads(METADATOS.read_text(encoding="utf-8")).get("escala")
+    if args.escala is None:
+        args.escala = escala_datos or "s"
+    elif escala_datos and args.escala != escala_datos:
+        sys.exit(f"--escala {args.escala} no coincide con la red descargada ({escala_datos}). "
+                 "Omita --escala o descargue y cargue la red correcta.")
 
     generador = random.Random(args.semilla)
     limites = [float(x) for x in args.rangos_km.split(",")]

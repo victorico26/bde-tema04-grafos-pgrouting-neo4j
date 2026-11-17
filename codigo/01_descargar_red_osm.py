@@ -3,14 +3,22 @@
 Los mismos archivos (nodos.csv y aristas.csv) alimentan a PostgreSQL/PostGIS y a
 Neo4j, de modo que ambos motores trabajan sobre un grafo idéntico.
 
+Las tres escalas están anidadas (s dentro de m, m dentro de l) para que el
+crecimiento del grafo sea la única variable que cambia entre ellas. Junto a los
+CSV se escribe metadatos.json con la escala, el lugar, la fecha y el tamaño de la
+red; el benchmark lo lee para etiquetar sus resultados.
+
 Uso, desde la carpeta del tema:
     python codigo/01_descargar_red_osm.py --escala s
-    python codigo/01_descargar_red_osm.py --lugar "Manizales, Caldas, Colombia"
+    python codigo/01_descargar_red_osm.py --escala m
+    python codigo/01_descargar_red_osm.py --lugar "Manizales, Caldas, Colombia" --escala manizales
 """
 
 import argparse
+import json
 import os
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Un solo hilo para OpenBLAS (numpy): en Windows, con Docker ocupando RAM, abrir
@@ -22,10 +30,12 @@ import osmnx as ox  # noqa: E402
 import pandas as pd  # noqa: E402
 
 # Tres escalas para observar cómo cambia el rendimiento con el tamaño del grafo
+# Bogotá D. C. y Cundinamarca son divisiones distintas en OSM; la escala l une
+# ambas para que contenga a la escala m.
 ESCALAS = {
-    "s": "Chapinero, Bogotá, Colombia",
-    "m": "Bogotá, Colombia",
-    "l": "Cundinamarca, Colombia",
+    "s": ["Chapinero, Bogotá, Colombia"],
+    "m": ["Bogotá, Colombia"],
+    "l": ["Bogotá, Colombia", "Cundinamarca, Colombia"],
 }
 
 DATA_HEAVY = Path(__file__).resolve().parent.parent / "data_heavy"
@@ -70,7 +80,7 @@ def grafo_a_tablas(grafo):
     return nodos, aristas
 
 
-def descargar_grafo(lugar):
+def descargar_grafo(lugares):
     """Descarga la red vehicular reintentando ante saturación de Overpass."""
     # Caché de respuestas dentro de data_heavy/ (ignorada por Git): si la
     # descarga ya se hizo, la siguiente ejecución no vuelve a pedirla.
@@ -83,7 +93,7 @@ def descargar_grafo(lugar):
         ox.settings.overpass_url = servidor
         print(f"Intento {intento} de {INTENTOS} con {servidor}")
         try:
-            return ox.graph_from_place(lugar, network_type="drive")
+            return ox.graph_from_place(lugares, network_type="drive")
         except Exception as error:  # osmnx y requests lanzan varios tipos
             primera_linea = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
             print(f"  Falló: {primera_linea}")
@@ -96,14 +106,22 @@ def descargar_grafo(lugar):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--escala", choices=sorted(ESCALAS), default="s")
-    parser.add_argument("--lugar", help="Nombre del lugar en OSM; reemplaza a --escala")
+    parser.add_argument("--escala", default="s",
+                        help="s, m o l; con --lugar, una etiqueta libre para la red")
+    parser.add_argument("--lugar", help="Nombre del lugar en OSM; reemplaza la región de la escala")
     args = parser.parse_args()
 
-    lugar = args.lugar or ESCALAS[args.escala]
-    print(f"Descargando red vial vehicular de: {lugar}")
+    if args.lugar:
+        lugares = [args.lugar]
+    elif args.escala in ESCALAS:
+        lugares = ESCALAS[args.escala]
+    else:
+        parser.error(f"escala desconocida '{args.escala}': use s, m, l o indique --lugar")
 
-    grafo = descargar_grafo(lugar)
+    print(f"Escala {args.escala}. Descargando red vial vehicular de: {' + '.join(lugares)}")
+    inicio = time.perf_counter()
+
+    grafo = descargar_grafo(lugares)
     grafo = ox.add_edge_speeds(grafo, fallback=30)  # velocidad por tipo de vía (km/h)
     grafo = ox.add_edge_travel_times(grafo)  # tiempo de recorrido (s)
 
@@ -113,7 +131,21 @@ def main():
     nodos.to_csv(SALIDA / "nodos.csv", index=False)
     aristas.to_csv(SALIDA / "aristas.csv", index=False)
 
-    print(f"Nodos: {len(nodos):,}  Aristas: {len(aristas):,}")
+    metadatos = {
+        "escala": args.escala,
+        "lugares": lugares,
+        "fecha_descarga_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "fuente": "OpenStreetMap vía Overpass (OSMnx), network_type=drive",
+        "version_osmnx": ox.__version__,
+        "nodos": len(nodos),
+        "aristas": len(aristas),
+        "longitud_total_km": round(float(aristas["longitud_m"].sum()) / 1000, 1),
+    }
+    (SALIDA / "metadatos.json").write_text(json.dumps(metadatos, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print(f"Nodos: {len(nodos):,}  Aristas: {len(aristas):,}  "
+          f"Longitud: {metadatos['longitud_total_km']:,} km")
+    print(f"Tiempo total: {time.perf_counter() - inicio:,.0f} s")
     print(f"Archivos escritos en: {SALIDA}")
 
 

@@ -145,6 +145,47 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
    python codigo/04_benchmark.py --escala s --peso longitud_m
    ```
 
+## Escalas m y l
+
+Las escalas están anidadas: `s` (Chapinero) dentro de `m` (Bogotá D. C.) dentro de
+`l` (Bogotá D. C. y Cundinamarca). Cada motor tiene cargada una escala a la vez, y
+los resultados del benchmark se guardan con la etiqueta de la escala, así que se
+acumulan. Volver a descargar una escala ya descargada es rápido, porque osmnx
+guarda las respuestas de Overpass en `data_heavy/cache_osmnx`.
+
+Memoria sugerida para Neo4j (con 24 GB de RAM y Docker limitado a unos 12 GB):
+
+| Escala | `NEO4J_HEAP` | `NEO4J_PAGECACHE` |
+|:--|:--|:--|
+| s | 1G (valor por defecto) | 512m (valor por defecto) |
+| m | 2G | 1G |
+| l | 4G | 2G |
+
+Procedimiento para una escala (ejemplo con `m`). Los comandos de `docker compose`
+van desde `C:\bde2026`; los demás, desde la carpeta del tema.
+
+```bash
+# 1. Descargar la red (en la carpeta del tema)
+python codigo/01_descargar_red_osm.py --escala m
+
+# 2. Recrear Neo4j con más memoria (en C:\bde2026, en la misma terminal)
+#    En bash: export NEO4J_HEAP=2G NEO4J_PAGECACHE=1G
+$env:NEO4J_HEAP = "2G"; $env:NEO4J_PAGECACHE = "1G"
+docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d neo4j
+
+# 3. Cargar la red en ambos motores (en la carpeta del tema)
+psql -h localhost -p 5434 -U profe_unal -d bde_tema04 -f codigo/02_cargar_postgis.sql
+docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/03_cargar_neo4j.cypher
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/03_cargar_neo4j.cypher
+
+# 4. Medir (la escala se toma de data_heavy/import/metadatos.json)
+python codigo/04_benchmark.py
+python codigo/04_benchmark.py --peso longitud_m
+```
+
+En la escala `l` conviene reducir la muestra, porque cada consulta de pgRouting
+reconstruye un grafo grande: `--pares-por-rango 5 --repeticiones 3`.
+
 ## Pendientes por confirmar
 
 - [ ] Con el profesor: fecha exacta de la sesión 14B y del avance de la semana 10.
@@ -152,7 +193,7 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
       libro; falta saber si es por *fork* y *pull request* o por repositorio propio).
 - [x] Versión de pgRouting del contenedor `postgis_unal:v1.12`: 4.0.0 (PostgreSQL 18.1).
 - [ ] Que el primer arranque de Neo4j descargue GDS y APOC sin errores (`docker logs contenedor_neo4j_tema04`).
-- [ ] Región definitiva para las tres escalas (por defecto: Chapinero, Bogotá y Cundinamarca).
+- [x] Región de las tres escalas: Chapinero ⊂ Bogotá D. C. ⊂ Bogotá D. C. + Cundinamarca.
 - [ ] Soporte de CRS en los puntos nativos de Neo4j frente a EPSG:9377.
 - [ ] Unidades de la heurística de A* en GDS (millas náuticas según la documentación).
 
