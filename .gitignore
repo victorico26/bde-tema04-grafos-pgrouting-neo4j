@@ -1,6 +1,9 @@
 # Datos descargados, plugins y resultados de mediciones (pesados o regenerables)
 data_heavy/
 
+# Caché por defecto de osmnx, si se ejecuta sin el guion del proyecto
+cache/
+
 # Python
 __pycache__/
 *.pyc

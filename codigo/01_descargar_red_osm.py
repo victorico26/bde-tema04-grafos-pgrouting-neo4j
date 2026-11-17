@@ -10,6 +10,7 @@ Uso, desde la carpeta del tema:
 
 import argparse
 import os
+import time
 from pathlib import Path
 
 # Un solo hilo para OpenBLAS (numpy): en Windows, con Docker ocupando RAM, abrir
@@ -27,7 +28,18 @@ ESCALAS = {
     "l": "Cundinamarca, Colombia",
 }
 
-SALIDA = Path(__file__).resolve().parent.parent / "data_heavy" / "import"
+DATA_HEAVY = Path(__file__).resolve().parent.parent / "data_heavy"
+SALIDA = DATA_HEAVY / "import"
+
+# El servidor público de Overpass se satura con frecuencia (502/504). Se reintenta
+# con espera creciente, alternando entre el servidor principal y espejos.
+SERVIDORES_OVERPASS = [
+    "https://overpass-api.de/api",
+    "https://overpass.kumi.systems/api",
+    "https://overpass.private.coffee/api",
+]
+INTENTOS = 6
+ESPERA_INICIAL_S = 15
 
 
 def grafo_a_tablas(grafo):
@@ -58,6 +70,30 @@ def grafo_a_tablas(grafo):
     return nodos, aristas
 
 
+def descargar_grafo(lugar):
+    """Descarga la red vehicular reintentando ante saturación de Overpass."""
+    # Caché de respuestas dentro de data_heavy/ (ignorada por Git): si la
+    # descarga ya se hizo, la siguiente ejecución no vuelve a pedirla.
+    ox.settings.cache_folder = str(DATA_HEAVY / "cache_osmnx")
+    ox.settings.requests_timeout = 300
+
+    espera = ESPERA_INICIAL_S
+    for intento in range(1, INTENTOS + 1):
+        servidor = SERVIDORES_OVERPASS[(intento - 1) % len(SERVIDORES_OVERPASS)]
+        ox.settings.overpass_url = servidor
+        print(f"Intento {intento} de {INTENTOS} con {servidor}")
+        try:
+            return ox.graph_from_place(lugar, network_type="drive")
+        except Exception as error:  # osmnx y requests lanzan varios tipos
+            primera_linea = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
+            print(f"  Falló: {primera_linea}")
+            if intento == INTENTOS:
+                raise
+            print(f"  Reintentando en {espera} s...")
+            time.sleep(espera)
+            espera *= 2
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--escala", choices=sorted(ESCALAS), default="s")
@@ -67,7 +103,7 @@ def main():
     lugar = args.lugar or ESCALAS[args.escala]
     print(f"Descargando red vial vehicular de: {lugar}")
 
-    grafo = ox.graph_from_place(lugar, network_type="drive")
+    grafo = descargar_grafo(lugar)
     grafo = ox.add_edge_speeds(grafo, fallback=30)  # velocidad por tipo de vía (km/h)
     grafo = ox.add_edge_travel_times(grafo)  # tiempo de recorrido (s)
 
