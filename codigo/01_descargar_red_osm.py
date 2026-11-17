@@ -9,10 +9,16 @@ Uso, desde la carpeta del tema:
 """
 
 import argparse
+import os
 from pathlib import Path
 
-import osmnx as ox
-import pandas as pd
+# Un solo hilo para OpenBLAS (numpy): en Windows, con Docker ocupando RAM, abrir
+# un hilo por núcleo agota la memoria ("OpenBLAS error: Memory allocation still
+# failed"). Debe fijarse antes de importar numpy, pandas u osmnx.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+import osmnx as ox  # noqa: E402
+import pandas as pd  # noqa: E402
 
 # Tres escalas para observar cómo cambia el rendimiento con el tamaño del grafo
 ESCALAS = {

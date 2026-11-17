@@ -11,6 +11,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `04_slides_grafos_pgrouting_neo4j.qmd` | Diapositivas RevealJS del Bloque 1 | Sí |
 | `04_taller_grafos_pgrouting_neo4j.qmd` | Guía del laboratorio del Bloque 2 | Sí |
 | `references.bib` | Bibliografía en BibTeX | Sí |
+| `requirements.txt` | Dependencias de Python del proyecto | Apoyo |
 | `docker-compose.neo4j.yml` | Servicio de Neo4j que se suma al compose del curso | Apoyo |
 | `codigo/01_descargar_red_osm.py` | Descarga la red vial de OSM y la exporta a CSV | Apoyo |
 | `codigo/02_cargar_postgis.sql` | Carga los CSV en PostgreSQL/PostGIS | Apoyo |
@@ -60,10 +61,13 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
    psql -h localhost -p 5434 -U profe_unal -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting; SELECT pgr_version();"
    ```
 
-3. Descargar la red pequeña (escala `s`), desde la carpeta del tema:
+3. Crear el entorno virtual del proyecto (una sola vez) y descargar la red pequeña
+   (escala `s`), desde la carpeta del tema:
 
    ```bash
-   pip install osmnx
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1      # Linux o macOS: source .venv/bin/activate
+   pip install -r requirements.txt
    python codigo/01_descargar_red_osm.py --escala s
    ```
 
@@ -84,7 +88,6 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
 6. Medir:
 
    ```bash
-   pip install psycopg2-binary neo4j
    python codigo/04_benchmark.py --escala s --pares 50 --repeticiones 5
    ```
 
