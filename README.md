@@ -274,13 +274,44 @@ las tres escalas compartan fecha de corte.
 ## Pendientes por confirmar
 
 - [ ] Con el profesor: fecha exacta de la sesión 14B y del avance de la semana 10.
-- [ ] Con el profesor: cómo se entrega (el clon local apunta al repositorio del
-      libro; falta saber si es por *fork* y *pull request* o por repositorio propio).
+- [x] Con el profesor: la entrega es en Classroom50 (ver sección *Entrega*).
 - [x] Versión de pgRouting del contenedor `postgis_unal:v1.12`: 4.0.0 (PostgreSQL 18.1).
 - [ ] Que el primer arranque de Neo4j descargue GDS y APOC sin errores (`docker logs contenedor_neo4j_tema04`).
 - [x] Región de las tres escalas: Chapinero ⊂ Bogotá D. C. ⊂ Bogotá D. C. + Cundinamarca.
 - [ ] Soporte de CRS en los puntos nativos de Neo4j frente a EPSG:9377.
 - [ ] Unidades de la heurística de A* en GDS (millas náuticas según la documentación).
+
+## Entrega
+
+La entrega es en Classroom50, según la guía del profesor. El repositorio de la tarea
+se crea vacío y admite grupos de hasta dos integrantes.
+
+1. **Un solo integrante** acepta la tarea en el enlace de Classroom50, crea el grupo,
+   agrega al otro integrante y copia la URL del repositorio asignado. El otro
+   integrante no acepta el enlace por su cuenta.
+2. Desde la carpeta del tema, con todo al día:
+
+   ```bash
+   git pull
+   git status
+   git branch -M main
+   git remote add classroom <URL-del-repositorio-asignado>
+   git push -u classroom --all
+   git push classroom --tags
+   git branch --set-upstream-to=origin/main main
+   ```
+
+   El último comando devuelve el seguimiento de `main` a GitHub (`origin`), para que
+   `git pull` y `git push` sigan trabajando contra el repositorio del equipo.
+
+3. **Cada push a `main` en Classroom50 actualiza la entrega.** Se sigue trabajando en
+   `origin`, y quien tenga configurado el remoto `classroom` sincroniza al terminar
+   cada sesión:
+
+   ```bash
+   git pull
+   git push classroom main
+   ```
 
 ## Reparto sugerido para dos personas
 
