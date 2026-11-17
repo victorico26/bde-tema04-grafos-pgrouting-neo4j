@@ -92,7 +92,7 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
 - [ ] Con el profesor: fecha exacta de la sesión 14B y del avance de la semana 10.
 - [ ] Con el profesor: cómo se entrega (el clon local apunta al repositorio del
       libro; falta saber si es por *fork* y *pull request* o por repositorio propio).
-- [ ] Versión de pgRouting del contenedor `postgis_unal:v1.12`.
+- [x] Versión de pgRouting del contenedor `postgis_unal:v1.12`: 4.0.0 (PostgreSQL 18.1).
 - [ ] Que el primer arranque de Neo4j descargue GDS y APOC sin errores (`docker logs contenedor_neo4j_tema04`).
 - [ ] Región definitiva para las tres escalas (por defecto: Chapinero, Bogotá y Cundinamarca).
 - [ ] Soporte de CRS en los puntos nativos de Neo4j frente a EPSG:9377.

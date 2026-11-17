@@ -17,10 +17,12 @@ services:
       # GDS (ruteo) y APOC se descargan en el primer arranque, en la versión compatible
       - NEO4J_PLUGINS=["apoc", "graph-data-science"]
       - NEO4J_dbms_security_procedures_unrestricted=gds.*,apoc.*,spatial.*
-      # Memoria: ajustar según el equipo y reportar estos valores en el informe
-      - NEO4J_server_memory_heap_initial__size=1G
-      - NEO4J_server_memory_heap_max__size=2G
-      - NEO4J_server_memory_pagecache_size=1G
+      # Memoria: valores moderados para no agotar la RAM de Docker Desktop (WSL).
+      # Suficientes para la red pequeña; subirlos para las escalas m y l y
+      # reportar en el informe los valores usados en cada experimento.
+      - NEO4J_server_memory_heap_initial__size=512m
+      - NEO4J_server_memory_heap_max__size=1G
+      - NEO4J_server_memory_pagecache_size=512m
     ports:
       # Neo4j Browser (HTTP) y protocolo Bolt
       - "127.0.0.1:7474:7474"
