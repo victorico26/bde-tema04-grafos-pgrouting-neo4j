@@ -39,7 +39,7 @@ La comparación se hace en tres niveles:
 
 | Código | Experimento | Estado |
 |:--|:--|:--|
-| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Escalas `s` y `m` medidas; falta `l` |
+| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
 | E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
 | E3 | Pesos dinámicos (cierres y congestión) | Por hacer |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
@@ -176,6 +176,43 @@ Lecturas:
 - `pgr_bdDijkstra` sigue sin ser óptimo: 5 de 70 pares con `tiempo_s` (exceso hasta
   1,9 %) y 9 de 70 con `longitud_m` (hasta 5,0 %), repartidos en todos los rangos.
 
+### 2026-11-17: escala `l` (Bogotá D. C. + Cundinamarca) y cierre de E1
+
+- Red extraída del PBF de Geofabrik (319 MB, 1,16 millones de vías revisadas, 237 s):
+  120.854 nodos, 297.809 aristas, 52.992,9 km; idéntica en ambos motores.
+  Proyección en GDS: 1,0 s. Neo4j con heap 4G y caché 2G.
+- Overpass no respondió esta región (seis intentos en tres servidores).
+
+Dijkstra, latencia en el servidor, mediana en ms:
+
+| Escala | Aristas | pgRouting | Neo4j GDS | pgRouting / GDS |
+|:--|--:|--:|--:|--:|
+| `s` | 2.964 | 2,1 | 4 | 0,5 |
+| `m` | 148.177 | 161,0 | 12 | 13,4 |
+| `l` | 297.809 | 347,8 | 19 | 18,3 |
+
+: Peso `tiempo_s`; con `longitud_m` las razones son 0,7, 16,3 y 17,2.
+
+Escala `l` por rango de distancia en línea recta (Dijkstra, ms):
+
+| Rango (km) | 0–1 | 2–4 | 8–16 | 32–64 | 128–256 |
+|:--|--:|--:|--:|--:|--:|
+| pgRouting | 335,9 | 340,3 | 345,6 | 353,8 | 362,4 |
+| Neo4j GDS | 2 | 4 | 21 | 36 | 60 |
+
+Lecturas de E1:
+
+- El piso de pgRouting crece en proporción al número de aristas, unos 1,1 a 1,2 ms por
+  cada mil aristas (161 ms con 148 mil, 348 ms con 298 mil): leer la tabla y armar el
+  grafo en cada consulta domina, y la distancia de la ruta casi no influye.
+- En GDS el tiempo depende de la porción del grafo que explora la búsqueda, no del
+  tamaño total: las rutas cortas tardan 2 a 6 ms en `m` y en `l`.
+- La brecha a favor de GDS pasa de 13 a 18 veces de `m` a `l`.
+- A* sigue sin mejorar a Dijkstra; en GDS lo duplica o triplica en rutas largas.
+- `pgr_bdDijkstra` no óptimo en `l`: 5 de 90 pares con `tiempo_s` (hasta 1,4 %) y
+  10 de 90 con `longitud_m` (hasta 1,7 %). En total, 33 rutas no óptimas en
+  3 escalas, 2 pesos y 2 versiones de pgRouting.
+
 ## Escalas m y l
 
 Las escalas están anidadas: `s` (Chapinero) dentro de `m` (Bogotá D. C.) dentro de
@@ -260,7 +297,7 @@ las tres escalas compartan fecha de corte.
 | Semana | Meta |
 |:--|:--|
 | 10 | Entorno funcionando, red `s` en ambos motores, un camino mínimo en cada uno (avance) ✔ |
-| 11 | Escalas `m` y `l`, E1 y E2 completos |
+| 11 | Escalas `m` y `l` ✔, E1 ✔ y E2 completos |
 | 12 | E3, E4, E5 y gráficas |
 | 13 | Informe, diapositivas y ensayo del taller |
 | 14 | Sesión 14B |
