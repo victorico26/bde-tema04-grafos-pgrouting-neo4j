@@ -77,7 +77,8 @@ Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code
 5. Cargar en Neo4j:
 
    ```bash
-   docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 < codigo/03_cargar_neo4j.cypher
+   docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/03_cargar_neo4j.cypher
+   docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/03_cargar_neo4j.cypher
    ```
 
 6. Medir:

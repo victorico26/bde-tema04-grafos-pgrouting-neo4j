@@ -52,7 +52,7 @@ Se verifica que ambos motores respondan:
 
 docker ps --filter "name=contenedor_postgis_unal" --filter "name=contenedor_neo4j_tema04"
 
-docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "RETURN gds.version() AS version_gds;"
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "RETURN gds.version() AS version_gds;"
 ```
 
 ## Carga de la red en PostgreSQL/PostGIS
@@ -90,7 +90,8 @@ El mismo par de archivos se importa como nodos `Interseccion` y relaciones `TRAM
 #| label: dml-cargar-red-neo4j
 
 cd proyectos/tema_04_grafos_pgrouting_neo4j
-docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 < codigo/03_cargar_neo4j.cypher
+docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/03_cargar_neo4j.cypher
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/03_cargar_neo4j.cypher
 ```
 
 Los conteos deben coincidir con los obtenidos en PostgreSQL/PostGIS:
@@ -98,12 +99,7 @@ Los conteos deben coincidir con los obtenidos en PostgreSQL/PostGIS:
 ```{bash}
 #| label: audit-conteo-red-neo4j
 
-docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 <<'CYPHER'
-MATCH (n:Interseccion)
-WITH count(n) AS total_nodos
-MATCH ()-[t:TRAMO]->()
-RETURN total_nodos, count(t) AS total_aristas;
-CYPHER
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATCH (n:Interseccion) WITH count(n) AS total_nodos MATCH ()-[t:TRAMO]->() RETURN total_nodos, count(t) AS total_aristas;"
 ```
 
 ## Camino mínimo
@@ -135,16 +131,7 @@ ORDER BY r.seq;
 ```{bash}
 #| label: query-dijkstra-neo4j
 
-docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 <<'CYPHER'
-MATCH (o:Interseccion {id: ORIGEN}), (d:Interseccion {id: DESTINO})
-CALL gds.shortestPath.dijkstra.stream('red_vial', {
-    sourceNode: o,
-    targetNode: d,
-    relationshipWeightProperty: 'tiempo_s'
-})
-YIELD totalCost, nodeIds
-RETURN round(totalCost, 1) AS tiempo_total_s, size(nodeIds) AS nodos_en_ruta;
-CYPHER
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATCH (o:Interseccion {id: ORIGEN}), (d:Interseccion {id: DESTINO}) CALL gds.shortestPath.dijkstra.stream('red_vial', { sourceNode: o, targetNode: d, relationshipWeightProperty: 'tiempo_s' }) YIELD totalCost, nodeIds RETURN round(totalCost, 1) AS tiempo_total_s, size(nodeIds) AS nodos_en_ruta;"
 ```
 
 <!-- Pendiente: variante A* en ambos motores (pgr_aStar necesita x1, y1, x2, y2; GDS necesita latitudeProperty y longitudeProperty). -->
@@ -176,16 +163,7 @@ INNER JOIN red.nodos n
 ```{bash}
 #| label: query-isocrona-neo4j
 
-docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 <<'CYPHER'
-MATCH (o:Interseccion {id: ORIGEN})
-CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
-    sourceNode: o,
-    relationshipWeightProperty: 'tiempo_s'
-})
-YIELD totalCost
-WHERE totalCost <= 600
-RETURN count(*) AS nodos_alcanzados;
-CYPHER
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATCH (o:Interseccion {id: ORIGEN}) CALL gds.allShortestPaths.dijkstra.stream('red_vial', { sourceNode: o, relationshipWeightProperty: 'tiempo_s' }) YIELD totalCost WHERE totalCost <= 600 RETURN count(*) AS nodos_alcanzados;"
 ```
 
 <!-- Punto de discusión: Neo4j entrega los nodos alcanzados, pero el polígono de la isócrona debe construirse fuera del motor. -->

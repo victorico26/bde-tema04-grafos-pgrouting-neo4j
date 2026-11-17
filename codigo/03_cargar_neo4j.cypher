@@ -1,7 +1,8 @@
 // Carga de la red vial en Neo4j y proyección en memoria para GDS.
 //
 // Ejecutar desde la carpeta del tema:
-//   docker exec -i contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 < codigo/03_cargar_neo4j.cypher
+//   docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/03_cargar_neo4j.cypher
+//   docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/03_cargar_neo4j.cypher
 
 // 1. Limpieza de una carga previa
 CALL gds.graph.drop('red_vial', false) YIELD graphName RETURN graphName;
