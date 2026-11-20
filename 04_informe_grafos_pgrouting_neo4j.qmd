@@ -132,13 +132,13 @@ Ambos motores se ejecutaron en contenedores Docker sobre un mismo equipo con Win
 | Componente | Versión | Configuración relevante |
 |:--|:--|:--|
 | PostgreSQL | 18.1 | Imagen del curso `postgis_unal:v1.12` |
-| PostGIS | <!-- completar con SELECT postgis_full_version(); --> | |
+| PostGIS | 3.6.1 | GEOS 3.13.1, PROJ 9.6.0 |
 | pgRouting | 4.0.0 | |
 | Neo4j | 5.26.0 Community | Heap 1, 2 y 4 GB y caché de páginas 0,5, 1 y 2 GB en las escalas `s`, `m` y `l` |
 | Graph Data Science | 2.13.2 | Edición comunitaria |
 | APOC | Core, incluido en la imagen de Neo4j | |
 | Python y bibliotecas | 3.13; psycopg2 2.9.13; neo4j 6.4.1; OSMnx 2.1.2; pyosmium 4.3.2 | Cliente de medición |
-| Equipo | 24 GB de RAM, 12 hilos lógicos <!-- completar el modelo del procesador --> | WSL 2 limitado a 10 GB; archivo de paginación de 16 a 32 GB |
+| Equipo | AMD Ryzen 5 4600H (6 núcleos, 12 hilos), 24 GB de RAM | WSL 2 limitado a 10 GB; archivo de paginación de 16 a 32 GB |
 
 : Versiones y configuración del entorno contenerizado {#tbl-entorno-ejecucion}
 
