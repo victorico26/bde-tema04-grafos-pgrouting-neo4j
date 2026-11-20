@@ -45,7 +45,7 @@ from neo4j import GraphDatabase
 RAIZ = Path(__file__).resolve().parent.parent
 NODOS_CSV = RAIZ / "data_heavy" / "import" / "nodos.csv"
 METADATOS = RAIZ / "data_heavy" / "import" / "metadatos.json"
-RESULTADOS = RAIZ / "data_heavy" / "resultados"
+RESULTADOS = RAIZ / "resultados"  # versionado: lo lee el informe
 
 TIPOS = {"congestion": 3.0, "cierre": 10_000.0}
 TOLERANCIA_COSTO = 0.01

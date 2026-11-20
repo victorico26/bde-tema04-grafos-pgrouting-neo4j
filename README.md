@@ -19,7 +19,10 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
 | `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
 | `codigo/06_isocronas.py` | E2: isócronas (nodos alcanzados, polígono y área) en ambos motores | Apoyo |
-| `data_heavy/` | Datos descargados y resultados (ignorado por Git) | No se versiona |
+| `codigo/07_figuras.py` | Genera las figuras del informe a partir de `resultados/` | Apoyo |
+| `resultados/` | CSV de cada experimento y resumen de las redes (`redes.csv`) | Apoyo |
+| `figuras/` | Figuras del informe, generadas por `07_figuras.py` | Apoyo |
+| `data_heavy/` | Datos descargados, caché de OSM y extracto PBF (ignorado por Git) | No se versiona |
 
 La carpeta de código se llama `codigo/` y no `scripts/` porque el `.gitignore`
 del curso excluye cualquier carpeta `scripts/`. Por la misma regla, todo lo que

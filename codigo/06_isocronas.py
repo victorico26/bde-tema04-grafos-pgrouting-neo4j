@@ -40,7 +40,7 @@ from pyproj import Geod
 RAIZ = Path(__file__).resolve().parent.parent
 NODOS_CSV = RAIZ / "data_heavy" / "import" / "nodos.csv"
 METADATOS = RAIZ / "data_heavy" / "import" / "metadatos.json"
-RESULTADOS = RAIZ / "data_heavy" / "resultados"
+RESULTADOS = RAIZ / "resultados"  # versionado: lo lee el informe
 
 GEOD = Geod(ellps="WGS84")
 TOLERANCIA_S = 1e-6
