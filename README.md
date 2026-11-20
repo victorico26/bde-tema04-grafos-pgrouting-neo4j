@@ -17,6 +17,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/02_cargar_postgis.sql` | Carga los CSV en PostgreSQL/PostGIS | Apoyo |
 | `codigo/03_cargar_neo4j.cypher` | Carga los mismos CSV en Neo4j y proyecta el grafo | Apoyo |
 | `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
+| `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
 | `data_heavy/` | Datos descargados y resultados (ignorado por Git) | No se versiona |
 
 La carpeta de código se llama `codigo/` y no `scripts/` porque el `.gitignore`
@@ -41,7 +42,7 @@ La comparación se hace en tres niveles:
 |:--|:--|:--|
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
 | E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
-| E3 | Pesos dinámicos (cierres y congestión) | Por hacer |
+| E3 | Pesos dinámicos (cierres y congestión) | Guion listo (`05_pesos_dinamicos.py`); falta ejecutar |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
 
@@ -212,6 +213,18 @@ Lecturas de E1:
 - `pgr_bdDijkstra` no óptimo en `l`: 5 de 90 pares con `tiempo_s` (hasta 1,4 %) y
   10 de 90 con `longitud_m` (hasta 1,7 %). En total, 33 rutas no óptimas en
   3 escalas, 2 pesos y 2 versiones de pgRouting.
+
+### 2026-11-19: E3 preparado y APOC como tercera estrategia
+
+- `codigo/05_pesos_dinamicos.py` afecta las aristas alrededor del centro de una ruta
+  óptima (radios de 0,5, 2 y 5 km) con congestión (×3) o cierre (×10.000) y mide, por
+  estrategia, actualización + preparación + consulta hasta obtener la ruta correcta:
+  pgRouting (UPDATE y consulta), Neo4j con APOC (SET y `apoc.algo.dijkstra`, que lee
+  la base sin proyección), Neo4j con GDS (SET, volver a proyectar y consultar) y GDS
+  sin volver a proyectar (resultado obsoleto). Restaura los costos al terminar cada
+  escenario. Probado con PostgreSQL real y un Neo4j simulado.
+- `04_benchmark.py --apoc` agrega a E1 el Dijkstra de APOC: Neo4j recorriendo su
+  almacenamiento nativo sin GDS, que es el nivel "motor puro" de la comparación.
 
 ## Escalas m y l
 
