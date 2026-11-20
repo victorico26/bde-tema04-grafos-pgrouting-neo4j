@@ -18,6 +18,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/03_cargar_neo4j.cypher` | Carga los mismos CSV en Neo4j y proyecta el grafo | Apoyo |
 | `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
 | `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
+| `codigo/06_isocronas.py` | E2: isócronas (nodos alcanzados, polígono y área) en ambos motores | Apoyo |
 | `data_heavy/` | Datos descargados y resultados (ignorado por Git) | No se versiona |
 
 La carpeta de código se llama `codigo/` y no `scripts/` porque el `.gitignore`
@@ -41,7 +42,7 @@ La comparación se hace en tres niveles:
 | Código | Experimento | Estado |
 |:--|:--|:--|
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
-| E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
+| E2 | Isócronas de 10, 20 y 30 minutos | Guion listo (`06_isocronas.py`); falta ejecutar |
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en escala `l` |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
