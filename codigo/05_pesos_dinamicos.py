@@ -190,6 +190,9 @@ def main():
             ses.run(CYPHER_ELIMINAR_PROYECCION).consume()
             ses.run(CYPHER_PROYECTAR).consume()
 
+        # La proyección de GDS se pierde al reiniciar Neo4j: se crea de nuevo al empezar
+        reproyectar()
+
         # Selección de pares con ruta y distancia en el rango pedido (sin medir)
         pares = []
         intentos = 0
