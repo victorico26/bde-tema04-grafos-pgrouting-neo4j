@@ -42,7 +42,7 @@ La comparación se hace en tres niveles:
 |:--|:--|:--|
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
 | E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
-| E3 | Pesos dinámicos (cierres y congestión) | Guion listo (`05_pesos_dinamicos.py`); falta ejecutar |
+| E3 | Pesos dinámicos (cierres y congestión) | Medido en escala `l` |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
 
@@ -225,6 +225,36 @@ Lecturas de E1:
   escenario. Probado con PostgreSQL real y un Neo4j simulado.
 - `04_benchmark.py --apoc` agrega a E1 el Dijkstra de APOC: Neo4j recorriendo su
   almacenamiento nativo sin GDS, que es el nivel "motor puro" de la comparación.
+
+### 2026-11-19: resultados de E3 en la escala `l`
+
+60 escenarios (10 pares de 4 a 32 km × radios de 0,5, 2 y 5 km × congestión o cierre).
+Tiempo total hasta una ruta correcta, mediana en ms medida desde el cliente:
+
+| Estrategia | Radio 0,5 km (≈300 aristas) | Radio 2 km (≈5.200) | Radio 5 km (≈24.000) | Correctas |
+|:--|--:|--:|--:|--:|
+| pgRouting (UPDATE + consulta) | 425 | 536 | 992 | 60 de 60 |
+| Neo4j APOC (SET + consulta sobre la base) | 145 | 287 | 775 | 60 de 60 |
+| Neo4j GDS (SET + reproyección + consulta) | 153 | 215 | 525 | 60 de 60 |
+| Neo4j GDS sin reproyectar | 39 | 105 | 388 | **0 de 60** |
+
+Lecturas:
+
+- **La hipótesis de que pgRouting recuperaría terreno con pesos dinámicos no se
+  cumple en esta red.** Volver a proyectar en GDS tarda unos 100 ms en caliente
+  (p95 124 ms); el segundo que mostró la primera proyección incluía el arranque en frío.
+  La consulta de pgRouting (≈410 ms) sigue dominando.
+- El costo de actualizar crece con el número de aristas afectadas en ambos motores:
+  con 24.000 aristas, el UPDATE de PostgreSQL tarda ≈570 ms (escribe nuevas versiones
+  de fila y mantiene sus índices) y el SET de Neo4j ≈440 ms.
+- APOC gana en los cierres pequeños (11 de 20 escenarios de 0,5 km), porque no paga
+  la reproyección; GDS gana en los radios de 2 y 5 km (31 de 40). pgRouting ganó 1 de 60.
+- **GDS sin reproyectar devuelve rutas con costos viejos sin advertirlo:** subestima el
+  costo real entre 5 % y 48 % en congestión y hasta casi 100 % en cierres, es decir,
+  recomienda pasar por vías cerradas. La proyección es una copia, no una vista.
+- Precaución metodológica: con cierres de 5 km, el origen o el destino suelen quedar
+  dentro de la zona cerrada y la ruta se ve obligada a cruzarla (aumento mediano del
+  costo de ×525). Para el informe conviene separar esos escenarios.
 
 ## Escalas m y l
 
