@@ -10,6 +10,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `04_informe_grafos_pgrouting_neo4j.qmd` | Reporte científico (capítulo del libro) | Sí |
 | `04_slides_grafos_pgrouting_neo4j.qmd` | Diapositivas RevealJS del Bloque 1 | Sí |
 | `04_taller_grafos_pgrouting_neo4j.qmd` | Guía del laboratorio del Bloque 2 | Sí |
+| `taller/datos/` | Red de Chapinero (nodos, aristas y metadatos) para el taller | Apoyo |
 | `references.bib` | Bibliografía en BibTeX | Sí |
 | `requirements.txt` | Dependencias de Python del proyecto | Apoyo |
 | `docker-compose.neo4j.yml` | Servicio de Neo4j que se suma al compose del curso | Apoyo |
