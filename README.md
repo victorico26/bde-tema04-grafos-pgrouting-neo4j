@@ -42,7 +42,7 @@ La comparación se hace en tres niveles:
 | Código | Experimento | Estado |
 |:--|:--|:--|
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
-| E2 | Isócronas de 10, 20 y 30 minutos | Guion listo (`06_isocronas.py`); falta ejecutar |
+| E2 | Isócronas de 10, 20 y 30 minutos | Medido en escala `l` |
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en escala `l` |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
@@ -256,6 +256,44 @@ Lecturas:
 - Precaución metodológica: con cierres de 5 km, el origen o el destino suelen quedar
   dentro de la zona cerrada y la ruta se ve obligada a cruzarla (aumento mediano del
   costo de ×525). Para el informe conviene separar esos escenarios.
+
+### 2026-11-20: E2 (isócronas) y E1 con APOC en la escala `l`
+
+**E2**, 10 orígenes al azar × 10, 20 y 30 min × 3 repeticiones. Mediana en ms desde el
+cliente, hasta tener el polígono:
+
+| Motor | 10 min | 20 min | 30 min | Nodos coinciden |
+|:--|--:|--:|--:|--:|
+| pgRouting (`pgr_drivingDistance` + `ST_ConcaveHull`) | 629 | 816 | 1.117 | — |
+| Neo4j GDS Dijkstra + polígono en el cliente | 3.455 | 4.132 | 4.446 | 84 de 90 |
+| Neo4j GDS Delta-Stepping + polígono en el cliente | 34.327 | 38.767 | 37.689 | 84 de 90 |
+
+- **pgRouting gana con claridad (entre 4 y 5,5 veces frente a GDS Dijkstra).**
+  `pgr_drivingDistance` detiene la búsqueda en el umbral; los algoritmos de una sola
+  fuente de GDS no tienen umbral y recorren toda la red alcanzable antes de filtrar,
+  por lo que tardan casi lo mismo (≈3,3 s en el servidor) con cualquier umbral.
+- Neo4j no construye polígonos ni calcula áreas: el cliente lo hace (15 a 47 ms con
+  shapely). Con la misma operación de GEOS, las áreas coinciden exactamente con PostGIS.
+- Delta-Stepping es unas 10 veces más lento que Dijkstra con su configuración por
+  defecto (`delta` = 2,0, muy pequeño frente a pesos en segundos). No se ajustó.
+- Las 6 discrepancias son 2 isócronas en las que GDS incluye **un nodo más** que
+  pgRouting (37.623 frente a 37.622 y 61.525 frente a 61.524): un nodo en el borde
+  del umbral, probablemente por redondeo al sumar costos en distinto orden. El área no
+  cambia.
+
+**E1 con APOC** (Neo4j recorriendo su almacenamiento, sin proyección), Dijkstra,
+mediana en el servidor (ms):
+
+| Rango (km) | 0–1 | 2–4 | 8–16 | 32–64 | 64–128 | 128–256 | Todos |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| pgRouting | 376,7 | 374,1 | 394,7 | 403,0 | 398,8 | 420,2 | 386,8 |
+| Neo4j APOC | 3,0 | 13,5 | 176,0 | 351,5 | 603,5 | 813,0 | 109,5 |
+| Neo4j GDS | 3,0 | 5,0 | 23,0 | 36,5 | 51,5 | 64,0 | 18,0 |
+
+- Los tres niveles de la comparación: la adyacencia nativa de Neo4j (APOC) es tan
+  rápida como GDS en rutas cortas y unas 125 veces más rápida que pgRouting, pero crece
+  mucho con la distancia y pierde frente a pgRouting desde unos 64 km. La proyección en
+  memoria de GDS mantiene la ventaja en todo el rango. APOC acertó en los 90 pares.
 
 ## Escalas m y l
 
