@@ -32,6 +32,8 @@ Los nombres de los archivos y las tablas vienen del flujo común del proyecto y 
 | `figuras/e2_isocronas_sedes.png` | Isócronas de 30, 60 y 90 minutos desde cada sede (E2) |
 | `figuras/e2_envolvente.png` | Por qué la isócrona de 60 minutos no siempre contiene a la de 30 |
 | `figuras/e3_pesos_dinamicos.png` | Resultado de E3 en el Alto Suárez y en Bogotá con Cundinamarca |
+| `../codigo/09_concurrencia.py` | E4: consultas por segundo y latencia con varios clientes simultáneos |
+| `figuras/e4_concurrencia.png` | Resultado de E4 |
 | `../codigo/08_precision_topologia.py` | E5: integridad topológica, precisión métrica y sistemas de referencia en los dos motores |
 | `resultados/e5_precision_topologia.json` | Salida de E5 |
 | `figuras/e5_topologia.png` | Componentes de la red antes y después de partirla en los cruces |
@@ -231,6 +233,26 @@ E3 se corrió con `05_pesos_dinamicos.py` sin cambios: 10 pares de origen y dest
 4. En Bogotá con Cundinamarca, medida por Victor, el orden cambia: pgRouting tarda de 430 a 1.000 ms, porque cada consulta reconstruye un grafo de casi 300.000 arcos, y GDS gana en todos los radios aun volviendo a proyectar (unos 100 ms).
 5. En los dos motores, actualizar los costos tarda más a medida que crece el número de arcos afectados.
 
+## Concurrencia (E4)
+
+E4 se corrió con `codigo/09_concurrencia.py`, con las mismas consultas de camino mínimo de E1 (Dijkstra, peso `tiempo_s`). Para cada nivel de concurrencia (1, 4, 16 y 32 clientes) se lanza un hilo por cliente, cada uno con su propia conexión, que pide rutas sin pausa entre pares tomados al azar de una lista fija de 500. Cada nivel tiene 3 segundos de calentamiento y 20 segundos de medición. Antes de medir se verificó que los dos motores dieran el mismo costo en 30 pares. El equipo tiene 20 núcleos lógicos.
+
+| Clientes | pgRouting (consultas/s) | pgRouting p95 (ms) | Neo4j GDS (consultas/s) | Neo4j GDS p95 (ms) |
+|--:|--:|--:|--:|--:|
+| 1 | 170 | 7,9 | 489 | 2,9 |
+| 4 | 630 | 7,2 | 1.173 | 5,6 |
+| 16 | 1.642 | 12,9 | 1.550 | 19,2 |
+| 32 | 1.180 (con caída) | 40,0 | 1.538 | 40,4 |
+
+: Consultas por segundo y latencia p95 con varios clientes simultáneos {#tbl-e4}
+
+![Consultas por segundo y latencia con varios clientes simultáneos](figuras/e4_concurrencia.png){#fig-e4}
+
+1. Con pocos clientes gana Neo4j, por la misma razón que en E1.
+2. Con 16 clientes pgRouting alcanza y pasa a Neo4j. Cada conexión de PostgreSQL es un proceso aparte, que arma su grafo en su propio núcleo, y su rendimiento crece casi en proporción al número de clientes.
+3. Neo4j se estanca en unas 1.540 consultas por segundo desde 16 clientes. Con más clientes cada consulta espera más su turno, pero no hubo ningún error.
+4. Con 32 clientes, en las dos corridas, un proceso de PostgreSQL terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`, y PostgreSQL cortó todas las conexiones para reiniciarse. En la primera corrida, ocho segundos antes, otro proceso reportó "Unexpected Null value in column id", aunque `id` es la llave primaria de `red.aristas`. La consulta que se cayó funciona bien sola, el contenedor usaba 48 MB de 11,7 GB y con 1, 4 y 16 clientes no hubo errores en más de 90.000 consultas. La causa exacta no se pudo determinar; el resultado es que en este entorno (pgRouting 4.0.0, PostgreSQL 18.1) pgRouting no resistió 32 consultas simultáneas, y Neo4j sí.
+
 ## Precisión métrica e integridad topológica (E5)
 
 E5 se corrió con `codigo/08_precision_topologia.py`. La red vehicular sin corregir se carga en un esquema aparte de PostGIS (`topo`) y con etiquetas aparte en Neo4j (`NodoCrudo`, `TRAMO_CRUDO`), que se borran al terminar.
@@ -294,5 +316,4 @@ La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guio
 ## Pendientes
 
 1. Escenario de lluvias para E3: cierre de las vías transitables solo en tiempo seco (se deja para después).
-2. Concurrencia (E4).
-3. Confirmar el área de Chapinero para la tabla de contraste.
+2. Confirmar el área de Chapinero para la tabla de contraste.
