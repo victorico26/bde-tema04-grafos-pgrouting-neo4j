@@ -28,7 +28,7 @@ format:
 
 ::: {.column width="64%"}
 
-[Tema 04 · Bases de datos espaciales]{.tag}
+[Tema 04 · Bases de datos espaciales]{.tag style="margin-top:60px;display:block"}
 
 [Bases de datos espaciales orientadas a grafos y análisis de redes]{.titulo-portada}
 
@@ -36,62 +36,57 @@ format:
 
 [Victor Rico · David Varon]{.autores}
 
-[Bases de Datos Espaciales · Maestría en Geomática · Universidad Nacional de Colombia · 2026]{.meta}
+[Maestría en Geomática · Universidad Nacional de Colombia · 2026]{.meta}
 
 :::
 
-::: {.column width="34%"}
+::: {.column width="34%" .lateral-mapa}
 
-::: {.lateral style="margin-top:70px"}
-![](estilos/escudo_unal.png){.escudo-portada}
-
-pgRouting<br>Neo4j GDS<br>APOC
-:::
+![](figuras_clase/portada_red.png){height="560"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 0,5 min. Presentar el equipo y el tema. La sesión tiene tres bloques: 30 minutos de exposición, 60 de taller y 15 de debate.
+Tiempo: 0,5 min. Expone Victor. Presentar el equipo y el tema. La sesión tiene tres bloques: 30 minutos de exposición, 60 de taller y 15 de debate. La imagen es la red vial del Alto Suárez, con las tres sedes.
 :::
 
 ## Agenda de la sesión {data-tag="Contenido"}
 
 :::: {.columns}
 
-::: {.column width="48%"}
-
-::: {.panel}
-
-[Bloque 1 · Exposición (30 min)]{.ptitulo}
-
-1. El problema: la misma red guardada de dos formas
-2. Arquitectura de cada motor
-3. Preguntas orientadoras e hipótesis
-4. Dos enfoques: Bogotá y el Alto Suárez
-5. Resultados de E1 a E5
-6. Respuesta a las preguntas y criterios de elección
-
-:::
-
-:::
-
-::: {.column width="48%"}
+::: {.column width="32%"}
 
 ::: {.panel .urbano}
 
-[Bloque 2 · Taller guiado (60 min)]{.ptitulo}
+[Bloque 1 · 30 min]{.ptitulo}
 
-Chapinero en la primera mitad y el Alto Suárez en la segunda, con las mismas consultas en los dos motores.
+Exposición: el problema, cada motor, los dos enfoques y los resultados de E1 a E5.
 
 :::
 
-::: {.panel .rural style="margin-top:14px"}
+:::
 
-[Bloque 3 · Debate (15 min)]{.ptitulo}
+::: {.column width="32%"}
 
-Tiempos observados por cada asistente y preguntas sobre cuándo conviene cada motor.
+::: {.panel .rural}
+
+[Bloque 2 · 60 min]{.ptitulo}
+
+Taller guiado: Chapinero en la primera mitad y el Alto Suárez en la segunda.
+
+:::
+
+:::
+
+::: {.column width="32%"}
+
+::: {.panel}
+
+[Bloque 3 · 15 min]{.ptitulo}
+
+Debate: tiempos medidos por cada asistente y cuándo conviene cada motor.
 
 :::
 
@@ -100,7 +95,7 @@ Tiempos observados por cada asistente y preguntas sobre cuándo conviene cada mo
 ::::
 
 ::: notes
-Tiempo: 0,5 min. Recordar que el entorno de Neo4j debía estar descargado antes de la sesión.
+Tiempo: 0,5 min. Expone Victor. Recordar que Neo4j debía quedar descargado antes de la sesión.
 :::
 
 ## La misma red, dos formas de guardarla {data-tag="Planteamiento del problema"}
@@ -111,18 +106,16 @@ Tiempo: 0,5 min. Recordar que el entorno de Neo4j debía estar descargado antes 
 
 ::: {.panel .pg}
 
-[pgRouting: una tabla de arcos]{.ptitulo}
+[PostgreSQL: una tabla de arcos]{.ptitulo}
 
-| id | source | target | longitud_m | tiempo_s |
-|--:|:-:|:-:|--:|--:|
-| 1 | A | B | 136 | 33 |
-| 2 | B | A | 136 | 33 |
-| 3 | B | C | 95 | 23 |
-| 4 | C | B | 95 | 23 |
-| 5 | B | D | 210 | 50 |
-| 6 | D | B | 210 | 50 |
+| id | source | target | tiempo_s |
+|--:|:-:|:-:|--:|
+| 1 | A | B | 33 |
+| 2 | B | A | 33 |
+| 3 | B | C | 23 |
+| 4 | B | D | 50 |
 
-En cada consulta, pgRouting lee todas las filas, construye el grafo en memoria, busca la ruta y lo descarta.
+El nodo es solo un número en `source` o `target`.
 
 :::
 
@@ -135,23 +128,21 @@ En cada consulta, pgRouting lee todas las filas, construye el grafo en memoria, 
 [Neo4j: nodos y relaciones]{.ptitulo}
 
 ```{=html}
-<svg viewBox="0 0 520 190" width="100%" height="190" role="img" aria-label="Grafo de cuatro nodos unidos por relaciones en los dos sentidos">
+<svg viewBox="0 0 520 200" width="100%" height="165" role="img" aria-label="Grafo de cuatro nodos unidos por relaciones">
 <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8192e"/></marker></defs>
-<g stroke="#a8192e" stroke-width="2.2" fill="none" marker-end="url(#fl)">
+<g stroke="#a8192e" stroke-width="3" fill="none" marker-end="url(#fl)">
 <path d="M118,92 Q185,70 236,88"/><path d="M236,104 Q185,122 118,104"/>
-<path d="M318,84 Q365,45 400,40"/><path d="M402,56 Q360,66 318,96"/>
-<path d="M318,108 Q362,140 400,150"/><path d="M402,136 Q362,118 318,100"/>
+<path d="M318,84 Q365,45 400,40"/><path d="M318,108 Q362,140 400,150"/>
 </g>
-<g font-family="Inter,Segoe UI,Arial" font-size="17" text-anchor="middle">
-<rect x="28" y="76" width="88" height="42" rx="8" fill="#fbe3e6" stroke="#a8192e" stroke-width="2"/><text x="72" y="103">A</text>
-<rect x="238" y="76" width="78" height="42" rx="8" fill="#fbe3e6" stroke="#a8192e" stroke-width="2"/><text x="277" y="103">B</text>
-<rect x="404" y="20" width="78" height="40" rx="8" fill="#fbe3e6" stroke="#a8192e" stroke-width="2"/><text x="443" y="46">C</text>
-<rect x="404" y="132" width="78" height="40" rx="8" fill="#fbe3e6" stroke="#a8192e" stroke-width="2"/><text x="443" y="158">D</text>
-<text x="178" y="62" font-size="13" fill="#a8192e">:TRAMO {tiempo_s: 33}</text>
+<g font-family="Inter,Segoe UI,Arial" font-size="26" font-weight="700" text-anchor="middle" fill="#17314a">
+<rect x="28" y="72" width="88" height="50" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="72" y="106">A</text>
+<rect x="238" y="72" width="78" height="50" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="277" y="106">B</text>
+<rect x="404" y="14" width="78" height="48" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="443" y="47">C</text>
+<rect x="404" y="128" width="78" height="48" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="443" y="161">D</text>
 </g></svg>
 ```
 
-Cada nodo guarda la referencia a sus relaciones, por lo que el recorrido no requiere índices: adyacencia libre de índices [@robinson2015].
+Cada nodo guarda la referencia a sus relaciones: adyacencia libre de índices [@robinson2015].
 
 :::
 
@@ -160,46 +151,54 @@ Cada nodo guarda la referencia a sus relaciones, por lo que el recorrido no requ
 ::::
 
 ::: {.clave}
-La pregunta no es cuál lenguaje es mejor, sino **qué cuesta cada forma de recorrer la red** y **qué se pierde de la geometría** al pasar de PostGIS a un grafo de propiedades.
+¿Qué cuesta recorrer la red en cada motor, y qué se pierde de la geometría?
 :::
 
 ::: notes
-Tiempo: 1,5 min. Explicar nodo, tramo y arco: el tramo no tiene sentido; el arco sí, y una vía de doble sentido son dos arcos. En Neo4j cada arco es una relación :TRAMO.
+Tiempo: 1,5 min. Expone Victor. Nodo: cruce o fin de vía. Tramo: segmento entre dos nodos, sin sentido. Arco: tramo con sentido; una vía de doble sentido son dos arcos (filas 1 y 2 de la tabla). En Neo4j cada arco es una relación :TRAMO y cada nodo apunta directamente a sus relaciones.
 :::
 
-## Arquitectura de cada motor {data-tag="Marco teórico"}
+## Tres formas de recorrer la red {data-tag="Marco teórico"}
 
 :::: {.columns}
 
-::: {.column width="49%"}
+::: {.column width="32%"}
 
 ::: {.panel .pg}
 
-[pgRouting sobre PostgreSQL y PostGIS]{.ptitulo}
+[pgRouting]{.ptitulo}
 
-Recibe una consulta SQL con los arcos (`id`, `source`, `target`, `cost`), construye el grafo con la biblioteca Boost Graph, ejecuta el algoritmo y lo descarta al terminar [@pgroutingdocs].
+Extensión de PostgreSQL.
 
-**Consecuencia:** cada consulta paga un costo proporcional al número de arcos, pero siempre ve el estado actual de la tabla.
-
-PostGIS aporta Simple Features de OGC, validación geométrica, polígonos, áreas y cualquier sistema de referencia registrado [@ogcsfs2011].
+En **cada consulta** lee la tabla, arma el grafo y lo descarta.
 
 :::
 
 :::
 
-::: {.column width="49%"}
+::: {.column width="32%"}
 
 ::: {.panel .neo}
 
-[Neo4j con APOC y GDS]{.ptitulo}
+[Neo4j con APOC]{.ptitulo}
 
-**APOC** recorre directamente los registros de la base.
+Complemento de Neo4j.
 
-**GDS** copia una vez el grafo a una proyección en memoria, compacta y optimizada para algoritmos, y resuelve sobre ella las consultas siguientes [@neo4jgds].
+Recorre **la base tal como está**, sin copia.
 
-**Consecuencia:** la proyección es una copia; los cambios en la base no llegan a ella hasta volver a proyectar.
+:::
 
-En el núcleo, solo puntos en WGS 84 o cartesianos y la distancia entre ellos [@neo4jspatial].
+:::
+
+::: {.column width="32%"}
+
+::: {.panel .neo}
+
+[Neo4j con GDS]{.ptitulo}
+
+Complemento Graph Data Science.
+
+Consulta una **copia en memoria** que no se actualiza sola.
 
 :::
 
@@ -207,8 +206,12 @@ En el núcleo, solo puntos en WGS 84 o cartesianos y la distancia entre ellos [@
 
 ::::
 
+::: {.clave}
+pgRouting y APOC ven **siempre los datos actuales**; GDS ve los del **momento en que proyectó** [@pgroutingdocs; @neo4jgds].
+:::
+
 ::: notes
-Tiempo: 1,5 min. Insistir en que pgRouting no usa SQL recursivo ni índices GiST para las rutas: construye un grafo en memoria. Esa es la precisión que se le hace a la primera pregunta.
+Tiempo: 2 min. Expone Victor. El núcleo de Neo4j no trae un Dijkstra con pesos; esa capacidad la dan los dos complementos, que se instalan como pgRouting se instala sobre PostgreSQL. APOC significa Awesome Procedures On Cypher; se usa apoc.algo.dijkstra. GDS es la biblioteca de algoritmos de grafos de Neo4j; se usan gds.shortestPath.dijkstra, gds.allShortestPaths.dijkstra y gds.wcc. Se usó la edición comunitaria, que limita a 4 núcleos cada algoritmo.
 :::
 
 ## La misma consulta en SQL y en Cypher {data-tag="Marco teórico"}
@@ -218,77 +221,72 @@ Tiempo: 1,5 min. Insistir en que pgRouting no usa SQL recursivo ni índices GiST
 ::: {.column width="49%"}
 
 ```sql
--- pgRouting: Dijkstra con el tiempo como costo
-SELECT max(agg_cost) AS tiempo_s
+-- pgRouting
+SELECT max(agg_cost)
 FROM pgr_dijkstra(
-    'SELECT id, source, target,
-            tiempo_s AS cost
-     FROM red.aristas',
-    264352201, 309297841,
-    directed := true);
+  'SELECT id, source, target,
+          tiempo_s AS cost
+   FROM red.aristas',
+  264352201, 309297841);
 ```
-
-[El grafo se arma con el resultado de la consulta interna, en cada llamada.]{.nota}
 
 :::
 
 ::: {.column width="49%"}
 
 ```cypher
-// Neo4j GDS: Dijkstra sobre la proyección
+// Neo4j GDS
 MATCH (o:Interseccion {id: 264352201}),
       (d:Interseccion {id: 309297841})
 CALL gds.shortestPath.dijkstra.stream(
-    'red_vial', {sourceNode: o, targetNode: d,
-    relationshipWeightProperty: 'tiempo_s'})
+  'red_vial', {
+  sourceNode: o, targetNode: d,
+  relationshipWeightProperty:
+    'tiempo_s'})
 YIELD totalCost
 RETURN totalCost;
 ```
-
-[El grafo `red_vial` se proyectó antes, una sola vez.]{.nota}
 
 :::
 
 ::::
 
 ::: {.clave}
-Las dos consultas devuelven el mismo costo (672,6 s en Chapinero). La diferencia de tiempo no está en el lenguaje [@francis2018], sino en **dónde está el grafo cuando llega la consulta**.
+Las dos devuelven **672,6 s** en Chapinero. La diferencia de tiempo no está en el lenguaje, sino en **dónde está el grafo** cuando llega la consulta.
 :::
 
 ::: notes
-Tiempo: 1 min. Esta misma consulta se ejecuta en el taller.
+Tiempo: 1 min. Expone Victor. En pgRouting el grafo se arma con el resultado de la consulta interna; en GDS el grafo red_vial ya estaba proyectado. Esta misma consulta se ejecuta en el taller. Cypher dio origen al estándar ISO GQL.
 :::
 
-## Preguntas orientadoras e hipótesis {data-tag="Planteamiento"}
-
-::: {.preguntas}
+## Preguntas orientadoras {data-tag="Planteamiento"}
 
 ::: {.pregunta}
 [Pregunta 1]{}
 ¿En qué magnitud supera la adyacencia libre de índices de Neo4j la latencia de las consultas relacionales recursivas con índices GiST en caminos mínimos?
 :::
 
-::: {.pregunta}
+::: {.pregunta style="margin-top:18px"}
 [Pregunta 2]{}
 ¿Qué limitaciones de precisión métrica e integridad topológica presentan los modelos de propiedades de grafos frente a los estándares OGC implementados en motores objeto-relacionales?
 :::
 
+::: notes
+Tiempo: 1 min. Expone David. Leer las preguntas tal como las planteó el curso. Aclarar: pgRouting no usa SQL recursivo ni índices GiST para las rutas, arma un grafo en memoria; por eso la pregunta 1 se responde comparando las tres formas de recorrer la red.
 :::
 
-::: {.preguntas style="margin-top:14px"}
+## Hipótesis {data-tag="Planteamiento"}
 
 ::: {.hipotesis}
-**H1.** La ventaja de Neo4j no proviene del lenguaje, sino de no reconstruir el grafo en cada consulta. En consecuencia, pgRouting debería ser competitivo en redes pequeñas, la ventaja de Neo4j debería crecer con el tamaño de la red e invertirse en las consultas que pgRouting puede acotar, como las isócronas.
+**H1.** La ventaja de Neo4j no viene del lenguaje, sino de **no reconstruir el grafo en cada consulta**. Por tanto, pgRouting debería competir en redes pequeñas y ganar en consultas que puede acotar, como las isócronas, mientras que la ventaja de Neo4j debería crecer con el tamaño de la red.
 :::
 
-::: {.hipotesis}
-**H2.** Neo4j no impone ni verifica reglas geométricas o topológicas de OGC, por lo que la corrección del grafo depende de la preparación previa de los datos, y la proyección de GDS puede quedar desactualizada sin ninguna advertencia.
-:::
-
+::: {.hipotesis style="margin-top:18px"}
+**H2.** Neo4j **no verifica reglas geométricas ni topológicas** de OGC: la corrección del grafo depende de quien lo prepara, y la proyección de GDS puede quedar desactualizada sin advertirlo.
 :::
 
 ::: notes
-Tiempo: 1,5 min. Leer las dos preguntas tal como las planteó el curso y explicar por qué la primera se reformula como una comparación entre tres formas de recorrer la red.
+Tiempo: 1 min. Expone David.
 :::
 
 ## Dos enfoques sobre el mismo flujo {data-tag="Diseño del proyecto"}
@@ -299,17 +297,13 @@ Tiempo: 1,5 min. Leer las dos preguntas tal como las planteó el curso y explica
 
 ::: {.panel .urbano}
 
-[Bogotá: efecto del tamaño de la red]{.ptitulo}
+[Bogotá · OpenStreetMap]{.ptitulo}
 
-::: {.cifras}
-[**2.964**arcos en Chapinero (`s`)]{.cifra}
-[**148.177**arcos en Bogotá D. C. (`m`)]{.cifra}
-[**297.809**arcos con Cundinamarca (`l`)]{.cifra}
-:::
+Tres redes anidadas: Chapinero, Bogotá D. C. y Bogotá con Cundinamarca.
 
-Tres redes anidadas de OpenStreetMap [@boeing2017], de tal forma que el tamaño es la única variable que cambia entre ellas. La topología viene resuelta por OSMnx.
+Mide el efecto del **tamaño de la red**.
 
-**Experimentos:** E1 en las tres escalas; E2 y E3 en la red `l`.
+E1, E2 y E3.
 
 :::
 
@@ -319,17 +313,13 @@ Tres redes anidadas de OpenStreetMap [@boeing2017], de tal forma que el tamaño 
 
 ::: {.panel .rural}
 
-[Alto Suárez: red rural frente a red urbana]{.ptitulo}
+[Alto Suárez · IGAC 1:25.000]{.ptitulo}
 
-::: {.cifras}
-[**9.626**arcos]{.cifra}
-[**1.926**km² de la UH]{.cifra}
-[**5**arcos por km² (78 en Chapinero)]{.cifra}
-:::
+Red rural entre Ubaté, Chiquinquirá y Ráquira.
 
-Red extensa y ramificada entre Ubaté, Chiquinquirá y Ráquira, tomada de la base 1:25.000 del IGAC [@igac25k]. La topología se corrige en el proyecto y el sistema de referencia es MAGNA-SIRGAS.
+Mide el contraste **rural frente a urbano** y la **topología** de una fuente oficial.
 
-**Experimentos:** E1 a E5, con Chapinero medido de nuevo en el mismo equipo.
+E1 a E5.
 
 :::
 
@@ -338,63 +328,62 @@ Red extensa y ramificada entre Ubaté, Chiquinquirá y Ráquira, tomada de la ba
 ::::
 
 ::: {.clave}
-Los dos enfoques utilizan **los mismos guiones de carga y de medición**: cambia la red de entrada, no el procedimiento.
+Los dos enfoques usan **los mismos guiones de carga y de medición**: cambia la red, no el procedimiento.
 :::
 
 ::: notes
-Tiempo: 1,5 min. Victor presenta Bogotá y David el Alto Suárez. El Alto Suárez permite evaluar la segunda pregunta con una red oficial real.
+Tiempo: 1,5 min. Expone David. Bogotá la desarrolló Victor y el Alto Suárez David. En el Alto Suárez la topología se corrige en el proyecto y el sistema de referencia es MAGNA-SIRGAS, lo que permite responder la pregunta 2 con un caso real. Chapinero se midió de nuevo en el mismo equipo del Alto Suárez para que el contraste no dependa del hardware.
 :::
 
 ## Redes utilizadas {data-tag="Datos"}
 
+| Red | Fuente | Nodos | Arcos | Arcos por km² |
+|:--|:--|--:|--:|--:|
+| Chapinero | OpenStreetMap | 1.530 | 2.964 | 78 |
+| Bogotá D. C. | OpenStreetMap | 59.314 | 148.177 | |
+| Bogotá con Cundinamarca | OpenStreetMap | 120.854 | 297.809 | |
+| **Alto Suárez** | **IGAC 1:25.000** | **4.226** | **9.626** | **5** |
+
+::: {.clave}
+El Alto Suárez tiene **tres veces los arcos** de Chapinero en un área **cincuenta veces mayor**: rutas de decenas de kilómetros por vías de montaña.
+:::
+
+::: notes
+Tiempo: 1 min. Expone Victor. Cada arco tiene dos pesos, longitud_m y tiempo_s. En el Alto Suárez cada tramo se exporta como dos arcos, porque la capa del IGAC no registra el sentido de circulación. La red de Bogotá con Cundinamarca se tomó de Geofabrik porque Overpass no respondió una consulta de ese tamaño.
+:::
+
+## La red rural: del shape del IGAC al grafo {data-tag="Preparación de la red rural"}
+
 :::: {.columns}
 
-::: {.column width="58%"}
+::: {.column width="55%"}
 
-| Red | Fuente | Nodos | Arcos | Km |
-|:--|:--|--:|--:|--:|
-| Chapinero (`s`) | OSM, Overpass | 1.530 | 2.964 | 277,6 |
-| Bogotá D. C. (`m`) | OSM, Overpass | 59.314 | 148.177 | 10.988,4 |
-| Bogotá D. C. y Cundinamarca (`l`) | OSM, Geofabrik | 120.854 | 297.809 | 52.992,9 |
-| Alto Suárez | IGAC 1:25.000 | 4.226 | 9.626 | 2.658,0 |
+::: {.cifras}
+[**7.231**componentes al descargar]{.cifra}
+[**486**con `ST_Node`]{.cifra}
+:::
 
-[Cada arco tiene dos pesos: `longitud_m` y `tiempo_s`. En el Alto Suárez cada tramo se exporta como dos arcos, debido a que la capa del IGAC no registra el sentido de circulación.]{.nota}
+[El extremo de un tramo cae sobre el interior de otro sin vértice en el cruce. `ST_Node` parte los tramos donde se tocan.]{.nota style="display:block"}
 
-| Indicador | Chapinero | Alto Suárez |
-|:--|--:|--:|
-| Área aproximada (km²) | 38 | 1.926 |
-| Arcos por km² | 78 | 5 |
-| Km de vía por km² | 7,3 | 1,4 |
+[Se conserva la **componente principal**: 4.226 nodos y 2.658 km, el 91% de la red vehicular, con las tres sedes.]{.nota style="display:block;margin-top:12px"}
 
 :::
 
-::: {.column width="40%"}
+::: {.column width="43%"}
 
-![](caso_alto_suarez/figuras/vias_25k_area_estudio.png){.fig height="560"}
+![](figuras_clase/red_vehicular.png){height="500"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1 min. La red rural tiene cerca de tres veces los arcos de Chapinero en un área cincuenta veces mayor.
+Tiempo: 1,5 min. Expone David. Se usan las vías TIPO_VIA 1 a 6; los caminos y senderos (tipo 7) se excluyen porque el IGAC los clasifica como vías para peatones y animales. Se eliminaron dos bucles de menos de un metro que daban geometrías inválidas.
 :::
 
-## Del shape del IGAC a una red con rutas {data-tag="Preparación de la red rural"}
+## Velocidad de cada tipo de vía {data-tag="Preparación de la red rural"}
 
-:::: {.columns}
-
-::: {.column width="56%"}
-
-[El extremo de un tramo cae sobre el interior de otro sin un vértice en el cruce; partiendo los tramos con `ST_Node`, la red queda conectada.]{.nota}
-
-::: {.cifras}
-[**7.231**componentes al descargar]{.cifra}
-[**486**con `ST_Node`]{.cifra}
-[**91%**de la red, conectada]{.cifra}
-:::
-
-| TIPO_VIA IGAC | Equivalencia INVIAS | km/h |
+| TIPO_VIA del IGAC | Equivalencia INVIAS | km/h |
 |:--|:--|--:|
 | 1 · Pavimentada, dos o más carriles | Primaria o secundaria | 60 |
 | 2 · Sin pavimentar, dos o más carriles | Secundaria | 40 |
@@ -403,50 +392,39 @@ Tiempo: 1 min. La red rural tiene cerca de tres veces los arcos de Chapinero en 
 | 5 · Placa huella | Terciaria veredal | 20 |
 | 6 · Carreteable sin afirmado | No incluida (supuesto) | 15 |
 
-[Velocidad de diseño de la Tabla 2.1 del manual del INVIAS [@invias2008]. Los caminos y senderos (TIPO_VIA 7) se excluyen.]{.cap}
-
-:::
-
-::: {.column width="42%"}
-
-![](caso_alto_suarez/figuras/red_vehicular_velocidad.png){.fig height="540"}
-
-:::
-
-::::
+[Velocidad de diseño de la Tabla 2.1 del manual del INVIAS [@invias2008]. Es un máximo: los tiempos son optimistas, pero iguales para los dos motores.]{.nota style="display:block;margin-top:14px"}
 
 ::: notes
-Tiempo: 1,5 min. La velocidad de diseño es un máximo, por lo que los tiempos son optimistas, pero no afecta la comparación entre motores porque ambos usan los mismos pesos.
+Tiempo: 1 min. Expone David. El tipo 6 es un supuesto porque el manual no contempla vías sin afirmado y su mínimo es 20 km/h.
 :::
 
 ## Flujo común y entorno {data-tag="Método"}
 
 ::: {.flujo}
-[[01]{.n} **Preparar la red** `01_descargar_red_osm.py` en Bogotá y `01b_preparar_red_igac.py` en el Alto Suárez]{.paso}
-[[02]{.n} **Archivos comunes** `nodos.csv`, `aristas.csv` (arcos) y `metadatos.json`]{.paso}
-[[03]{.n} **Cargar PostgreSQL** `02_cargar_postgis.sql` con `\copy`, índices y geometría]{.paso}
-[[04]{.n} **Cargar Neo4j** `03_cargar_neo4j.cypher` con `LOAD CSV` y la proyección `red_vial`]{.paso}
-[[05]{.n} **Medir** Guiones de E1 a E5 sobre los dos motores]{.paso}
+[[01]{.n} **Preparar** la red de cada fuente]{.paso}
+[[02]{.n} **Exportar** nodos, arcos y metadatos]{.paso}
+[[03]{.n} **Cargar** PostgreSQL con `\copy`]{.paso}
+[[04]{.n} **Cargar** Neo4j con `LOAD CSV`]{.paso}
+[[05]{.n} **Medir** E1 a E5]{.paso}
 :::
 
-:::: {.columns style="margin-top:14px"}
+:::: {.columns style="margin-top:20px"}
 
 ::: {.column width="49%"}
 
 | Componente | Versión |
 |:--|:--|
-| PostgreSQL | 18.1 (contenedor del curso) |
+| PostgreSQL | 18.1 |
 | PostGIS | 3.6.1 |
 | pgRouting | 4.0.0 |
-| Neo4j | 5.26.0, edición comunitaria |
-| Graph Data Science | 2.13.2 |
+| Neo4j y GDS | 5.26.0 y 2.13.2 |
 
 :::
 
 ::: {.column width="49%"}
 
 ::: {.clave style="margin-top:0"}
-Después de cada carga se verifica que los dos motores tengan **el mismo número de nodos, de arcos y de kilómetros**, y en cada ruta se compara el costo con el de `pgr_dijkstra`, de tal forma que las diferencias medidas se deban al motor y no a los datos.
+Después de cada carga, los dos motores deben tener **los mismos nodos, arcos y kilómetros**.
 :::
 
 :::
@@ -454,333 +432,261 @@ Después de cada carga se verifica que los dos motores tengan **el mismo número
 ::::
 
 ::: notes
-Tiempo: 1 min. Bogotá se midió en un Ryzen 5 4600H y el Alto Suárez en un equipo de 20 núcleos lógicos, donde se midió de nuevo Chapinero.
+Tiempo: 1 min. Expone David. Los guiones son 01_descargar_red_osm.py (Bogotá) y 01b_preparar_red_igac.py (Alto Suárez), 02_cargar_postgis.sql y 03_cargar_neo4j.cypher. En cada ruta se compara el costo con el de pgr_dijkstra. Bogotá se midió en un Ryzen 5 4600H y el Alto Suárez en un equipo de 20 núcleos lógicos.
 :::
 
-## Experimentos y protocolo {data-tag="Diseño experimental"}
+## Experimentos {data-tag="Diseño experimental"}
 
-| Código | Experimento | Variable | Métrica | Redes |
-|:--|:--|:--|:--|:--|
-| E1 | Camino mínimo | Tamaño, distancia y algoritmo | Latencia en servidor y cliente | `s`, `m`, `l` y Alto Suárez |
-| E2 | Isócronas | Umbral de tiempo | Tiempo hasta el polígono | `l` y Alto Suárez |
-| E3 | Pesos dinámicos | Radio y tipo de cambio | Tiempo hasta una ruta correcta | `l` y Alto Suárez |
-| E4 | Concurrencia | Clientes simultáneos | Consultas por segundo y p95 | Alto Suárez |
-| E5 | Precisión e integridad | Topología, geometría y CRS | Errores y longitud perdida | Alto Suárez y Chapinero |
-
-:::: {.columns style="margin-top:14px"}
-
-::: {.column width="49%"}
-
-::: {.panel}
-**Pares de origen y destino:** al azar con semilla fija (2026), agrupados por distancia en línea recta, de 0 a 1 km hasta 128 a 256 km, con 10 pares por rango.
-:::
-
-:::
-
-::: {.column width="49%"}
-
-::: {.panel}
-**Repeticiones:** 10 consultas de calentamiento descartadas y 5 repeticiones por par, sorteando el orden de los motores. Latencia en el servidor y en el cliente.
-:::
-
-:::
-
-::::
+| | Experimento | Qué se mide | Redes |
+|:--|:--|:--|:--|
+| E1 | Camino mínimo | Latencia | Todas |
+| E2 | Isócronas | Tiempo al polígono | Bogotá y Alto Suárez |
+| E3 | Cambio de costos | Tiempo a una ruta correcta | Bogotá y Alto Suárez |
+| E4 | Concurrencia | Consultas por segundo | Alto Suárez |
+| E5 | Precisión e integridad | Errores y longitud | Alto Suárez |
 
 ::: notes
-Tiempo: 1 min.
+Tiempo: 1 min. Expone Victor. Pares al azar con semilla fija, 10 consultas de calentamiento y 5 repeticiones por par, sorteando el orden de los motores. Los pares se agrupan por distancia en línea recta, de 0 a 1 km hasta 128 a 256 km, con 10 pares por rango. Se mide la latencia en el servidor y en el cliente.
 :::
 
 ## E1: la ventaja de GDS crece con el tamaño de la red {data-tag="Resultados · Camino mínimo · Bogotá"}
 
 :::: {.columns}
 
-::: {.column width="56%"}
+::: {.column width="58%"}
 
-![](figuras/e1_escalas.png){.fig height="470"}
+![](figuras_clase/e1_escalas.png){height="520"}
 
 :::
 
-::: {.column width="42%"}
+::: {.column width="40%"}
 
-| Red | pgRouting | GDS | Razón |
-|:--|--:|--:|--:|
-| `s` · 2.964 arcos | 2,1 ms | 4 ms | 0,5 |
-| `m` · 148.177 | 161,0 ms | 12 ms | 13,4 |
-| `l` · 297.809 | 347,8 ms | 19 ms | 18,3 |
+[En Chapinero gana **pgRouting**.]{.grande style="display:block;margin-top:40px"}
 
-[pgRouting crece de 1,1 a 1,2 ms por cada mil arcos y casi no depende de la longitud de la ruta: es el costo de **leer la tabla y construir el grafo** en cada consulta.]{.nota}
+[Desde Bogotá D. C., **GDS es de 13 a 18 veces más rápido**.]{.grande style="display:block;margin-top:22px"}
 
-::: {.clave}
-En la red pequeña gana pgRouting; desde la red mediana, **GDS es de 13 a 18 veces más rápido** en la mediana.
-:::
+[pgRouting crece con el número de arcos: arma el grafo en cada consulta.]{.nota style="display:block;margin-top:22px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. Latencia mediana en el servidor, peso de tiempo. A* no mejoró a Dijkstra en ningún motor.
+Tiempo: 1,5 min. Expone Victor. Latencia mediana en el servidor, peso de tiempo. pgRouting crece de 1,1 a 1,2 ms por cada mil arcos. A* no mejoró a Dijkstra en ningún motor.
 :::
 
-## E1: la distancia de la ruta {data-tag="Resultados · Camino mínimo · Bogotá"}
+## E1: la distancia de la ruta {data-tag="Resultados · Camino mínimo · Bogotá con Cundinamarca"}
 
 :::: {.columns}
 
-::: {.column width="56%"}
+::: {.column width="58%"}
 
-![](figuras/e1_distancia_l.png){.fig height="470"}
+![](figuras_clase/e1_distancia.png){height="520"}
 
 :::
 
-::: {.column width="42%"}
+::: {.column width="40%"}
 
-::: {.panel .pg}
-**pgRouting** pasa de 377 ms en rutas de menos de 1 km a 420 ms en rutas de más de 128 km: el piso es construir el grafo.
-:::
+[**pgRouting** casi no cambia con la distancia.]{.grande style="display:block;margin-top:30px"}
 
-::: {.panel .neo style="margin-top:10px"}
-**APOC** tarda 3 ms en rutas cortas, unas 125 veces menos que pgRouting, pero supera a pgRouting desde unos 64 km. **GDS** mantiene la ventaja en todo el rango.
-:::
+[**APOC** gana en rutas cortas y pierde desde 64 km.]{.grande style="display:block;margin-top:18px"}
 
-::: {.clave}
-La ventaja sostenida proviene de la **proyección en memoria de GDS**, no solo del modelo de almacenamiento.
-:::
+[**GDS** gana en todo el rango.]{.grande style="display:block;margin-top:18px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1 min. Red l, Bogotá con Cundinamarca.
+Tiempo: 1 min. Expone Victor. pgRouting pasa de 377 a 420 ms; APOC de 3 a 813 ms; GDS de 3 a 64 ms. Conclusión: la ventaja sostenida viene de la proyección de GDS, no solo de la adyacencia libre de índices.
 :::
 
 ## E1: red urbana frente a red rural {data-tag="Resultados · Camino mínimo · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e1_chapinero_vs_alto_suarez.png){.fig height="300"}
-
 :::: {.columns}
 
-::: {.column width="49%"}
+::: {.column width="56%"}
 
-| Mediana desde el cliente (ms) | Chapinero | Alto Suárez |
-|:--|--:|--:|
-| pgRouting · Dijkstra | 1,79 | 5,41 |
-| pgRouting · A\* | 1,86 | 5,67 |
-| Neo4j GDS · Dijkstra | 2,62 | 4,67 |
-| Neo4j GDS · A\* | 3,05 | 5,26 |
+![](figuras_clase/e1_urbano_rural.png){height="520"}
 
 :::
 
-::: {.column width="49%"}
+::: {.column width="42%"}
 
-::: {.clave style="margin-top:0"}
-El cambio de ventaja ocurre **entre unos 3.000 y unos 10.000 arcos**. En el servidor, pgRouting pasa de 1,2 a 4,7 ms y GDS de 1 a 3 ms.
-:::
+[En la red rural **la ventaja pasa a GDS**.]{.grande style="display:block;margin-top:40px"}
 
-[En la red rural la distancia casi no cambia la latencia: cualquier búsqueda recorre buena parte de la red.]{.nota}
+[El cambio ocurre entre unos **3.000 y 10.000 arcos**.]{.grande style="display:block;margin-top:22px"}
+
+[Mediana desde el cliente, medida en el mismo equipo.]{.nota style="display:block;margin-top:22px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. Medido en el mismo equipo para que el contraste no dependa del hardware.
+Tiempo: 1,5 min. Expone David. En el servidor, pgRouting pasa de 1,2 a 4,7 ms y GDS de 1 a 3 ms. En la red rural la distancia casi no cambia la latencia, porque cualquier búsqueda recorre una parte importante de la red.
 :::
 
-## El Dijkstra bidireccional de pgRouting no siempre da la ruta óptima {data-tag="Resultados · E1 · Hallazgo"}
+## `pgr_bdDijkstra` no siempre da la ruta óptima {data-tag="Resultados · E1 · Hallazgo"}
 
 :::: {.columns}
 
-::: {.column width="46%"}
+::: {.column width="55%"}
 
-![](caso_alto_suarez/figuras/bddijkstra_caso.png){.fig height="500"}
+```{=html}
+<svg viewBox="0 0 640 420" width="100%" height="440" role="img" aria-label="Esquema del error del Dijkstra bidireccional">
+<circle cx="170" cy="200" r="150" fill="#dbe8f5" stroke="#1f5f9e" stroke-width="3"/>
+<circle cx="470" cy="200" r="150" fill="#f7dde1" stroke="#a8192e" stroke-width="3"/>
+<line x1="70" y1="200" x2="300" y2="230" stroke="#0d7777" stroke-width="6"/>
+<line x1="300" y1="230" x2="340" y2="230" stroke="#0d7777" stroke-width="10"/>
+<line x1="340" y1="230" x2="570" y2="200" stroke="#0d7777" stroke-width="6"/>
+<line x1="70" y1="200" x2="320" y2="92" stroke="#e9a538" stroke-width="6" stroke-dasharray="12 8"/>
+<line x1="320" y1="92" x2="570" y2="200" stroke="#e9a538" stroke-width="6" stroke-dasharray="12 8"/>
+<g font-family="Inter,Segoe UI,Arial" font-weight="700" font-size="27" fill="#17314a">
+<circle cx="70" cy="200" r="16" fill="#1f5f9e"/><text x="40" y="250">Origen</text>
+<circle cx="570" cy="200" r="16" fill="#a8192e"/><text x="520" y="250">Destino</text>
+<circle cx="300" cy="230" r="13" fill="#1f5f9e"/><text x="270" y="275">A</text>
+<circle cx="340" cy="230" r="13" fill="#a8192e"/><text x="345" y="275">B</text>
+<circle cx="320" cy="92" r="14" fill="#7a1fa2"/><text x="309" y="68">C</text>
+<text x="30" y="372" fill="#0d7777">Verde: ruta óptima, cruza de A a B</text>
+<text x="30" y="400" fill="#b86a12">Naranja: ruta de pgRouting, pasa por C</text>
+</g></svg>
+```
 
 :::
 
-::: {.column width="52%"}
+::: {.column width="43%"}
 
-[Se reprodujo en Python la lógica de la clase `Pgr_bidirectional`, con el mismo costo que `pgr_bdDijkstra` en los 240 pares, incluidos los que difieren.]{.nota}
+[A la cerró la búsqueda del origen y B la del destino: **nadie evalúa el arco A-B**.]{.nota style="display:block;margin-top:10px"}
 
-[**Encuentro:** solo acepta un nodo que cerraron las dos búsquedas, por lo que no evalúa el arco que une los dos frentes. **Parada:** se detiene en el segundo nodo común, y no cuando la suma de los dos frentes alcanza el mejor costo.]{.nota}
+[Solo acepta un nodo cerrado por las dos (C) y para antes de tiempo.]{.nota style="display:block;margin-top:14px"}
 
-| 2.000 pares al azar | No óptimos | Exceso máx. |
-|:--|--:|--:|
-| Chapinero · tiempo | 76 (3,8%) | 17,5% |
-| Chapinero · longitud | 115 (5,8%) | 17,5% |
-| Alto Suárez · tiempo | 12 (0,6%) | 31,9% |
-| Alto Suárez · longitud | 35 (1,8%) | 9,4% |
-
-[En Bogotá: 33 de 400 evaluaciones (8%), reproducido en pgRouting 3.6.1 y 4.0.0.]{.nota}
+[Falla en **3,8 a 5,8%** de los pares de Chapinero, con rutas **hasta 31,9%** más costosas en el Alto Suárez.]{.nota style="display:block;margin-top:14px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 2 min. Mostrar en la figura el tramo 3505 a 3509, cuyos extremos cerró cada búsqueda por su lado. En el taller se ejecuta un caso en Chapinero.
+Tiempo: 2 min. Expone David. Se reprodujo en Python la lógica de la clase Pgr_bidirectional y dio los mismos costos que pgr_bdDijkstra en los 240 pares, incluidos los que fallan. En el algoritmo de referencia la búsqueda para cuando la suma de los dos frentes alcanza el mejor costo, y se revisa cada arco entre los dos frentes. En el Alto Suárez fallan 0,6% de los pares con tiempo y 1,8% con longitud, en 2.000 pares al azar. En Bogotá, 33 de 400 evaluaciones (8%), en pgRouting 3.6.1 y 4.0.0. En el taller se ejecuta un caso en Chapinero.
 :::
 
-## E2: en las isócronas gana pgRouting {data-tag="Resultados · Isócronas"}
-
-![](caso_alto_suarez/figuras/e2_isocronas_sedes.png){.fig height="275"}
+## E2: en las isócronas gana pgRouting {data-tag="Resultados · Isócronas · Bogotá con Cundinamarca"}
 
 :::: {.columns}
 
-::: {.column width="52%"}
+::: {.column width="55%"}
 
-| Bogotá y Cundinamarca, s | 10 min | 20 min | 30 min |
-|:--|--:|--:|--:|
-| pgRouting y `ST_ConcaveHull` | 0,63 | 0,82 | 1,12 |
-| GDS Dijkstra y polígono en Python | 3,45 | 4,13 | 4,45 |
-| GDS Delta-Stepping | 34,33 | 38,77 | 37,69 |
+![](figuras_clase/e2_bogota.png){height="490"}
 
 :::
 
-::: {.column width="46%"}
+::: {.column width="43%"}
 
-::: {.clave style="margin-top:0"}
-`pgr_drivingDistance` **detiene la búsqueda en el umbral** y PostGIS construye el polígono en la misma consulta; GDS recorre toda la red y Neo4j no construye polígonos.
-:::
+[pgRouting fue **de 4 a 5,5 veces más rápido**.]{.grande style="display:block;margin-top:40px"}
 
-[Alto Suárez: pgRouting de 3 a 4 veces más rápido, con los mismos nodos y áreas en las 45 mediciones.]{.nota}
+[`pgr_drivingDistance` **se detiene en el umbral** y PostGIS arma el polígono en la misma consulta.]{.nota style="display:block;margin-top:22px"}
+
+[GDS recorre toda la red y Neo4j no construye polígonos.]{.nota style="display:block;margin-top:14px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. La envolvente cóncava no siempre queda anidada: en Ubaté, la de 60 minutos deja por fuera un borde de 3,5 km² que la de 30 sí cubría.
+Tiempo: 1 min. Expone Victor. Segundos hasta obtener el polígono, desde el cliente, con 10 orígenes al azar. Delta-Stepping, la versión paralela de GDS, fue cerca de 10 veces más lento que Dijkstra con su configuración por defecto.
 :::
 
-## E3: GDS sin volver a proyectar falla siempre {data-tag="Resultados · Pesos dinámicos"}
+## E2: isócronas desde las sedes del Alto Suárez {data-tag="Resultados · Isócronas · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e3_pesos_dinamicos.png){.fig height="275"}
+![](figuras_clase/e2_isocronas_sedes.png){height="400"}
+
+[Los dos motores alcanzan **los mismos nodos**; pgRouting es **de 3 a 4 veces más rápido**. Ubaté cubre 1.335 km² en 90 minutos y Ráquira 88 km² en 30.]{.nota style="display:block;text-align:center"}
+
+::: notes
+Tiempo: 1,5 min. Expone David. Los umbrales de Bogotá (10 a 30 min) son cortos para la red rural. El polígono es la envolvente cóncava de los nodos alcanzados; la de un umbral mayor no siempre contiene a la de uno menor: en Ubaté, la de 60 minutos deja por fuera un borde de 3,5 km² que la de 30 sí cubría.
+:::
+
+## E3: GDS sin volver a proyectar falla siempre {data-tag="Resultados · Pesos dinámicos · Alto Suárez"}
 
 :::: {.columns}
 
-::: {.column width="52%"}
+::: {.column width="58%"}
 
-| Alto Suárez (ms) | 0,5 km | 2 km | 5 km | Correctas |
-|:--|--:|--:|--:|--:|
-| pgRouting | 9,4 | 10,1 | 15,2 | 60/60 |
-| Neo4j APOC | 11,2 | 14,2 | 19,9 | 60/60 |
-| GDS reproyectando | 26,1 | 28,4 | 32,7 | 60/60 |
-| [GDS sin reproyectar]{.mal} | [10,0]{.mal} | [12,6]{.mal} | [19,0]{.mal} | [0/60]{.mal} |
+![](figuras_clase/e3_alto_suarez.png){height="520"}
 
 :::
 
-::: {.column width="46%"}
+::: {.column width="40%"}
 
-::: {.clave style="margin-top:0"}
-La proyección de GDS es una copia: sin volver a proyectar devolvió la ruta vieja en **los 60 escenarios de cada red, sin advertencia**, incluso atravesando vías cerradas.
-:::
+[Sin volver a proyectar, GDS devolvió la **ruta vieja en los 60 casos**, sin aviso, incluso por vías cerradas.]{.grande style="display:block;margin-top:30px"}
 
-[En lo rural gana pgRouting: reproyectar (15 ms) cuesta más que la consulta. En Bogotá se invierte: pgRouting tarda de 425 a 992 ms.]{.nota}
+[En lo rural gana pgRouting: proyectar cuesta más que consultar. En Bogotá gana GDS.]{.nota style="display:block;margin-top:22px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 2 min. Congestión multiplica el tiempo por 3 y cierre por 10.000. En el taller se repite el cierre en Chapinero.
+Tiempo: 2 min. Expone David. Congestión: tiempo por 3; cierre: tiempo por 10.000, alrededor del nodo central de la ruta. En Bogotá con Cundinamarca pgRouting tarda de 425 a 992 ms porque reconstruye un grafo de casi 300.000 arcos, y GDS proyecta en cerca de 100 ms. En el taller se repite un cierre en Chapinero.
 :::
 
 ## E4: varios clientes al mismo tiempo {data-tag="Resultados · Concurrencia · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e4_concurrencia.png){.fig height="275"}
-
 :::: {.columns}
 
-::: {.column width="46%"}
+::: {.column width="58%"}
 
-| Clientes | pgRouting (consultas/s) | GDS (consultas/s) |
-|--:|--:|--:|
-| 1 | 170 | 489 |
-| 4 | 630 | 1.173 |
-| 16 | **1.642** | 1.550 |
-| [32]{.mal} | [1.180 y reinicio]{.mal} | 1.538, sin errores |
+![](figuras_clase/e4_concurrencia.png){height="520"}
 
 :::
 
-::: {.column width="52%"}
+::: {.column width="40%"}
 
-[Cada conexión de PostgreSQL usa su propio núcleo: pgRouting **supera a GDS con 16 clientes**.]{.nota}
+[Con **16 clientes** pgRouting supera a Neo4j: cada conexión usa su propio núcleo.]{.grande style="display:block;margin-top:30px"}
 
-::: {.clave}
-Con 32 clientes, en las dos corridas, un proceso terminó con `signal 11` ejecutando `pgr_dijkstra` y PostgreSQL se reinició. La falla corresponde a pgRouting 4.0.0 bajo carga.
-:::
+[Con **32 clientes** PostgreSQL se reinició en las dos corridas, por una falla de pgRouting 4.0.0. Neo4j no tuvo errores.]{.nota style="display:block;margin-top:22px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. 20 segundos de medición por nivel, 500 pares fijos, equipo de 20 núcleos lógicos.
+Tiempo: 1,5 min. Expone David. Un proceso terminó con fallo de segmentación (signal 11) ejecutando pgr_dijkstra. Neo4j se estabiliza en cerca de 1.540 consultas por segundo. 20 segundos de medición por nivel, con 500 pares fijos.
 :::
 
 ## E5: integridad topológica {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
 
-:::: {.columns}
+![](figuras_clase/e5_topologia.png){height="400"}
 
-::: {.column width="50%"}
-
-![](caso_alto_suarez/figuras/e5_topologia.png){.fig height="430"}
-
-:::
-
-::: {.column width="48%"}
-
-| Red vehicular sin corregir | PostGIS | Neo4j |
-|:--|--:|--:|
-| Líneas inválidas | 1 | No lo revisa |
-| Líneas que se cruzan a sí mismas | 2 | No lo revisa |
-| Extremos sobre otra línea, sin nodo | 2.606 | No lo revisa |
-| Componentes tal como viene | 2.191 | 2.191 |
-| Componentes después de corregir | 204 | No corrige |
-
-::: {.clave}
-Los dos motores ven el síntoma, pero **solo PostGIS identifica la causa y la corrige** con `ST_Node`: en Neo4j la relación no tiene geometría.
-:::
-
-:::
-
-::::
+[Los dos motores ven las 2.191 componentes, pero **solo PostGIS ve la causa** (2.606 extremos sin nodo) **y la corrige** con `ST_Node`.]{.nota style="display:block;text-align:center"}
 
 ::: notes
-Tiempo: 1,5 min. La componente más grande de la red sin corregir tiene 23 nodos: no hay forma de ir de una sede a otra.
+Tiempo: 1,5 min. Expone David. Neo4j obtiene las 2.191 componentes con el algoritmo de componentes conexas de GDS, pero en Neo4j la relación no tiene geometría, por lo que no puede saber que un extremo cae sobre el interior de otra línea, ni tiene una función para partirla. PostGIS también encontró 1 línea inválida y 2 que se cruzan a sí mismas.
 :::
 
 ## E5: precisión métrica y sistema de referencia {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e5_precision.png){.fig height="285"}
-
 :::: {.columns}
 
-::: {.column width="49%"}
+::: {.column width="58%"}
 
-| Medida | Alto Suárez | Chapinero |
-|:--|--:|--:|
-| Razón mediana vía / recta | 1,071 | 1,000 |
-| Longitud perdida con rectas | 16,9% | 4,9% |
-| Chiquinquirá a Ráquira (km) | 43,80 frente a 38,11 | |
+![](figuras_clase/e5_precision.png){height="480"}
 
 :::
 
-::: {.column width="49%"}
+::: {.column width="40%"}
 
-::: {.clave style="margin-top:0"}
-Neo4j solo puede medir la **recta entre nodos** (`point.distance`) y **rechaza EPSG:9377**: "Unknown coordinate reference system". En PostGIS, agregar el sistema oficial es un `INSERT`.
-:::
+[Neo4j solo puede medir la **recta entre nodos**: pierde **16,9%** de la longitud en lo rural y 4,9% en Chapinero.]{.grande style="display:block;margin-top:20px"}
 
-[La esfera de `point.distance` da 0,34% más que el elipsoide.]{.nota}
+[Neo4j **rechaza EPSG:9377**, el sistema oficial de Colombia. En PostGIS se agrega con un `INSERT`.]{.nota style="display:block;margin-top:20px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. Las vías de montaña son curvas: los tipos sin pavimentar y los carreteables pierden cerca de 20%.
+Tiempo: 1,5 min. Expone David. Las vías sin pavimentar y los carreteables pierden cerca de 20%. La ruta de Chiquinquirá a Ráquira mide 43,8 km sobre la vía y 38,1 km con rectas. La esfera de point.distance da 0,34% más que el elipsoide. El error de Neo4j es "Unknown coordinate reference system"; solo acepta WGS 84 y cartesiano.
 :::
 
 ## Respuesta a las preguntas {data-tag="Discusión"}
@@ -793,11 +699,7 @@ Tiempo: 1,5 min. Las vías de montaña son curvas: los tipos sin pavimentar y lo
 
 [H1 · Se apoya]{.estado}
 
-[La ventaja depende del tamaño de la red y de la consulta]{.ptitulo}
-
-pgRouting gana en redes pequeñas y GDS desde unos 10.000 arcos, llegando a ser de 13 a 18 veces más rápido. El costo de pgRouting no proviene de índices GiST ni de SQL recursivo, sino de reconstruir el grafo en cada consulta.
-
-La ventaja se invierte en las isócronas y, en la red rural, en los cambios de costos. Con varios clientes, pgRouting aprovecha un núcleo por conexión.
+La ventaja de Neo4j viene de **no rearmar el grafo**: crece con el tamaño de la red y se invierte en redes pequeñas, isócronas y, en lo rural, en los cambios de costos.
 
 :::
 
@@ -809,11 +711,7 @@ La ventaja se invierte en las isócronas y, en la red rural, en los cambios de c
 
 [H2 · Se apoya]{.estado}
 
-[La corrección del grafo depende de quien lo prepara]{.ptitulo}
-
-Neo4j no valida geometrías ni relaciones topológicas, no conoce la forma de la vía (pierde 16,9% de la longitud con rectas), no admite EPSG:9377 y no construye polígonos.
-
-La proyección de GDS, fuente de su ventaja, no es transaccional y devolvió rutas con costos anteriores en todos los escenarios de E3.
+Neo4j **no valida, no corrige y no mide sobre la geometría**, no admite EPSG:9377 y su proyección queda desactualizada sin aviso.
 
 :::
 
@@ -822,11 +720,11 @@ La proyección de GDS, fuente de su ventaja, no es transaccional y devolvió rut
 ::::
 
 ::: {.clave}
-En el flujo del proyecto, **PostGIS prepara, corrige y mide la red**, y Neo4j recibe un grafo ya corregido: los dos motores resultan complementarios más que excluyentes.
+PostGIS **prepara, corrige y mide** la red; Neo4j recibe un grafo ya corregido. Los motores son **complementarios**.
 :::
 
 ::: notes
-Tiempo: 2 min.
+Tiempo: 2 min. Expone Victor. Pregunta 1: de 13 a 18 veces en la mediana en Bogotá, por la proyección de GDS, no por índices GiST ni SQL recursivo, que pgRouting no usa.
 :::
 
 ## Cuándo conviene cada motor {data-tag="Criterios de elección"}
@@ -839,7 +737,7 @@ Tiempo: 2 min.
 
 [Neo4j con GDS]{.ptitulo}
 
-Muchas consultas de ruta sobre redes medianas o grandes que cambian poco, o cuyos cambios se pueden agrupar antes de volver a proyectar.
+Muchas rutas sobre redes grandes que cambian poco.
 
 :::
 
@@ -851,7 +749,7 @@ Muchas consultas de ruta sobre redes medianas o grandes que cambian poco, o cuyo
 
 [Neo4j con APOC]{.ptitulo}
 
-Rutas cortas sobre datos que cambian con frecuencia, cuando no conviene mantener una proyección.
+Rutas cortas sobre datos que cambian seguido.
 
 :::
 
@@ -863,7 +761,7 @@ Rutas cortas sobre datos que cambian con frecuencia, cuando no conviene mantener
 
 [pgRouting y PostGIS]{.ptitulo}
 
-Redes pequeñas, isócronas y áreas de servicio, consultas que combinan rutas con análisis espacial y escenarios en los que la consistencia con los datos actuales es obligatoria.
+Redes pequeñas, isócronas, análisis espacial y datos siempre actuales.
 
 :::
 
@@ -871,12 +769,12 @@ Redes pequeñas, isócronas y áreas de servicio, consultas que combinan rutas c
 
 ::::
 
-::: {.panel style="margin-top:16px"}
-**Precauciones:** no usar `pgr_bdDijkstra` con la versión evaluada; volver a proyectar GDS después de cada cambio de costos; preparar y validar la red en PostGIS antes de llevarla a Neo4j; probar pgRouting 4.0.0 con la concurrencia esperada.
+::: {.clave}
+**Precauciones:** no usar `pgr_bdDijkstra`; volver a proyectar GDS tras cada cambio; validar la red en PostGIS antes de llevarla a Neo4j.
 :::
 
 ::: notes
-Tiempo: 1,5 min. Cierre del bloque 1.
+Tiempo: 1,5 min. Expone Victor. Cierre del bloque 1. Agregar: probar pgRouting 4.0.0 con la concurrencia esperada.
 :::
 
 ## Paso al taller {data-tag="Bloque 2"}
@@ -887,9 +785,9 @@ Tiempo: 1,5 min. Cierre del bloque 1.
 
 ::: {.panel .urbano}
 
-[Chapinero (minutos 0 a 30)]{.ptitulo}
+[Chapinero · minutos 0 a 30]{.ptitulo}
 
-Carga en los dos motores, camino mínimo en pgRouting, GDS y APOC, el caso del Dijkstra bidireccional, isócrona de 5 minutos y cierre de vías con la proyección obsoleta.
+Ruta en los tres motores, Dijkstra bidireccional, isócrona y cierre de vías.
 
 :::
 
@@ -899,9 +797,9 @@ Carga en los dos motores, camino mínimo en pgRouting, GDS y APOC, el caso del D
 
 ::: {.panel .rural}
 
-[Alto Suárez (minutos 30 a 60)]{.ptitulo}
+[Alto Suárez · minutos 30 a 60]{.ptitulo}
 
-Ruta entre sedes, EPSG:9377 en los dos motores, la red sin partir frente a `ST_Node`, la vía frente a la recta e isócronas desde las sedes.
+Ruta entre sedes, EPSG:9377, `ST_Node`, la vía frente a la recta e isócronas.
 
 :::
 
@@ -910,11 +808,11 @@ Ruta entre sedes, EPSG:9377 en los dos motores, la red sin partir frente a `ST_N
 ::::
 
 ::: {.clave}
-La guía está en `04_taller_grafos_pgrouting_neo4j.qmd`, con el resultado esperado de cada consulta. Cada asistente anota sus tiempos para el debate.
+Cada consulta tiene su resultado esperado. Anoten sus tiempos para el debate.
 :::
 
 ::: notes
-Tiempo: 0,5 min. Verificar que todos tengan Neo4j arriba antes de empezar.
+Tiempo: 0,5 min. Expone David. Verificar que todos tengan Neo4j arriba antes de empezar. La guía es 04_taller_grafos_pgrouting_neo4j.qmd.
 :::
 
 ## Referencias {data-tag="Bibliografía"}

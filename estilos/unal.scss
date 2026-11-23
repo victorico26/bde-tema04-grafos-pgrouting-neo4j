@@ -14,14 +14,14 @@ $body-bg: $papel;
 $body-color: $tinta;
 $link-color: $teal;
 $font-family-sans-serif: Inter, "Segoe UI", Arial, sans-serif;
-$presentation-font-size-root: 27px;
+$presentation-font-size-root: 34px;
 $presentation-heading-font: Inter, "Segoe UI", Arial, sans-serif;
 $presentation-heading-color: $navy;
 $presentation-heading-font-weight: 800;
 $presentation-heading-letter-spacing: -0.02em;
-$presentation-h2-font-size: 1.6em;
+$presentation-h2-font-size: 1.45em;
 $presentation-h3-font-size: 1.05em;
-$code-block-font-size: 0.74em;
+$code-block-font-size: 0.72em;
 
 /*-- scss:rules --*/
 
@@ -82,9 +82,7 @@ body::before {
   }
 }
 
-.reveal .slides > section.portada .barra-unal {
-  display: none;
-}
+
 
 // Etiqueta pequeña sobre el título de cada diapositiva
 .reveal .tag {
@@ -473,3 +471,53 @@ body::before {
   padding-left: 2em;
   text-indent: -2em;
 }
+
+// Tamaños pensados para un auditorio grande (diapositiva de 1366 x 768, raíz de 30 px)
+.reveal .tag { font-size: 0.6em; }
+.reveal .nota { font-size: 0.82em; line-height: 1.3; }
+.reveal .cap { font-size: 0.65em; }
+.reveal .clave { font-size: 0.9em; line-height: 1.35; padding: 14px 20px; }
+.reveal .panel { font-size: 0.88em; line-height: 1.35; }
+.reveal .panel .ptitulo { font-size: 1.12em; }
+.reveal table { font-size: 0.8em; }
+.reveal .panel table { font-size: 0.95em; }
+.reveal table th, .reveal table td { padding: 6px 12px; }
+.reveal .paso { font-size: 0.75em; }
+.reveal .paso strong { font-size: 1.15em; }
+.reveal .cifra strong, .reveal .cifra b { font-size: 1.7em; }
+.reveal .cifra span, .reveal .cifra { font-size: 0.85em; }
+.reveal .pregunta { font-size: 0.9em; }
+.reveal .hipotesis { font-size: 0.9em; }
+.reveal .grande { font-size: 1.15em; line-height: 1.35; }
+.reveal ul.limpia { list-style: none; margin: 0; padding: 0; }
+.reveal ul.limpia li { margin: 0 0 14px; padding-left: 26px; position: relative; }
+.reveal ul.limpia li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 12px; height: 12px; border-radius: 3px; background: #0d7777; }
+.reveal .portada .lateral-mapa img { margin: 0; border: none; }
+.reveal .portada .titulo-portada { font-size: 1.85em; }
+.reveal .portada .lead { font-size: 0.95em; }
+.reveal .portada .autores { font-size: 0.9em; }
+.reveal .portada .meta { font-size: 0.65em; }
+.reveal #refs { font-size: 0.5em; column-count: 2; column-gap: 28px; }
+.reveal #refs .csl-entry { break-inside: avoid; }
+
+// Ajuste final para auditorio grande: cuerpo de 24 pt o más (34 px en la diapositiva de 768 px)
+.reveal .nota { font-size: 1em; line-height: 1.28; }
+.reveal .panel { font-size: 1em; line-height: 1.28; padding: 12px 16px; }
+.reveal .panel p { margin: 0 0 6px; }
+.reveal .clave { font-size: 1em; line-height: 1.28; padding: 12px 18px; }
+.reveal .grande { font-size: 1.15em; line-height: 1.25; }
+.reveal table { font-size: 0.9em; }
+.reveal .panel table { font-size: 0.9em; }
+.reveal table th, .reveal table td { padding: 4px 12px; }
+.reveal pre code { font-size: 1.1em; line-height: 1.3; }
+.reveal .pregunta { font-size: 1em; line-height: 1.3; }
+.reveal .pregunta span { font-size: 0.75em; }
+.reveal .hipotesis { font-size: 1em; line-height: 1.3; }
+.reveal .estado { font-size: 0.75em; }
+.reveal .paso { font-size: 0.85em; }
+.reveal .cifra { font-size: 0.9em; }
+.reveal .portada .meta { font-size: 0.75em; }
+.reveal .portada .titulo-portada { font-size: 1.75em; }
+.reveal code { font-size: 0.92em; }
+
+.reveal pre code { font-size: 1.22em; }
