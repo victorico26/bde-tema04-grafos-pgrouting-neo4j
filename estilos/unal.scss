@@ -1,0 +1,475 @@
+/*-- scss:defaults --*/
+
+// Colores de la plantilla de la Maestría en Geomática (UNAL)
+$navy: #1c3154;
+$teal: #0d7777;
+$tinta: #17314a;
+$papel: #f9fbfc;
+$gris: #627786;
+$linea: #dae5e9;
+$ambar: #e9a538;
+$rojo: #b3412a;
+
+$body-bg: $papel;
+$body-color: $tinta;
+$link-color: $teal;
+$font-family-sans-serif: Inter, "Segoe UI", Arial, sans-serif;
+$presentation-font-size-root: 24px;
+$presentation-heading-font: Inter, "Segoe UI", Arial, sans-serif;
+$presentation-heading-color: $navy;
+$presentation-heading-font-weight: 800;
+$presentation-heading-letter-spacing: -0.02em;
+$presentation-h2-font-size: 1.6em;
+$presentation-h3-font-size: 1.05em;
+$code-block-font-size: 0.74em;
+
+/*-- scss:rules --*/
+
+// Franja de colores institucional a la izquierda de la pantalla
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  z-index: 40;
+  background: linear-gradient(#bf0e8e 0 19%, #ed6944 19% 39%, #f4b438 39% 59%, #38ab90 59% 80%, #377db5 80%);
+}
+
+// Barra superior con el escudo, insertada en cada diapositiva
+.reveal .slides > section {
+  padding-top: 62px !important;
+}
+
+.reveal .barra-unal {
+  position: absolute;
+  top: 0;
+  left: -40px;
+  right: -40px;
+  height: 46px;
+  background: $navy;
+  border-bottom: 4px solid $teal;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+  color: #fff;
+
+  .izq {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  img {
+    height: 32px;
+    width: auto;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  b {
+    font-size: 12px;
+    letter-spacing: 1.4px;
+  }
+
+  span {
+    font-size: 11px;
+    color: #d9e7e9;
+    letter-spacing: 0.5px;
+  }
+}
+
+.reveal .slides > section.portada .barra-unal {
+  display: none;
+}
+
+// Etiqueta pequeña sobre el título de cada diapositiva
+.reveal .tag {
+  font-size: 0.5em;
+  letter-spacing: 2px;
+  font-weight: 800;
+  color: $teal;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.reveal h2 {
+  margin-bottom: 0.45em;
+}
+
+.reveal p,
+.reveal li {
+  line-height: 1.38;
+}
+
+.reveal .small {
+  font-size: 0.72em;
+}
+
+.reveal .muy-pequeno {
+  font-size: 0.6em;
+}
+
+.reveal .nota {
+  font-size: 0.76em;
+  color: #2f4d5d;
+  line-height: 1.42;
+  margin: 0.4em 0 0;
+}
+
+.reveal .cap {
+  font-size: 0.5em;
+  color: #405e6e;
+  line-height: 1.3;
+  margin-top: 4px;
+}
+
+// Recuadro oscuro con el mensaje principal de la diapositiva
+.reveal .clave {
+  background: #193c52;
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 0.78em;
+  line-height: 1.42;
+  margin-top: 12px;
+
+  a {
+    color: #a2d6d0;
+  }
+
+  strong {
+    color: #f2b277;
+  }
+
+  code {
+    color: #f2b277;
+    background: transparent;
+  }
+}
+
+.reveal .panel {
+  background: #fff;
+  border: 1px solid $linea;
+  border-radius: 14px;
+  padding: 14px 18px;
+  font-size: 0.8em;
+  line-height: 1.42;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 1.15em;
+  }
+
+  p {
+    margin: 0 0 6px;
+  }
+}
+
+.reveal .panel.pg {
+  border-left: 6px solid #1f5f9e;
+
+  h3 {
+    color: #1f5f9e;
+  }
+}
+
+.reveal .panel.neo {
+  border-left: 6px solid #a8192e;
+
+  h3 {
+    color: #a8192e;
+  }
+}
+
+.reveal .panel.rural {
+  border-top: 6px solid $ambar;
+}
+
+.reveal .panel.urbano {
+  border-top: 6px solid $teal;
+}
+
+// Cifras destacadas
+.reveal .cifras {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0 10px;
+}
+
+.reveal .cifra {
+  flex: 1;
+  background: #e9f5f2;
+  border-radius: 12px;
+  padding: 8px 12px;
+
+  b,
+  strong {
+    display: block;
+    font-size: 1.5em;
+    color: #0a7373;
+    line-height: 1.1;
+  }
+
+  span {
+    font-size: 0.75em;
+    color: #506b74;
+  }
+}
+
+// Pasos del flujo de trabajo
+.reveal .flujo {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.reveal .paso {
+  background: #fff;
+  border: 1px solid #cee1df;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 0.6em;
+  line-height: 1.35;
+
+  .n {
+    color: #0a837d;
+    font-weight: 800;
+    letter-spacing: 2px;
+    font-size: 0.9em;
+  }
+
+  strong {
+    display: block;
+    font-size: 1.2em;
+    margin: 6px 0;
+    color: $tinta;
+  }
+}
+
+// Tablas
+.reveal table {
+  font-size: 0.68em;
+  border-collapse: collapse;
+  background: #fff;
+  margin: 0;
+}
+
+.reveal table th {
+  background: #1b4054;
+  color: #fff;
+  font-weight: 700;
+  padding: 6px 10px;
+  border: none;
+}
+
+.reveal table td {
+  padding: 5px 10px;
+  border-top: 1px solid #e3ecef;
+  border-bottom: none;
+}
+
+.reveal table caption {
+  font-size: 0.85em;
+  color: #405e6e;
+}
+
+.reveal tr.dest td,
+.reveal td.dest {
+  background: #fdf0e4;
+  font-weight: 700;
+}
+
+.reveal .mal {
+  color: $rojo;
+  font-weight: 700;
+}
+
+.reveal img.fig {
+  border: 1px solid #dfe8e6;
+  border-radius: 10px;
+  background: #fff;
+}
+
+// Portada
+.reveal .ptitulo {
+  display: block;
+  font-weight: 800;
+  font-size: 1.12em;
+  color: $navy;
+  margin: 0 0 6px;
+}
+
+.reveal .panel.pg .ptitulo {
+  color: #1f5f9e;
+}
+
+.reveal .panel.neo .ptitulo {
+  color: #a8192e;
+}
+
+.reveal .panel table {
+  font-size: 0.95em;
+  margin: 4px 0 8px;
+}
+
+.reveal .portada .titulo-portada {
+  display: block;
+  font-weight: 800;
+  font-size: 2.1em;
+  line-height: 1.08;
+  letter-spacing: -1.5px;
+  color: $navy;
+  margin: 0.2em 0 0.4em;
+}
+
+.reveal .portada .lead {
+  font-size: 1em;
+  color: #36566b;
+}
+
+.reveal .portada .autores {
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.reveal .portada .meta {
+  font-size: 0.6em;
+  color: #69808e;
+}
+
+.reveal .portada .lateral {
+  background: #173a50;
+  border-radius: 15px;
+  color: #f2b277;
+  font-weight: 800;
+  font-size: 1.5em;
+  line-height: 1.35;
+  text-align: center;
+  padding: 50px 20px;
+}
+
+.reveal .portada .escudo-portada {
+  height: 96px;
+  margin: 0 auto 18px;
+  border: none;
+  display: block;
+}
+
+.reveal .preguntas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.reveal .pregunta {
+  background: #193c52;
+  color: #fff;
+  border-radius: 12px;
+  padding: 14px 18px;
+  font-size: 0.72em;
+  line-height: 1.4;
+
+  span {
+    display: block;
+    font-size: 0.7em;
+    letter-spacing: 1.5px;
+    color: #a2d6d0;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+}
+
+.reveal .hipotesis {
+  border: 1px solid #d6e7e6;
+  border-top: 5px solid #187c77;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 0.66em;
+  line-height: 1.4;
+
+  b {
+    color: #0d7c77;
+  }
+}
+
+.reveal .estado {
+  display: inline-block;
+  font-size: 0.75em;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: #e1f3ee;
+  color: $teal;
+  margin-bottom: 6px;
+}
+
+.reveal .footer {
+  font-size: 12px;
+  color: $gris;
+}
+
+.reveal .slide-number {
+  font-size: 12px;
+  color: $gris;
+  background: transparent;
+}
+
+.reveal div.sourceCode {
+  margin: 0;
+}
+
+.reveal pre code {
+  max-height: 520px;
+}
+
+// Párrafos que agrupan cifras y pasos: se reparten en fila
+.reveal .cifras > p {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  width: 100%;
+}
+
+.reveal .cifras .cifra {
+  display: block;
+}
+
+.reveal .flujo {
+  display: block;
+}
+
+.reveal .flujo > p {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+
+.reveal .paso {
+  display: block;
+
+  .n {
+    display: block;
+  }
+
+  code {
+    font-size: 0.95em;
+  }
+}
+
+.reveal #refs {
+  font-size: 0.74em;
+  line-height: 1.35;
+}
+
+.reveal #refs .csl-entry {
+  margin-bottom: 6px;
+  padding-left: 2em;
+  text-indent: -2em;
+}
