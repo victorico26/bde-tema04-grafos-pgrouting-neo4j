@@ -19,6 +19,7 @@ En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. 
 | `codigo/02_analisis_bddijkstra.py` | Análisis de por qué Dijkstra bidireccional de pgRouting no siempre da la ruta óptima |
 | `resultados/analisis_bddijkstra.json` | Salida de ese análisis |
 | `figuras/bddijkstra_caso.png` | Ejemplo de un par en el que falla Dijkstra bidireccional |
+| `figuras/e2_isocronas_sedes.png` | Isócronas de 30, 60 y 90 minutos desde cada sede (E2) |
 | `figuras/e1_chapinero_vs_alto_suarez.png` | Resultado de E1 en Chapinero y en el Alto Suárez, medidos en el mismo equipo |
 
 El diagnóstico se ejecuta desde esta carpeta con `python codigo/00_diagnostico_topologia.py`. Requiere `geopandas`, `shapely` y `numpy`, que ya están en el entorno del proyecto.
@@ -158,6 +159,37 @@ El guion `codigo/02_analisis_bddijkstra.py` replica en Python la lógica de pgRo
 
 El error es más frecuente en Chapinero que en el Alto Suárez, pero en el Alto Suárez el exceso máximo es mayor. Una explicación probable es que en la malla urbana hay muchas rutas de costo parecido, y es más fácil que la óptima cruce entre las dos búsquedas por una arista, mientras que en la red rural, más ramificada, la ruta alternativa suele ser un desvío largo.
 
+## Isócronas desde las sedes (E2)
+
+E2 se corrió con `06_isocronas.py` sin cambios, con las tres sedes como orígenes (nodos 1671, 1682 y 3509), umbrales de 30, 60 y 90 minutos y cinco repeticiones. En la red rural los umbrales de 10, 20 y 30 minutos de las escalas de Bogotá se quedan cortos, porque las velocidades son bajas y las distancias largas.
+
+| Sede | Umbral (min) | Nodos alcanzados | Área (km²) | pgRouting (ms) | Neo4j Dijkstra (ms) | Neo4j Delta-Stepping (ms) |
+|:--|--:|--:|--:|--:|--:|--:|
+| Chiquinquirá | 30 | 341 | 369 | 8,4 | 39,0 | 728 |
+| Chiquinquirá | 60 | 414 | 548 | 8,5 | 36,4 | 737 |
+| Chiquinquirá | 90 | 869 | 884 | 10,7 | 37,8 | 734 |
+| Ubaté | 30 | 1.938 | 412 | 17,7 | 57,3 | 831 |
+| Ubaté | 60 | 2.753 | 802 | 22,4 | 80,3 | 842 |
+| Ubaté | 90 | 3.232 | 1.335 | 26,2 | 97,0 | 868 |
+| Ráquira | 30 | 841 | 88 | 10,7 | 34,7 | 772 |
+| Ráquira | 60 | 911 | 174 | 10,8 | 37,5 | 777 |
+| Ráquira | 90 | 1.423 | 696 | 13,5 | 59,5 | 798 |
+
+: Isócronas desde las sedes. Tiempo desde el cliente, mediana de cinco repeticiones; en Neo4j se suma la mediana del tiempo de construcción del polígono fuera del motor {#tbl-e2-sedes}
+
+![Isócronas de 30, 60 y 90 minutos desde cada sede](figuras/e2_isocronas_sedes.png){#fig-e2-sedes}
+
+Los dos motores alcanzan exactamente los mismos nodos en las 45 mediciones, y las áreas son idénticas. En E2 gana pgRouting en todos los casos, al contrario de E1 en esta misma red:
+
+1. `pgr_drivingDistance` detiene la búsqueda en el umbral, y PostGIS arma el polígono y calcula su área en la misma consulta.
+2. `gds.allShortestPaths.dijkstra` no tiene umbral: recorre toda la red desde el origen, y el filtro por tiempo se hace después en Cypher. Su tiempo en el servidor es casi constante (de 23 a 30 ms), y el tiempo desde el cliente crece con el número de nodos que se devuelven.
+3. Neo4j no construye polígonos ni calcula áreas. Ese paso se hace en Python con la misma operación de GEOS que usa PostGIS, y se suma al tiempo total.
+4. Delta-Stepping, la versión paralela de GDS, es la más lenta en una red de este tamaño.
+
+Ubaté es la sede con mejor acceso: en 90 minutos alcanza 3.232 nodos y 1.335 km². Ráquira, en terreno montañoso y rodeada de placa huella y carreteable, solo cubre 88 km² en 30 minutos.
+
+El polígono se construye con la envolvente cóncava (`ST_ConcaveHull`, parámetro 0,3) de los nodos alcanzados. Esta envolvente cubre zonas sin vías entre los nodos, y la de un umbral mayor no siempre contiene por completo a la de uno menor, por lo que las áreas son una aproximación del territorio alcanzable.
+
 ## Acople con el código existente
 
 La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guiones de carga ni del benchmark:
@@ -169,6 +201,6 @@ La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guio
 ## Pendientes
 
 1. Precisión métrica e integridad topológica (E5) con la red tal como viene y con la red partida en los cruces.
-2. Isócronas desde cada sede (E2) y cierre de vías (E3). En la red rural los umbrales de 10, 20 y 30 minutos se quedan cortos, por lo que se proponen 30, 60 y 90 minutos.
+2. Cierre de vías (E3), con el escenario de lluvias.
 3. Concurrencia (E4).
 4. Confirmar el área de Chapinero para la tabla de contraste.
