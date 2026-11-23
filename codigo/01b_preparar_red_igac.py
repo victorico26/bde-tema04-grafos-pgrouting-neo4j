@@ -11,7 +11,8 @@ La red del IGAC no viene lista para rutear, por lo que el guion hace lo siguient
 2. Parte los tramos en todos los puntos donde se tocan, como lo hace ST_Node en PostGIS.
    En la capa original el extremo de un tramo suele caer sobre el interior de otro, sin
    que ese otro tenga un vértice en el cruce.
-3. Conserva la componente conexa principal, para que toda pareja de nodos tenga ruta.
+3. Conserva la componente conexa principal, para que toda pareja de nodos tenga ruta,
+   y elimina los pedazos de centímetros que empiezan y terminan en el mismo nodo.
 4. Asigna a cada tramo la velocidad de diseño según su tipo de vía (tabla VELOCIDAD_KMH)
    y calcula el tiempo de recorrido. La longitud se mide en MAGNA-SIRGAS Origen
    Nacional (EPSG:9377).
@@ -135,6 +136,15 @@ def main():
 
     tramos = partir_en_cruces(vias)
     tramos, resumen = componente_principal(tramos)
+
+    # Al partir los tramos quedan unos pocos pedazos de centímetros que empiezan y
+    # terminan en el mismo nodo. No aportan a la red y su geometría no es válida al
+    # redondearla, por lo que se eliminan. Los bucles de más de 1 m se conservan.
+    extremos_a = [clave_nodo(l.coords[0]) for l in tramos.geometry]
+    extremos_b = [clave_nodo(l.coords[-1]) for l in tramos.geometry]
+    microbucle = np.array([a == b for a, b in zip(extremos_a, extremos_b)]) & (tramos.length.to_numpy() < 1)
+    resumen["microbucles_eliminados"] = int(microbucle.sum())
+    tramos = tramos.loc[~microbucle].reset_index(drop=True)
 
     # Nodos: identificador consecutivo por coordenada de extremo
     extremos_a = [clave_nodo(l.coords[0]) for l in tramos.geometry]
