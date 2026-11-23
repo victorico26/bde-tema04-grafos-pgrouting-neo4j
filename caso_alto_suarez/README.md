@@ -2,7 +2,7 @@
 
 Esta carpeta reúne lo que se tiene para incorporar al proyecto un segundo escenario de análisis: una red vial rural y extensa, la de la unidad hidrográfica (UH) Río Alto Suárez, entre Ubaté, Chiquinquirá y Ráquira. La propuesta es que el proyecto compare los dos motores en dos contextos opuestos: una zona urbana muy pequeña con muchas aristas por kilómetro cuadrado (Chapinero, escala `s`) y una zona rural muy grande con pocas aristas por kilómetro cuadrado (Alto Suárez).
 
-La red de Bogotá completa (escala `m`) no se usa en esta propuesta. Con 148.177 aristas exigió ampliar la memoria de Docker y la memoria virtual de Windows, lo que pone en riesgo el taller en los equipos de la cohorte. La red del Alto Suárez carga con la configuración de memoria por defecto.
+En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. C. y Bogotá D. C. con Cundinamarca) para mostrar cómo cambia el rendimiento con el tamaño de la red, y el Alto Suárez para el contraste entre la zona urbana y la rural y para los problemas de topología. En el taller solo se usan Chapinero y el Alto Suárez. La red de Bogotá, con 148.177 aristas, exigió ampliar la memoria de Docker y la memoria virtual de Windows, lo que pone en riesgo el taller en los equipos de la cohorte. La red del Alto Suárez carga con la configuración de memoria por defecto.
 
 ## Contenido
 
@@ -13,6 +13,7 @@ La red de Bogotá completa (escala `m`) no se usa en esta propuesta. Con 148.177
 | `datos/limite/Limite_UH.*` | Límite de la UH Río Alto Suárez (código 2401-01) |
 | `codigo/00_diagnostico_topologia.py` | Diagnóstico de conectividad de la red, antes y después de partir los tramos en los cruces |
 | `resultados/diagnostico_topologia.json` | Salida del diagnóstico |
+| `../codigo/01b_preparar_red_igac.py` | Preparación de la red vehicular y exportación a los CSV del flujo común |
 | `figuras/vias_25k_area_estudio.png` | Mapa de la red por tipo de vía, con las tres sedes |
 
 El diagnóstico se ejecuta desde esta carpeta con `python codigo/00_diagnostico_topologia.py`. Requiere `geopandas`, `shapely` y `numpy`, que ya están en el entorno del proyecto.
@@ -63,24 +64,48 @@ Este resultado es material directo para el experimento E5 y para la segunda preg
 
 ![Red vial 1:25.000 de la UH Río Alto Suárez por tipo de vía, con las tres sedes](figuras/vias_25k_area_estudio.png){#fig-red-alto-suarez}
 
+## Red vehicular y velocidades
+
+Para el ruteo se toman solo las vías vehiculares, TIPO_VIA 1 a 6. Los caminos y senderos (TIPO_VIA 7) quedan por fuera, porque el IGAC los clasifica como vías para peatones y animales. En algunos casos pasa un vehículo por ellos, pero son casos puntuales que la capa no permite identificar.
+
+La velocidad de cada tipo de vía se toma de la velocidad de diseño de la Tabla 2.1 del Manual de Diseño Geométrico de Carreteras del INVIAS (2008), que la define según la categoría de la carretera y el tipo de terreno. El IGAC clasifica las vías por la superficie y el ancho, y el INVIAS por su función, por lo que se hizo una equivalencia entre las dos clasificaciones. Se tomaron valores conservadores, debido a que el área combina valles planos con terreno montañoso:
+
+| TIPO_VIA | Descripción IGAC | Equivalencia INVIAS | Velocidad (km/h) |
+|:-:|:--|:--|:-:|
+| 1 | Pavimentada, dos o más carriles | Primaria de una calzada o secundaria | 60 |
+| 2 | Sin pavimentar, dos o más carriles | Secundaria | 40 |
+| 3 | Pavimentada angosta | Terciaria | 40 |
+| 4 | Sin pavimentar angosta, en afirmado | Terciaria | 30 |
+| 5 | Placa huella | Terciaria veredal de bajo tránsito | 20 |
+| 6 | Carreteable sin afirmado | No la cubre el manual | 15 |
+
+: Velocidad de diseño por tipo de vía {#tbl-velocidad-tipo-via}
+
+El valor del TIPO_VIA 6 es un supuesto, ya que el manual no trata vías sin afirmado y su valor más bajo es 20 km/h. La velocidad de diseño es un tope y no la velocidad a la que se circula, por lo que los tiempos de recorrido son optimistas. Para comparar los dos motores esto no pesa, porque ambos usan los mismos pesos.
+
+Con este filtro la red vehicular suma 2.918 km. Después de partir los tramos en los cruces queda en 204 componentes, y la principal tiene 4.226 nodos, 4.818 tramos y 2.658 km (91% de la red vehicular). Las tres sedes quedan en ella. Cada tramo se exporta como dos arcos, uno por sentido, para un total de 9.636 arcos.
+
+La red pavimentada y en afirmado (TIPO_VIA 1 a 4) no es continua por sí sola: queda partida en 27 componentes y cada sede cae en una distinta. Las vías principales entre los cascos urbanos se conectan a través de tramos de placa huella o carreteable, todos con accesibilidad solo en tiempo seco. Esto se debe revisar antes de plantear el cierre de vías por lluvias en E3, porque cerrar todas las vías de tiempo seco deja las sedes incomunicadas.
+
 ## Contraste entre la zona urbana y la zona rural
 
 | Indicador | Chapinero (escala `s`) | Alto Suárez |
 |:--|--:|--:|
 | Área aproximada (km²) | 38 | 1.926 |
-| Longitud de red (km) | 277,6 | 7.336 |
-| Aristas | 2.964 arcos dirigidos | 20.645 tramos, unos 41.300 arcos dirigidos |
-| Aristas por km² | unas 78 | unas 21 (en arcos dirigidos) |
-| Km de vía por km² | 7,3 | 3,8 |
+| Longitud de red vehicular (km) | 277,6 | 2.658 |
+| Nodos | 1.530 | 4.226 |
+| Arcos dirigidos | 2.964 | 9.636 |
+| Arcos por km² | unos 78 | unos 5 |
+| Km de vía por km² | 7,3 | 1,4 |
 | Longitud de las rutas | Pocos kilómetros | Decenas de kilómetros |
 
 : Contraste entre la red urbana y la red rural {#tbl-urbano-rural}
 
-El área de Chapinero es aproximada y debe confirmarse con el polígono de OSM usado en la descarga. El conteo de arcos dirigidos del Alto Suárez supone que todas las vías son de doble sentido, porque la capa del IGAC no registra sentido de circulación; así se compara en la misma unidad que las aristas de OSM.
+El área de Chapinero es aproximada y debe confirmarse con el polígono de OSM usado en la descarga. Las cifras del Alto Suárez corresponden a la componente principal de la red vehicular. El conteo de arcos dirigidos supone que todas las vías son de doble sentido, porque la capa del IGAC no registra sentido de circulación; así se compara en la misma unidad que las aristas de OSM.
 
 El contraste es interesante por tres razones:
 
-1. **Tamaño del grafo.** Con unos 41.300 arcos, la red rural queda entre la escala `s` (2.964) y la escala `m` (148.177). En las mediciones de la escala `s` ganó pgRouting y en la `m` ganó Neo4j GDS, de modo que la red rural permite ubicar en qué tamaño ocurre el cruce, con datos reales y sin exigir más memoria.
+1. **Tamaño y densidad del grafo.** La red rural tiene unas tres veces los arcos de Chapinero, repartidos en un área cincuenta veces mayor. Queda entre la escala `s` (2.964 arcos) y la escala `m` (148.177), donde pgRouting y Neo4j GDS cambiaron de posición, y carga sin exigir más memoria.
 2. **Longitud de las rutas.** En la escala `m` el tiempo de GDS creció con la distancia de la ruta (de 6 a 33 ms), mientras que el de pgRouting se mantuvo casi constante. En la red rural las rutas entre sedes recorren decenas de kilómetros y muchos tramos, lo que pone a prueba justamente ese comportamiento.
 3. **Densidad y forma de la red.** La red urbana es una malla densa con muchos caminos alternativos. La rural es extensa, ramificada y con muchos caminos sin salida. Los algoritmos exploran el grafo de forma distinta en cada caso, y A* podría comportarse diferente que en la ciudad.
 
@@ -88,14 +113,14 @@ El contraste es interesante por tres razones:
 
 La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guiones de carga ni del benchmark:
 
-1. Un guion nuevo, `codigo/01b_preparar_red_igac.py`, partirá los tramos en los cruces, conservará la componente principal, asignará la velocidad por `TIPO_VIA` y exportará `nodos.csv`, `aristas.csv` y `metadatos.json` con el mismo formato que produce `01_descargar_red_osm.py`. Cada tramo se exportará como dos arcos, uno por sentido.
+1. El guion `codigo/01b_preparar_red_igac.py` toma las vías vehiculares, parte los tramos en los cruces, conserva la componente principal, asigna la velocidad por `TIPO_VIA` y exporta `nodos.csv`, `aristas.csv` y `metadatos.json` en `data_heavy/import`, con el mismo formato que produce `01_descargar_red_osm.py` y con la escala `alto_suarez`. Además escribe `aristas_atributos.csv` (tipo de vía, accesibilidad y velocidad de cada arco, para E3) y `sedes_nodos.csv` (nodo más cercano a cada sede). Se ejecuta desde la carpeta del tema con `python codigo/01b_preparar_red_igac.py`.
 2. Los guiones `02_cargar_postgis.sql`, `03_cargar_neo4j.cypher` y `04_benchmark.py` se usan tal como están. En PostGIS se propone agregar la geometría en EPSG:9377 con `ST_Transform`, para las mediciones métricas de E5.
 3. Las tres sedes se agregan como orígenes fijos para las isócronas (E2) y para el caso de cierre de vía (E3).
 
 ## Pendientes
 
-1. Definir con el dominio del IGAC la velocidad de cada `TIPO_VIA` para calcular el tiempo de recorrido.
-2. Construir `01b_preparar_red_igac.py` y cargar la red en los dos motores.
-3. Repetir el experimento E1 en la red rural y compararlo con la escala `s`.
-4. Isócronas de 30, 60 y 90 minutos desde cada sede (E2) y cierre de una vía principal (E3).
+1. Cargar la red en los dos motores con `02_cargar_postgis.sql` y `03_cargar_neo4j.cypher`.
+2. Repetir el experimento E1 en la red rural y compararlo con la escala `s`.
+3. Precisión métrica e integridad topológica (E5) con la red tal como viene y con la red partida en los cruces.
+4. Isócronas desde cada sede (E2) y cierre de vías (E3). En la red rural los umbrales de 10, 20 y 30 minutos se quedan cortos, por lo que se proponen 30, 60 y 90 minutos.
 5. Confirmar el área de Chapinero para la tabla de contraste.
