@@ -53,7 +53,7 @@ from neo4j import GraphDatabase
 RAIZ = Path(__file__).resolve().parent.parent
 NODOS_CSV = RAIZ / "data_heavy" / "import" / "nodos.csv"
 METADATOS = RAIZ / "data_heavy" / "import" / "metadatos.json"
-RESULTADOS = RAIZ / "data_heavy" / "resultados"
+RESULTADOS = RAIZ / "resultados"  # versionado: lo lee el informe
 
 PESOS = ("tiempo_s", "longitud_m")
 ALGORITMOS_PG = ("dijkstra", "bddijkstra", "astar")
@@ -108,6 +108,14 @@ CYPHER_NEO = {
         YIELD totalCost
         RETURN totalCost""",
 }
+
+# Dijkstra de APOC: lee las relaciones directamente de la base, sin proyección en
+# memoria. Es la "adyacencia libre de índices" del almacenamiento de Neo4j sin GDS.
+CYPHER_APOC = """
+    MATCH (o:Interseccion {id: $origen}), (d:Interseccion {id: $destino})
+    CALL apoc.algo.dijkstra(o, d, 'TRAMO>', $peso)
+    YIELD weight
+    RETURN weight AS totalCost"""
 
 COLUMNAS = [
     "motor", "algoritmo", "peso", "escala", "rango_km", "distancia_recta_km",
@@ -188,9 +196,10 @@ def ejecutar_pg(cursor, algoritmo, peso, origen, destino, factor):
     return cliente_ms, float(servidor_ms), costo
 
 
-def ejecutar_neo(sesion, algoritmo, peso, origen, destino):
+def ejecutar_neo(sesion, algoritmo, peso, origen, destino, apoc=False):
+    consulta = CYPHER_APOC if apoc else CYPHER_NEO[algoritmo]
     inicio = time.perf_counter()
-    resultado = sesion.run(CYPHER_NEO[algoritmo], origen=origen, destino=destino, peso=peso)
+    resultado = sesion.run(consulta, origen=origen, destino=destino, peso=peso)
     registro = resultado.single(strict=False)
     resumen = resultado.consume()
     cliente_ms = (time.perf_counter() - inicio) * 1000
@@ -258,6 +267,8 @@ def main():
     parser.add_argument("--calentamiento", type=int, default=10,
                         help="Consultas descartadas por cada combinación motor-algoritmo")
     parser.add_argument("--semilla", type=int, default=2026)
+    parser.add_argument("--apoc", action="store_true",
+                        help="Agregar Dijkstra de APOC (Neo4j sin proyección en memoria)")
     args = parser.parse_args()
 
     # La escala se toma de los metadatos de la red descargada, para que los
@@ -292,6 +303,8 @@ def main():
     )
 
     combinaciones = [("pgrouting", a) for a in ALGORITMOS_PG] + [("neo4j_gds", a) for a in ALGORITMOS_NEO]
+    if args.apoc:
+        combinaciones.append(("neo4j_apoc", "dijkstra"))
     filas = []
 
     with conexion.cursor() as cursor, controlador.session() as sesion:
@@ -302,7 +315,8 @@ def main():
         def ejecutar(motor, algoritmo, origen, destino):
             if motor == "pgrouting":
                 return ejecutar_pg(cursor, algoritmo, args.peso, origen, destino, factor)
-            return ejecutar_neo(sesion, algoritmo, args.peso, origen, destino)
+            return ejecutar_neo(sesion, algoritmo, args.peso, origen, destino,
+                                apoc=(motor == "neo4j_apoc"))
 
         # Calentamiento: pares distintos a los medidos, resultados descartados
         print(f"Calentamiento: {args.calentamiento} consultas por combinación")
@@ -355,7 +369,8 @@ def main():
     sin_ruta = sum(1 for c in referencia.values() if c is None)
 
     RESULTADOS.mkdir(parents=True, exist_ok=True)
-    salida = RESULTADOS / f"e1_caminos_{args.escala}_{args.peso}.csv"
+    sufijo = "_apoc" if args.apoc else ""
+    salida = RESULTADOS / f"e1_caminos_{args.escala}_{args.peso}{sufijo}.csv"
     with open(salida, "w", newline="", encoding="utf-8") as archivo:
         escritor = csv.DictWriter(archivo, fieldnames=COLUMNAS)
         escritor.writeheader()

@@ -7,7 +7,6 @@ execute:
 bibliography: references.bib
 format:
   html:
-    css: ../../styles.css
     toc: true
     number-sections: true
   pdf:
@@ -38,7 +37,7 @@ Qué debe quedar claro aquí:
 
 ### Modelo relacional topológico: tablas de aristas y nodos
 
-<!-- Estructura source/target/cost, rol de los índices B-tree y GiST, relación con el capítulo @sec-topologia-pgrouting. -->
+<!-- Estructura source/target/cost, rol de los índices B-tree y GiST, relación con el capítulo 28 del libro del curso. -->
 
 ### Modelo de grafos de propiedades y adyacencia libre de índices
 
@@ -72,22 +71,27 @@ $$ {#eq-funcion-astar}
 
 ### pgRouting sobre PostgreSQL/PostGIS
 
-<!-- La consulta de aristas (edges_sql) se materializa en un grafo en memoria en cada llamada [@pgroutingdocs]. -->
+pgRouting no almacena un grafo: recibe en cada llamada una consulta SQL que devuelve las aristas (`id`, `source`, `target`, `cost`), lee todas sus filas, construye con ellas un grafo en memoria de la biblioteca Boost Graph y ejecuta el algoritmo sobre esa estructura [@pgroutingdocs]. El grafo se descarta al terminar la consulta. Esta decisión tiene dos consecuencias que los experimentos hacen visibles: cada consulta paga un costo proporcional al número de aristas, y cada consulta ve el estado actual de la tabla, de modo que un cambio de costos se refleja de inmediato.
 
-### Neo4j, Graph Data Science y Neo4j Spatial
+### Neo4j, Graph Data Science y APOC
 
-<!-- Almacén nativo, proyección en memoria de GDS [@neo4jgds], y rol del plugin Spatial. -->
+Neo4j almacena nodos y relaciones como registros enlazados: cada nodo apunta a sus relaciones, que a su vez apuntan a los nodos vecinos, de modo que recorrer la vecindad de un nodo no requiere consultar un índice [@robinson2015]. Sobre ese almacenamiento se evaluaron dos formas de calcular rutas:
+
+- **APOC** (`apoc.algo.dijkstra`) recorre directamente el almacenamiento de la base. Es la adyacencia libre de índices sin ninguna estructura intermedia.
+- **Graph Data Science (GDS)** copia una vez el grafo a una proyección en memoria, con estructuras compactas optimizadas para algoritmos, y ejecuta sobre ella las consultas siguientes [@neo4jgds]. La proyección es una copia: los cambios posteriores en la base no se reflejan hasta volver a proyectar.
+
+El complemento Neo4j Spatial [@neo4jspatial] agrega capas y geometrías WKT, pero no interviene en el cálculo de rutas; su papel en la comparación con OGC se analiza en la sección de precisión e integridad.
 
 @tbl-comparacion-arquitecturas resume las diferencias de arquitectura.
 
-| Aspecto | PostgreSQL/PostGIS + pgRouting | Neo4j + GDS |
+| Aspecto | PostgreSQL/PostGIS + pgRouting | Neo4j + GDS / APOC |
 |:--|:--|:--|
-| Modelo de datos | | |
-| Almacenamiento de la adyacencia | | |
-| Construcción del grafo de trabajo | | |
-| Lenguaje de consulta | | |
-| Tipos geométricos y CRS | | |
-| Modelo transaccional | | |
+| Modelo de datos | Relacional: tablas de nodos y aristas | Grafo de propiedades: nodos y relaciones con atributos |
+| Almacenamiento de la adyacencia | Columnas `source` y `target`, con índices B-tree | Registros enlazados entre nodos y relaciones |
+| Construcción del grafo de trabajo | En cada consulta, a partir de la consulta de aristas | GDS: una proyección en memoria, reutilizable; APOC: ninguna |
+| Lenguaje de consulta | SQL | Cypher |
+| Tipos geométricos y CRS | Simple Features de OGC, cualquier SRID | Puntos nativos (WGS 84 o cartesianos); sin polígonos ni áreas en el núcleo |
+| Modelo transaccional | ACID; el grafo siempre refleja la tabla | ACID en la base; la proyección de GDS no es transaccional |
 
 : Comparación de arquitecturas para el análisis de redes {#tbl-comparacion-arquitecturas}
 
@@ -99,92 +103,192 @@ Las preguntas orientadoras del tema son:
 
 2. ¿Qué limitaciones de precisión métrica e integridad topológica presentan los modelos de propiedades de grafos frente a los estándares OGC implementados en motores objeto-relacionales?
 
-<!--
-Precisión metodológica importante para la pregunta 1: pgRouting no ejecuta SQL
-recursivo, sino que carga las aristas a un grafo en memoria. Por eso la comparación
-se plantea en tres niveles (ver sección de diseño experimental).
+La primera pregunta requiere una precisión: pgRouting no resuelve las rutas con SQL recursivo, sino que construye un grafo en memoria a partir de la tabla de aristas. Por eso la comparación se plantea entre tres formas de recorrer la red (pgRouting, Neo4j con APOC y Neo4j con GDS), y no entre un lenguaje y otro. Con esa precisión se formulan dos hipótesis:
 
-Redactar una hipótesis por pregunta, verificable con las métricas definidas.
--->
+- **H1.** La ventaja de Neo4j en caminos mínimos no proviene del lenguaje de consulta, sino de no tener que reconstruir el grafo en cada consulta. En consecuencia, pgRouting debería ser competitivo en redes pequeñas, la ventaja de Neo4j debería crecer con el tamaño de la red y debería invertirse en consultas que pgRouting puede acotar, como las isócronas.
+
+- **H2.** Neo4j no impone ni verifica reglas geométricas o topológicas de OGC: la corrección del grafo depende de la preparación previa de los datos, y una proyección en memoria puede quedar desactualizada sin advertirlo.
 
 ## Diseño experimental
 
 ### Conjunto de datos
 
-<!-- Fuente (OpenStreetMap vía OSMnx [@boeing2017]), región, fecha de descarga y licencia. -->
+Se usaron tres redes viales vehiculares de OpenStreetMap, anidadas para que el tamaño fuera la única variable que cambia entre ellas (@tbl-escalas-red). Las dos primeras se descargaron con OSMnx [@boeing2017] mediante la API Overpass, con el filtro de red vehicular (`network_type="drive"`). Para la tercera, los servidores públicos de Overpass no respondieron una consulta de ese tamaño, y la red se extrajo del archivo de Colombia publicado por Geofabrik, aplicando el mismo filtro y los mismos pasos posteriores de OSMnx: recorte al polígono, simplificación del grafo y conservación del mayor componente débilmente conexo.
 
-| Escala | Región | Nodos | Aristas | Longitud total (km) |
-|:--|:--|--:|--:|--:|
-| S | | | | |
-| M | | | | |
-| L | | | | |
+| Escala | Región | Fuente | Nodos | Aristas | Longitud (km) |
+|:--|:--|:--|--:|--:|--:|
+| `s` | Chapinero, Bogotá | Overpass | 1.530 | 2.964 | 277,6 |
+| `m` | Bogotá D. C. | Overpass | 59.314 | 148.177 | 10.988,4 |
+| `l` | Bogotá D. C. y Cundinamarca | Geofabrik (corte 16/11/2026) | 120.854 | 297.809 | 52.992,9 |
 
 : Redes viales utilizadas en las tres escalas del experimento {#tbl-escalas-red}
 
+Cada arista es un arco dirigido con dos pesos: longitud en metros y tiempo de recorrido en segundos, este último calculado por OSMnx a partir de la velocidad máxima de la vía o, en su defecto, de la velocidad típica de su categoría. Los mismos archivos CSV de nodos y aristas alimentan a ambos motores, de modo que cualquier diferencia medida se debe al motor y no a los datos. Las auditorías de carga confirmaron, en las tres escalas, el mismo número de nodos, de aristas y de kilómetros en PostgreSQL y en Neo4j, sin geometrías inválidas.
+
 ### Entorno de ejecución
 
-<!-- Hardware del equipo, versión de Docker, imágenes y versiones exactas, memoria asignada a cada motor. -->
+Ambos motores se ejecutaron en contenedores Docker sobre un mismo equipo con Windows y Docker Desktop (@tbl-entorno-ejecucion).
 
 | Componente | Versión | Configuración relevante |
 |:--|:--|:--|
-| PostgreSQL | | |
-| PostGIS | | |
-| pgRouting | | |
-| Neo4j | | |
-| Graph Data Science | | |
-| Neo4j Spatial | | |
+| PostgreSQL | 18.1 | Imagen del curso `postgis_unal:v1.12` |
+| PostGIS | 3.6.1 | GEOS 3.13.1, PROJ 9.6.0 |
+| pgRouting | 4.0.0 | |
+| Neo4j | 5.26.0 Community | Heap 1, 2 y 4 GB y caché de páginas 0,5, 1 y 2 GB en las escalas `s`, `m` y `l` |
+| Graph Data Science | 2.13.2 | Edición comunitaria |
+| APOC | Core, incluido en la imagen de Neo4j | |
+| Python y bibliotecas | 3.13; psycopg2 2.9.13; neo4j 6.4.1; OSMnx 2.1.2; pyosmium 4.3.2 | Cliente de medición |
+| Equipo | AMD Ryzen 5 4600H (6 núcleos, 12 hilos), 24 GB de RAM | WSL 2 limitado a 10 GB; archivo de paginación de 16 a 32 GB |
 
 : Versiones y configuración del entorno contenerizado {#tbl-entorno-ejecucion}
 
-### Niveles de comparación
-
-1. **Motor puro:** CTE recursiva en SQL frente a recorrido en Cypher, sin librerías de grafos.
-
-2. **Librería de grafos:** `pgr_dijkstra` y `pgr_aStar` frente a los algoritmos equivalentes de GDS.
-
-3. **Costo de preparación:** construcción del grafo por consulta en pgRouting frente a proyección única en GDS.
+El archivo de paginación de Windows se amplió desde 2 GB porque, con el valor original, la máquina virtual de Docker se detenía por falta de memoria confirmada al iniciar Neo4j con la red de Bogotá.
 
 ### Experimentos
 
-| Código | Experimento | Variable independiente | Métrica principal |
-|:--|:--|:--|:--|
-| E1 | Camino mínimo | Escala de la red y distancia entre origen y destino | Latencia p50 y p95 |
-| E2 | Isócronas | Umbral de tiempo (10, 20 y 30 min) | Latencia y nodos alcanzados |
-| E3 | Pesos dinámicos | Fracción de aristas actualizadas | Tiempo hasta la primera consulta correcta |
-| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 |
-| E5 | Precisión e integridad | CRS, tipo geométrico y regla topológica | Error métrico y capacidades soportadas |
+| Código | Experimento | Variable independiente | Métrica principal | Estado |
+|:--|:--|:--|:--|:--|
+| E1 | Camino mínimo | Escala de la red, distancia y algoritmo | Latencia en el servidor y en el cliente | Medido en `s`, `m` y `l` |
+| E2 | Isócronas | Umbral de tiempo (10, 20 y 30 min) | Tiempo hasta el polígono | Medido en `l` |
+| E3 | Pesos dinámicos | Radio afectado y tipo de cambio | Tiempo hasta una ruta correcta | Medido en `l` |
+| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 | No ejecutado |
+| E5 | Precisión e integridad | Topología, CRS y tipo geométrico | Capacidades y errores detectados | Caso del Alto Suárez |
 
 : Batería de experimentos del proyecto {#tbl-experimentos}
 
 ### Protocolo de medición
 
-<!--
-- Repeticiones por consulta y descarte de la primera ejecución (frío frente a caliente).
-- Semilla fija para los pares origen-destino.
-- CPU, memoria y E/S con docker stats; planes con EXPLAIN (ANALYZE, BUFFERS) y PROFILE.
-- Verificación de que ambos motores devuelven el mismo costo óptimo.
--->
+- **Muestra reproducible.** Los pares origen-destino se eligen al azar con semilla fija (2026) y se estratifican por distancia en línea recta, en rangos que se duplican: 0–1, 1–2, 2–4… hasta 128–256 km, con 10 pares por rango.
+- **Calentamiento.** Antes de medir se ejecutan 10 consultas por combinación de motor y algoritmo, que se descartan. La primera consulta en frío de Neo4j tardó más de 2 s y no es representativa del funcionamiento normal.
+- **Repeticiones y orden.** Cada par se mide 5 veces, y en cada repetición el orden de los motores se sortea, para que ninguno quede siempre primero.
+- **Dos latencias.** La del cliente incluye red, protocolo y conversión de resultados. La del servidor se toma en PostgreSQL como `clock_timestamp() - statement_timestamp()` dentro de la misma consulta, y en Neo4j del resumen que devuelve el servidor (`result_available_after` más `result_consumed_after`, con resolución de 1 ms).
+- **Verificación de resultados.** En cada par se compara el costo de todos los algoritmos y motores con el de `pgr_dijkstra`, tomado como referencia, con una tolerancia de 0,01.
+- **A\* admisible.** En pgRouting se usa la heurística euclidiana (4) con un factor que convierte grados a metros y, si el peso es el tiempo, metros a segundos con la velocidad máxima de la red, reducido un 1 % para no sobrestimar. La heurística por defecto de pgRouting (5, distancia Manhattan) puede sobrestimar con coordenadas geográficas. En GDS, la heurística es fija: distancia haversine en millas náuticas.
 
 ## Resultados
 
 ### Camino mínimo (E1)
 
+En la red pequeña, pgRouting resolvió el camino mínimo en la mitad del tiempo de Neo4j GDS. En las redes mediana y grande, la relación se invierte y la ventaja de GDS crece con el tamaño de la red (@fig-e1-escalas, @tbl-e1-escalas).
+
+![Latencia mediana de Dijkstra en el servidor según el tamaño de la red (peso: tiempo de recorrido). Escala logarítmica.](figuras/e1_escalas.png){#fig-e1-escalas}
+
+| Escala | Aristas | pgRouting (ms) | Neo4j GDS (ms) | pgRouting / GDS |
+|:--|--:|--:|--:|--:|
+| `s` | 2.964 | 2,1 | 4 | 0,5 |
+| `m` | 148.177 | 161,0 | 12 | 13,4 |
+| `l` | 297.809 | 347,8 | 19 | 18,3 |
+
+: Latencia mediana de Dijkstra en el servidor, peso de tiempo. Con el peso de longitud, las razones son 0,7, 16,3 y 17,2. {#tbl-e1-escalas}
+
+El tiempo de pgRouting crece en proporción al número de aristas, a razón de unos 1,1 a 1,2 ms por cada mil, y casi no depende de la longitud de la ruta: en la red grande pasa de 377 ms en rutas de menos de 1 km a 420 ms en rutas de más de 128 km (@fig-e1-distancia). Ese piso corresponde a leer la tabla de aristas y construir el grafo en cada consulta.
+
+![Latencia mediana de Dijkstra en el servidor según la distancia en línea recta entre origen y destino, red Bogotá + Cundinamarca. Escala logarítmica.](figuras/e1_distancia_l.png){#fig-e1-distancia}
+
+En Neo4j, el tiempo depende de la porción del grafo que explora la búsqueda, no del tamaño total de la red. Con APOC, que recorre el almacenamiento sin proyección, las rutas cortas tardan lo mismo que con GDS (3 ms en rutas de menos de 1 km, unas 125 veces menos que pgRouting), pero el tiempo crece rápidamente con la distancia y supera al de pgRouting desde unos 64 km. Con GDS, la ventaja se mantiene en todo el rango: 64 ms en las rutas más largas, unas 6,5 veces menos que pgRouting.
+
+| Motor | Algoritmo | Mediana (ms) | p95 (ms) | Rutas no óptimas |
+|:--|:--|--:|--:|--:|
+| pgRouting | Dijkstra | 347,8 | 377,6 | referencia |
+| pgRouting | Dijkstra bidireccional | 352,9 | 386,3 | 5 de 90 |
+| pgRouting | A* | 365,4 | 394,3 | 0 de 90 |
+| Neo4j GDS | Dijkstra | 19 | 64,6 | 0 de 90 |
+| Neo4j GDS | A* | 45 | 175,6 | 0 de 90 |
+
+: Algoritmos de camino mínimo en la red grande, latencia en el servidor y peso de tiempo. {#tbl-e1-algoritmos}
+
+A\* no mejoró a Dijkstra en ningún motor (@tbl-e1-algoritmos). En pgRouting, el tiempo lo domina la construcción del grafo, y A\* además lee cuatro columnas más por arista. En GDS, la heurística en millas náuticas es despreciable frente a pesos en segundos o en metros: no recorta la búsqueda y su cálculo duplica o triplica el tiempo en rutas largas.
+
+`pgr_bdDijkstra`, el Dijkstra bidireccional de pgRouting, devolvió rutas más costosas que la óptima en 33 de 400 evaluaciones (8 %), distribuidas en las tres escalas y los dos pesos, con excesos de hasta 7 % sobre el costo óptimo. El error es determinista y se reprodujo en pgRouting 3.6.1 y 4.0.0 con los mismos pares. Dijkstra, A\*, GDS y APOC coincidieron en todos los casos.
+
 ### Isócronas (E2)
+
+Las isócronas son el único caso en que pgRouting fue más rápido en la red grande, entre 4 y 5,5 veces frente a GDS Dijkstra (@fig-e2-isocronas, @tbl-e2-isocronas).
+
+![Tiempo mediano hasta obtener el polígono de la isócrona, red Bogotá + Cundinamarca (10 orígenes al azar, 3 repeticiones).](figuras/e2_isocronas_l.png){#fig-e2-isocronas}
+
+| Motor | 10 min | 20 min | 30 min |
+|:--|--:|--:|--:|
+| pgRouting: `pgr_drivingDistance` + `ST_ConcaveHull` | 0,63 | 0,82 | 1,12 |
+| Neo4j GDS Dijkstra + polígono en el cliente | 3,45 | 4,13 | 4,45 |
+| Neo4j GDS Delta-Stepping + polígono en el cliente | 34,33 | 38,77 | 37,69 |
+
+: Tiempo mediano hasta el polígono de la isócrona, en segundos, medido desde el cliente. {#tbl-e2-isocronas}
+
+La diferencia se explica por el diseño de las funciones. `pgr_drivingDistance` recibe el umbral de costo y detiene la búsqueda al alcanzarlo. Los algoritmos de una sola fuente de GDS no tienen umbral: calculan la ruta a todos los nodos alcanzables y solo después se filtran los que están dentro del tiempo, por lo que tardan casi lo mismo, unos 3,3 s en el servidor, con cualquier umbral. Delta-Stepping, la variante paralela de GDS, fue unas 10 veces más lenta que Dijkstra con su configuración por defecto (`delta` = 2,0, muy pequeño frente a pesos en segundos); no se ajustó.
+
+Neo4j tampoco construye polígonos ni calcula áreas. En el experimento, el polígono se construyó en el cliente con shapely, con la misma operación de GEOS que usa PostGIS, en 15 a 47 ms, y las áreas coincidieron exactamente con las de PostGIS. En 2 de las 30 isócronas, GDS incluyó un nodo más que pgRouting entre más de 37.000, un nodo en el borde del umbral, probablemente por redondeo al sumar los costos en distinto orden; el área no cambió.
 
 ### Pesos dinámicos (E3)
 
+En cada escenario se calculó la ruta óptima de un par origen-destino de 4 a 32 km y se afectaron todas las aristas que salen de nodos situados a 0,5, 2 o 5 km del punto medio de esa ruta, con congestión (tiempo × 3) o cierre (tiempo × 10.000, que en la práctica excluye las vías sin aislar nodos ni usar costos negativos, que GDS no admite). Se midió el tiempo total hasta obtener la ruta correcta con los costos nuevos (@fig-e3-pesos, @tbl-e3-pesos).
+
+![Tiempo mediano desde el cambio de costos hasta obtener una ruta correcta, red Bogotá + Cundinamarca (60 escenarios).](figuras/e3_pesos_dinamicos_l.png){#fig-e3-pesos}
+
+| Estrategia | Radio 0,5 km (≈296 aristas) | Radio 2 km (≈5.157) | Radio 5 km (≈23.992) | Correctas |
+|:--|--:|--:|--:|--:|
+| pgRouting: UPDATE + consulta | 425 | 536 | 992 | 60 de 60 |
+| Neo4j APOC: SET + consulta sobre la base | 145 | 287 | 775 | 60 de 60 |
+| Neo4j GDS: SET + reproyección + consulta | 153 | 215 | 525 | 60 de 60 |
+| Neo4j GDS sin volver a proyectar | 39 | 105 | 388 | **0 de 60** |
+
+: Tiempo mediano hasta una ruta correcta tras el cambio de costos, en milisegundos medidos desde el cliente. {#tbl-e3-pesos}
+
+Se esperaba que pgRouting recuperara terreno en este escenario, porque lee los costos actuales en cada consulta, mientras que GDS debe volver a proyectar el grafo. No ocurrió: con Neo4j en funcionamiento, la reproyección de la red grande tardó unos 100 ms (p95 de 124 ms), menos que la consulta de pgRouting (unos 410 ms). APOC, que no necesita reproyectar, fue la estrategia más rápida en los cambios pequeños (11 de los 20 escenarios de 0,5 km), y GDS en los de 2 y 5 km (31 de 40). pgRouting fue la más rápida en 1 de los 60 escenarios.
+
+El costo de actualizar los datos crece con el número de aristas afectadas en ambos motores: con unas 24.000 aristas, el UPDATE de PostgreSQL tardó unos 570 ms, porque escribe una nueva versión de cada fila y mantiene los índices de la tabla, y el SET de Neo4j unos 440 ms.
+
+El resultado más relevante para la segunda pregunta es la fila final: **consultar la proyección de GDS sin volver a proyectar devolvió una ruta incorrecta en los 60 escenarios, sin ninguna advertencia.** El costo informado subestimó el real entre 5 % y 48 % en congestión y hasta casi 100 % en cierres, es decir, la ruta recomendada atravesaba vías cerradas.
+
+En los cierres de 5 km, el origen o el destino suelen quedar dentro de la zona cerrada y la ruta no puede evitarla, lo que multiplica su costo; estos escenarios deben interpretarse aparte.
+
 ### Concurrencia (E4)
+
+<!-- No ejecutado. Si no se ejecuta, retirar del informe y de la tabla de experimentos, o dejarlo como trabajo futuro. -->
 
 ### Precisión métrica e integridad topológica (E5)
 
-<!-- Cada subsección: una figura o tabla con etiqueta (#fig-..., #tbl-...) citada en el texto con @fig-... o @tbl-... -->
+<!-- Sección del caso del Alto Suárez (red vial IGAC 1:25.000): diagnóstico de topología antes y después de ST_Node, manejo de EPSG:9377 en cada motor y comparación con Simple Features. -->
 
 ## Discusión
 
-<!-- Responder las dos preguntas orientadoras con los datos. Cuándo conviene cada motor. Amenazas a la validez. -->
+<!-- Borrador. Integrar con los resultados de E5 y revisar entre los dos. -->
+
+**Primera pregunta.** La adyacencia libre de índices de Neo4j supera a pgRouting por uno a dos órdenes de magnitud en caminos mínimos, pero la magnitud depende de dos factores que la pregunta no menciona: el tamaño de la red y la forma en que Neo4j recorre el grafo. Recorriendo el almacenamiento directamente (APOC), la ventaja es de unas 125 veces en rutas cortas, pero desaparece en rutas de más de 64 km. La ventaja sostenida, de 13 a 18 veces en la mediana, proviene de la proyección en memoria de GDS, no solo del modelo de almacenamiento. Por el lado relacional, el costo de pgRouting no se debe a índices GiST ni a consultas recursivas, sino a reconstruir el grafo completo en cada consulta, lo que explica que su tiempo crezca con el tamaño de la red y casi no dependa de la longitud de la ruta. Los resultados apoyan la primera hipótesis, con un matiz: en las consultas que pgRouting puede acotar, como las isócronas, la ventaja se invierte.
+
+**Segunda pregunta.** Dos resultados de este informe ilustran limitaciones del modelo de grafos de propiedades frente a un motor objeto-relacional. Neo4j no construye polígonos ni calcula áreas, por lo que esos pasos deben hacerse fuera del motor. Y la proyección de GDS, que es la fuente de su ventaja en rendimiento, es una copia no transaccional que puede devolver rutas incorrectas sin advertirlo. <!-- Completar con E5: integridad topológica de la red IGAC y manejo de CRS. -->
+
+**Cuándo conviene cada motor.**
+
+- **Neo4j con GDS:** muchas consultas de ruta sobre una red mediana o grande que cambia poco, o cuyos cambios pueden agruparse antes de reproyectar.
+- **Neo4j con APOC:** rutas cortas sobre datos que cambian con frecuencia, cuando no conviene mantener una proyección.
+- **pgRouting:** redes pequeñas, áreas de servicio e isócronas, consultas que combinan rutas con análisis espacial en SQL, y escenarios en los que la consistencia con los datos actuales es obligatoria.
+
+**Amenazas a la validez.**
+
+- Un solo equipo y una sola ejecución por escala; los valores absolutos dependen del hardware.
+- La latencia del servidor en Neo4j tiene resolución de 1 ms.
+- GDS se ejecutó en su edición comunitaria, que limita el paralelismo.
+- No se ajustaron parámetros de los motores, como `delta` en Delta-Stepping o el `fillfactor` de la tabla de aristas en PostgreSQL.
+- La escala `l` proviene de un extracto de Geofabrik y las escalas `s` y `m` de Overpass, con una diferencia de un día en la fecha de corte.
 
 ## Conclusiones
 
+<!-- Se redactan al final, con E5 incluido. -->
+
 ## Reproducibilidad
 
-<!-- Enlace al repositorio, comandos para replicar, y ubicación de los datos abiertos. -->
+El código, los resultados y las figuras están en el repositorio del proyecto. Las redes se descargan de OpenStreetMap (licencia ODbL) con `codigo/01_descargar_red_osm.py`, directamente desde Overpass o desde el extracto de Colombia de Geofabrik (<https://download.geofabrik.de/south-america/colombia.html>). Para replicar una escala:
+
+```bash
+python codigo/01_descargar_red_osm.py --escala m
+psql -h localhost -p 5434 -U profe_unal -d bde_tema04 -f codigo/02_cargar_postgis.sql
+docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/03_cargar_neo4j.cypher
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/03_cargar_neo4j.cypher
+python codigo/04_benchmark.py --apoc
+python codigo/05_pesos_dinamicos.py
+python codigo/06_isocronas.py
+python codigo/07_figuras.py
+```
+
+Los guiones de medición escriben sus resultados en `resultados/`, y `codigo/07_figuras.py` genera a partir de ellos las figuras de este informe en `figuras/`. El procedimiento completo, incluida la configuración de memoria de Docker y de Neo4j para cada escala, está en el archivo `README.md`.

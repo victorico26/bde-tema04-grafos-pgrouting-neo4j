@@ -1,5 +1,5 @@
 ---
-title: "Taller guiado: ruteo e isócronas con pgRouting y Neo4j"
+title: "Taller guiado: rutas, isócronas y cierres de vías con pgRouting y Neo4j"
 subtitle: "Tema 04 — Bases de datos espaciales orientadas a grafos y análisis de redes"
 author: "Equipo 04"
 engine: knitr
@@ -16,95 +16,145 @@ format:
 
 ## Objetivo y alcance
 
-Al finalizar el taller, cada asistente habrá cargado una misma red vial en PostgreSQL/PostGIS y en Neo4j, y habrá resuelto un camino mínimo y una isócrona en ambos motores, comparando los tiempos de respuesta.
+Al finalizar el taller, cada asistente habrá cargado una misma red vial en PostgreSQL/PostGIS y en Neo4j, y habrá comprobado en su propio equipo los cuatro hallazgos centrales del proyecto:
+
+1. En una red pequeña, pgRouting y Neo4j calculan la misma ruta en tiempos comparables.
+
+2. El Dijkstra bidireccional de pgRouting puede devolver una ruta que no es la más corta.
+
+3. Para una isócrona, pgRouting detiene la búsqueda en el umbral y construye el polígono; Neo4j recorre toda la red y no construye polígonos.
+
+4. Si cambian los costos de las vías, la proyección en memoria de Neo4j GDS devuelve rutas viejas hasta que se vuelve a proyectar.
+
+Se trabaja con la red vial vehicular de Chapinero (1.530 nodos y 2.964 aristas), que carga en pocos segundos con la memoria por defecto de cualquier equipo del curso.
 
 | Minuto | Actividad |
 |:--|:--|
-| 0 a 10 | Despliegue y verificación de contenedores |
-| 10 a 20 | Carga de la red en PostgreSQL/PostGIS |
-| 20 a 30 | Carga de la red en Neo4j y proyección en GDS |
-| 30 a 45 | Camino mínimo en ambos motores |
-| 45 a 55 | Isócrona en ambos motores |
-| 55 a 60 | Comparación de tiempos |
+| 0 a 8 | Despliegue y verificación de contenedores |
+| 8 a 16 | Carga de la red en PostgreSQL/PostGIS |
+| 16 a 24 | Carga de la red en Neo4j y exploración visual |
+| 24 a 38 | Camino mínimo en ambos motores y el caso del Dijkstra bidireccional |
+| 38 a 48 | Isócrona de 5 minutos |
+| 48 a 56 | Cierre de vías y proyección obsoleta |
+| 56 a 60 | Comparación de tiempos y limpieza |
 
 : Distribución del tiempo del taller {#tbl-agenda-taller}
 
-Todos los comandos se ejecutan desde la terminal integrada de Visual Studio Code, ubicada en la raíz del repositorio del curso, salvo que se indique otra carpeta.
-
 ## Requisitos previos
 
-<!-- Enlace de descarga de nodos.csv y aristas.csv ya preparados, para no depender de OSM en vivo. -->
+- El entorno del curso funcionando: Docker Desktop y el contenedor `contenedor_postgis_unal` (PostgreSQL 18 con PostGIS y pgRouting) del `docker-compose.yml` del curso.
+- El cliente `psql` en el equipo anfitrión.
+- Un navegador web, para Neo4j Browser.
+- La carpeta del tema en `proyectos/tema_04_grafos_pgrouting_neo4j/`, con `docker-compose.neo4j.yml`, los guiones de `codigo/` y los datos de Chapinero en `taller/datos/` (nodos, aristas y metadatos).
 
-## Despliegue del entorno
+Los comandos de `docker compose` se ejecutan desde la raíz del repositorio del curso; los demás, desde la carpeta del tema. En PowerShell, la contraseña de PostgreSQL se puede definir una vez por sesión para que `psql` no la pida en cada comando:
 
-El servicio de Neo4j se suma al entorno del curso combinando dos archivos de orquestación:
-
-```{bash}
-#| label: docker-levantar-neo4j
-
-docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d neo4j
+```powershell
+$env:PGPASSWORD = "geomatica2025"
 ```
 
-Se verifica que ambos motores respondan:
-
-```{bash}
-#| label: docker-verificar-servicios
-
-docker ps --filter "name=contenedor_postgis_unal" --filter "name=contenedor_neo4j_tema04"
-
-docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "RETURN gds.version() AS version_gds;"
+```bash
+export PGPASSWORD=geomatica2025
 ```
 
-## Carga de la red en PostgreSQL/PostGIS
+## Despliegue del entorno (minutos 0 a 8)
 
-Se crea una base de datos independiente para el taller:
+El servicio de Neo4j se suma al entorno del curso combinando dos archivos de orquestación. En el primer arranque, la imagen descarga los complementos Graph Data Science (GDS) y APOC, lo que puede tardar uno o dos minutos.
+
+```{bash}
+#| label: docker-levantar-servicios
+
+docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d db-postgis neo4j
+```
+
+Neo4j está listo cuando la última línea de su registro dice `Started.`:
+
+```{bash}
+#| label: docker-verificar-neo4j
+
+docker logs contenedor_neo4j_tema04 --tail 3
+docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "RETURN gds.version() AS gds;"
+```
+
+Se verifica también la versión de pgRouting:
+
+```{bash}
+#| label: setup-verificar-pgrouting
+
+psql -h localhost -p 5434 -U profe_unal -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting; SELECT pgr_version();"
+```
+
+**Resultado esperado:** GDS 2.13.x y pgRouting 4.0.x.
+
+## Carga de la red en PostgreSQL/PostGIS (minutos 8 a 16)
+
+Los guiones de carga leen los datos de `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. Desde la carpeta del tema, se copian ahí los datos del taller:
+
+```powershell
+cd proyectos/tema_04_grafos_pgrouting_neo4j
+New-Item -ItemType Directory -Force data_heavy/import
+Copy-Item taller/datos/* data_heavy/import/
+```
+
+```bash
+cd proyectos/tema_04_grafos_pgrouting_neo4j
+mkdir -p data_heavy/import
+cp taller/datos/* data_heavy/import/
+```
+
+Se crea una base de datos para el taller y se ejecuta el guion de carga, que crea las tablas `red.nodos` y `red.aristas`, importa los CSV, construye las geometrías en EPSG:4326 y los índices:
 
 ```{bash}
 #| label: ddl-crear-base-datos
 
 psql -h localhost -p 5434 -U profe_unal -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
-```
-
-Desde la carpeta del tema se ejecuta el guion de carga, que crea las tablas `red.nodos` y `red.aristas`, importa los archivos CSV y construye los índices:
-
-```{bash}
-#| label: dml-cargar-red-postgis
-
-cd proyectos/tema_04_grafos_pgrouting_neo4j
 psql -h localhost -p 5434 -U profe_unal -d bde_tema04 -f codigo/02_cargar_postgis.sql
 ```
 
-```{sql}
---| label: audit-conteo-red-postgis
+**Resultado esperado:** la auditoría final muestra 1.530 nodos, 2.964 aristas, 277,6 km y 0 geometrías inválidas.
 
-SELECT
-    (SELECT count(*) FROM red.nodos) AS total_nodos,
-    (SELECT count(*) FROM red.aristas) AS total_aristas;
+Para el resto del taller se deja abierta una sesión interactiva de `psql` con la medición de tiempos activada:
+
+```{bash}
+#| label: setup-sesion-psql
+
+psql -h localhost -p 5434 -U profe_unal -d bde_tema04
 ```
 
-## Carga de la red en Neo4j
+```{sql}
+--| label: setup-activar-tiempos
 
-El mismo par de archivos se importa como nodos `Interseccion` y relaciones `TRAMO`, y se proyecta en memoria para GDS:
+\timing on
+```
+
+## Carga de la red en Neo4j (minutos 16 a 24)
+
+Los mismos archivos se importan como nodos `Interseccion` y relaciones dirigidas `TRAMO`, con los mismos pesos. El guion termina proyectando el grafo en memoria para GDS con el nombre `red_vial`:
 
 ```{bash}
 #| label: dml-cargar-red-neo4j
 
-cd proyectos/tema_04_grafos_pgrouting_neo4j
 docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/03_cargar_neo4j.cypher
 docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/03_cargar_neo4j.cypher
 ```
 
-Los conteos deben coincidir con los obtenidos en PostgreSQL/PostGIS:
+**Resultado esperado:** la proyección y la auditoría muestran 1.530 nodos, 2.964 relaciones y 277,6 km, los mismos valores que en PostgreSQL.
 
-```{bash}
-#| label: audit-conteo-red-neo4j
+A partir de aquí, las consultas de Neo4j se ejecutan en **Neo4j Browser**: <http://localhost:7474>, URL de conexión `neo4j://localhost:7687`, usuario `neo4j`, contraseña `geomatica2025`. Bajo cada resultado, el navegador informa el tiempo de respuesta.
 
-docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATCH (n:Interseccion) WITH count(n) AS total_nodos MATCH ()-[t:TRAMO]->() RETURN total_nodos, count(t) AS total_aristas;"
+Para ver cómo se guarda la red como grafo, se dibuja la vecindad del origen que se usará en el resto del taller:
+
+```cypher
+MATCH p = (n:Interseccion {id: 264352201})-[:TRAMO*1..3]->()
+RETURN p
+LIMIT 60
 ```
 
-## Camino mínimo
+Cada círculo es una intersección y cada flecha un tramo de vía en su sentido de circulación. No hay tablas ni índices de por medio: cada nodo guarda referencias directas a sus relaciones.
 
-<!-- Reemplazar ORIGEN y DESTINO por dos identificadores reales de red.nodos, iguales para toda la cohorte. -->
+## Camino mínimo (minutos 24 a 38)
+
+La ruta de referencia va desde una intersección cercana a la Pontificia Universidad Javeriana (nodo `264352201`) hasta otra junto al Parque de la 93 (nodo `309297841`), con el tiempo de recorrido como costo.
 
 ### pgRouting
 
@@ -112,87 +162,214 @@ docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATC
 --| label: query-dijkstra-pgrouting
 
 SELECT
-    r.seq,
-    r.node AS nodo_id,
-    r.edge AS arista_id,
-    round(r.cost::numeric, 1) AS tiempo_tramo_s,
-    round(r.agg_cost::numeric, 1) AS tiempo_acumulado_s
+    count(a.id) AS tramos,
+    round(max(r.agg_cost)::numeric, 1) AS tiempo_total_s,
+    round((sum(a.longitud_m) / 1000)::numeric, 2) AS longitud_km
 FROM pgr_dijkstra(
     'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
-    ORIGEN::bigint,
-    DESTINO::bigint,
-    directed := true
+    264352201, 309297841, directed := true
 ) AS r
-ORDER BY r.seq;
+LEFT JOIN red.aristas a
+    ON a.id = r.edge;
 ```
 
-### Neo4j con Graph Data Science
+**Resultado esperado:** 77 tramos, 672,6 s y 7,20 km. El tiempo que muestra `\timing` está en el orden de pocos milisegundos.
 
-```{bash}
-#| label: query-dijkstra-neo4j
+### Neo4j con GDS (grafo proyectado en memoria)
 
-docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATCH (o:Interseccion {id: ORIGEN}), (d:Interseccion {id: DESTINO}) CALL gds.shortestPath.dijkstra.stream('red_vial', { sourceNode: o, targetNode: d, relationshipWeightProperty: 'tiempo_s' }) YIELD totalCost, nodeIds RETURN round(totalCost, 1) AS tiempo_total_s, size(nodeIds) AS nodos_en_ruta;"
+```cypher
+MATCH (o:Interseccion {id: 264352201}), (d:Interseccion {id: 309297841})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {
+    sourceNode: o, targetNode: d, relationshipWeightProperty: 'tiempo_s'
+})
+YIELD totalCost, nodeIds
+RETURN round(totalCost, 1) AS tiempo_total_s, size(nodeIds) AS nodos_en_ruta
 ```
 
-<!-- Pendiente: variante A* en ambos motores (pgr_aStar necesita x1, y1, x2, y2; GDS necesita latitudeProperty y longitudeProperty). -->
+### Neo4j con APOC (recorriendo la base, sin proyección)
 
-## Isócrona de diez minutos
+```cypher
+MATCH (o:Interseccion {id: 264352201}), (d:Interseccion {id: 309297841})
+CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
+YIELD path, weight
+RETURN round(weight, 1) AS tiempo_total_s, length(path) AS tramos
+```
 
-### pgRouting
+**Resultado esperado:** los tres motores coinciden en 672,6 s (GDS cuenta 78 nodos en la ruta, que son los extremos de los 77 tramos). Ejecutando la consulta de APOC sin la línea final y devolviendo `path`, Neo4j Browser dibuja la ruta.
 
-`pgr_drivingDistance` devuelve los nodos alcanzables dentro del umbral de costo, y PostGIS construye el polígono envolvente:
+En el proyecto, con esta misma red, pgRouting resolvió el camino mínimo en unos 2 ms y GDS en unos 4 ms. En la red de Bogotá, 50 veces más grande, la relación se invierte: unos 161 ms frente a 12 ms. pgRouting construye el grafo completo en cada consulta, y GDS lo tiene ya en memoria.
+
+### El caso del Dijkstra bidireccional
+
+El Dijkstra bidireccional busca a la vez desde el origen y desde el destino, y debería devolver siempre el mismo costo que el Dijkstra clásico. En el proyecto, `pgr_bdDijkstra` devolvió rutas más costosas en 33 de 400 evaluaciones. Este es uno de esos casos:
+
+```{sql}
+--| label: query-dijkstra-bidireccional
+
+SELECT 'pgr_dijkstra' AS algoritmo, round(max(agg_cost)::numeric, 2) AS costo_s
+FROM pgr_dijkstra(
+    'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
+    3428052632, 266909155, directed := true
+)
+UNION ALL
+SELECT 'pgr_bdDijkstra', round(max(agg_cost)::numeric, 2)
+FROM pgr_bdDijkstra(
+    'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
+    3428052632, 266909155, directed := true
+);
+```
+
+**Resultado esperado:** 690,56 s con `pgr_dijkstra` y 713,04 s con `pgr_bdDijkstra`, una ruta un 3,3 % más larga. GDS y APOC devuelven 690,56 s para el mismo par.
+
+## Isócrona de 5 minutos (minutos 38 a 48)
+
+Una isócrona es el área alcanzable desde un punto en un tiempo dado. Lo que se entrega es un polígono.
+
+### pgRouting y PostGIS
+
+`pgr_drivingDistance` recibe el umbral de costo (300 s) y detiene la búsqueda al alcanzarlo. PostGIS construye el polígono con `ST_ConcaveHull` y calcula su área sobre el elipsoide, en la misma consulta:
 
 ```{sql}
 --| label: query-isocrona-pgrouting
 
 SELECT
     count(*) AS nodos_alcanzados,
-    ST_AsText(ST_ConcaveHull(ST_Collect(n.geom), 0.3)) AS isocrona_wkt
+    round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)::geography) / 1e6)::numeric, 3) AS area_km2
 FROM pgr_drivingDistance(
     'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
-    ORIGEN::bigint,
-    600,
-    directed := true
+    264352201, 300, directed := true
 ) AS d
 INNER JOIN red.nodos n
     ON n.id = d.node;
 ```
 
-### Neo4j con Graph Data Science
+**Resultado esperado:** 492 nodos y 3,074 km².
 
-```{bash}
-#| label: query-isocrona-neo4j
+### Neo4j con GDS
 
-docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 "MATCH (o:Interseccion {id: ORIGEN}) CALL gds.allShortestPaths.dijkstra.stream('red_vial', { sourceNode: o, relationshipWeightProperty: 'tiempo_s' }) YIELD totalCost WHERE totalCost <= 600 RETURN count(*) AS nodos_alcanzados;"
+El Dijkstra de una sola fuente de GDS no tiene umbral: calcula la ruta a todos los nodos alcanzables, y solo después se filtran los que están dentro del tiempo:
+
+```cypher
+MATCH (o:Interseccion {id: 264352201})
+CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
+    sourceNode: o, relationshipWeightProperty: 'tiempo_s'
+})
+YIELD targetNode, totalCost
+WITH count(*) AS nodos_recorridos,
+     sum(CASE WHEN totalCost <= 300 THEN 1 ELSE 0 END) AS nodos_alcanzados
+RETURN nodos_recorridos, nodos_alcanzados
 ```
 
-<!-- Punto de discusión: Neo4j entrega los nodos alcanzados, pero el polígono de la isócrona debe construirse fuera del motor. -->
+**Resultado esperado:** 1.518 nodos recorridos para obtener los mismos 492 nodos alcanzados que en pgRouting. Neo4j no tiene una función para construir el polígono ni para calcular su área: ese paso debe hacerse fuera del motor. En la red de Bogotá y Cundinamarca, esta diferencia hizo a pgRouting entre 4 y 5,5 veces más rápido.
 
-## Comparación de tiempos
+## Cierre de vías y proyección obsoleta (minutos 48 a 56)
+
+Se simula el cierre de las vías que salen de las intersecciones situadas a menos de 300 m del punto medio de la ruta de referencia (latitud 4,6540685, longitud −74,0556272). Su tiempo de recorrido se multiplica por 10.000, lo que en la práctica las excluye de cualquier ruta.
+
+### Cerrar las vías en ambos motores
+
+En PostgreSQL:
 
 ```{sql}
---| label: audit-plan-ejecucion-pgrouting
+--| label: dml-cerrar-vias-pgrouting
 
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT * FROM pgr_dijkstra(
-    'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
-    ORIGEN::bigint,
-    DESTINO::bigint,
-    directed := true
-);
+UPDATE red.aristas a
+SET tiempo_s = a.tiempo_s * 10000
+FROM red.nodos n
+WHERE n.id = a.source
+  AND ST_DWithin(n.geom::geography, ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)::geography, 300);
 ```
 
-<!-- Pendiente: PROFILE de la consulta en Cypher y tabla comparativa que la cohorte completa con sus propios tiempos. -->
+En Neo4j Browser, con la función de distancia sobre los puntos nativos:
+
+```cypher
+MATCH (n:Interseccion)-[t:TRAMO]->()
+WHERE point.distance(n.ubicacion, point({latitude: 4.6540685, longitude: -74.0556272})) < 300
+SET t.tiempo_s = t.tiempo_s * 10000
+RETURN count(t) AS tramos_cerrados
+```
+
+**Resultado esperado:** 100 tramos en ambos motores. PostGIS mide la distancia sobre el elipsoide WGS 84 y Neo4j sobre una esfera; con este radio coinciden porque ninguna intersección queda cerca del borde (la más próxima está a 303,8 m), pero con otro radio los conteos podrían diferir: un ejemplo pequeño de la diferencia en precisión métrica entre ambos modelos.
+
+### Volver a calcular la ruta
+
+Se repiten las consultas de camino mínimo de la sección anterior en pgRouting, GDS y APOC, sin cambiar nada más.
+
+**Resultado esperado:**
+
+| Motor | Costo antes del cierre (s) | Costo después del cierre (s) |
+|:--|--:|--:|
+| pgRouting | 672,6 | 910,7 |
+| Neo4j APOC | 672,6 | 910,7 |
+| Neo4j GDS | 672,6 | **672,6** |
+
+: Costo de la ruta de referencia antes y después del cierre de vías {#tbl-cierre-vias}
+
+pgRouting y APOC leen los datos actuales en cada consulta y encuentran el desvío. **GDS devuelve la ruta vieja, que atraviesa las vías cerradas, sin ninguna advertencia**: su proyección es una copia de la base tomada en el momento de proyectar. Para que vea el cierre, hay que volver a proyectar:
+
+```cypher
+CALL gds.graph.drop('red_vial', false) YIELD graphName
+WITH count(*) AS eliminados
+CALL gds.graph.project(
+    'red_vial', 'Interseccion', 'TRAMO',
+    {nodeProperties: ['lat', 'lon'], relationshipProperties: ['longitud_m', 'tiempo_s']}
+)
+YIELD relationshipCount, projectMillis
+RETURN relationshipCount, projectMillis
+```
+
+Después de volver a proyectar, la consulta de GDS devuelve 910,7 s. En el proyecto, con la red de Bogotá y Cundinamarca, la proyección tardó unos 100 ms, y aun pagando ese costo GDS fue más rápido que pgRouting en 59 de 60 escenarios de cierre y congestión. En los 60 escenarios, la consulta sin volver a proyectar devolvió una ruta incorrecta.
+
+### Reabrir las vías
+
+```{sql}
+--| label: dml-reabrir-vias-pgrouting
+
+UPDATE red.aristas a
+SET tiempo_s = a.tiempo_s / 10000
+FROM red.nodos n
+WHERE n.id = a.source
+  AND ST_DWithin(n.geom::geography, ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)::geography, 300);
+```
+
+```cypher
+MATCH (n:Interseccion)-[t:TRAMO]->()
+WHERE point.distance(n.ubicacion, point({latitude: 4.6540685, longitude: -74.0556272})) < 300
+SET t.tiempo_s = t.tiempo_s / 10000
+RETURN count(t) AS tramos_reabiertos
+```
+
+Y se vuelve a proyectar el grafo en GDS con la consulta anterior.
+
+## Comparación de tiempos (minutos 56 a 60)
+
+Cada asistente completa la tabla con los tiempos de su equipo: los de `\timing` en `psql` y los que informa Neo4j Browser bajo cada resultado.
+
+| Consulta | pgRouting (ms) | Neo4j GDS (ms) | Neo4j APOC (ms) |
+|:--|--:|--:|--:|
+| Camino mínimo | | | |
+| Isócrona de 5 minutos | | | no aplica |
+| Camino mínimo tras el cierre | | sin reproyectar: / reproyectando: | |
+
+: Tiempos medidos por cada asistente en la red de Chapinero {#tbl-tiempos-asistentes}
 
 ## Preguntas para el debate
 
-1. ¿Qué parte del tiempo de pgRouting corresponde a leer las aristas y cuál al algoritmo?
+1. ¿Por qué pgRouting tarda casi lo mismo en una ruta de 1 km que en una de 7 km, y qué cambia si la red es 50 veces más grande?
 
-2. ¿Qué ocurre en cada motor cuando cambia el peso de un tramo?
+2. Si una aplicación de tránsito actualiza la congestión cada minuto, ¿qué estrategia de Neo4j conviene, y qué riesgo se corre si se olvida volver a proyectar?
 
-3. ¿Qué operaciones espaciales del taller no pudieron resolverse dentro de Neo4j?
+3. ¿Qué pasos de la isócrona no pudieron resolverse dentro de Neo4j, y qué implica eso para un sistema que deba entregar polígonos?
+
+4. ¿Qué validaciones hace PostGIS sobre una red vial que Neo4j no puede hacer por sí mismo?
+
+<!-- Sección pendiente: caso rural del Alto Suárez (red IGAC 1:25.000), cuando esté listo
+     caso_alto_suarez/codigo/01b_preparar_red_igac.py. Mostrar la red sin ST_Node (fragmentada)
+     frente a la red con ST_Node, y las isócronas desde las sedes. -->
 
 ## Limpieza del entorno
+
+Al terminar, se detiene Neo4j. Los datos quedan guardados en su volumen para una próxima sesión, pero la proyección de GDS se pierde y debe volver a crearse.
 
 ```{bash}
 #| label: docker-detener-neo4j

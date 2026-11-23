@@ -1,0 +1,13 @@
+{
+  "escala": "s",
+  "lugares": [
+    "Chapinero, Bogotá, Colombia"
+  ],
+  "fecha_descarga_utc": "2026-11-17",
+  "fuente": "OpenStreetMap vía Overpass (OSMnx), network_type=drive",
+  "fecha_corte_osm": null,
+  "version_osmnx": "2.1.2",
+  "nodos": 1530,
+  "aristas": 2964,
+  "longitud_total_km": 277.6
+}

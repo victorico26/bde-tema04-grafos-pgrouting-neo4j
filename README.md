@@ -10,6 +10,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `04_informe_grafos_pgrouting_neo4j.qmd` | Reporte científico (capítulo del libro) | Sí |
 | `04_slides_grafos_pgrouting_neo4j.qmd` | Diapositivas RevealJS del Bloque 1 | Sí |
 | `04_taller_grafos_pgrouting_neo4j.qmd` | Guía del laboratorio del Bloque 2 | Sí |
+| `taller/datos/` | Red de Chapinero (nodos, aristas y metadatos) para el taller | Apoyo |
 | `references.bib` | Bibliografía en BibTeX | Sí |
 | `requirements.txt` | Dependencias de Python del proyecto | Apoyo |
 | `docker-compose.neo4j.yml` | Servicio de Neo4j que se suma al compose del curso | Apoyo |
@@ -17,7 +18,12 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/02_cargar_postgis.sql` | Carga los CSV en PostgreSQL/PostGIS | Apoyo |
 | `codigo/03_cargar_neo4j.cypher` | Carga los mismos CSV en Neo4j y proyecta el grafo | Apoyo |
 | `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
-| `data_heavy/` | Datos descargados y resultados (ignorado por Git) | No se versiona |
+| `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
+| `codigo/06_isocronas.py` | E2: isócronas (nodos alcanzados, polígono y área) en ambos motores | Apoyo |
+| `codigo/07_figuras.py` | Genera las figuras del informe a partir de `resultados/` | Apoyo |
+| `resultados/` | CSV de cada experimento y resumen de las redes (`redes.csv`) | Apoyo |
+| `figuras/` | Figuras del informe, generadas por `07_figuras.py` | Apoyo |
+| `data_heavy/` | Datos descargados, caché de OSM y extracto PBF (ignorado por Git) | No se versiona |
 
 La carpeta de código se llama `codigo/` y no `scripts/` porque el `.gitignore`
 del curso excluye cualquier carpeta `scripts/`. Por la misma regla, todo lo que
@@ -39,9 +45,9 @@ La comparación se hace en tres niveles:
 
 | Código | Experimento | Estado |
 |:--|:--|:--|
-| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Escalas `s` y `m` medidas; falta `l` |
-| E2 | Isócronas de 10, 20 y 30 minutos | Consultas base en el taller |
-| E3 | Pesos dinámicos (cierres y congestión) | Por hacer |
+| E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
+| E2 | Isócronas de 10, 20 y 30 minutos | Medido en escala `l` |
+| E3 | Pesos dinámicos (cierres y congestión) | Medido en escala `l` |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
 
@@ -176,6 +182,123 @@ Lecturas:
 - `pgr_bdDijkstra` sigue sin ser óptimo: 5 de 70 pares con `tiempo_s` (exceso hasta
   1,9 %) y 9 de 70 con `longitud_m` (hasta 5,0 %), repartidos en todos los rangos.
 
+### 2026-11-17: escala `l` (Bogotá D. C. + Cundinamarca) y cierre de E1
+
+- Red extraída del PBF de Geofabrik (319 MB, 1,16 millones de vías revisadas, 237 s):
+  120.854 nodos, 297.809 aristas, 52.992,9 km; idéntica en ambos motores.
+  Proyección en GDS: 1,0 s. Neo4j con heap 4G y caché 2G.
+- Overpass no respondió esta región (seis intentos en tres servidores).
+
+Dijkstra, latencia en el servidor, mediana en ms:
+
+| Escala | Aristas | pgRouting | Neo4j GDS | pgRouting / GDS |
+|:--|--:|--:|--:|--:|
+| `s` | 2.964 | 2,1 | 4 | 0,5 |
+| `m` | 148.177 | 161,0 | 12 | 13,4 |
+| `l` | 297.809 | 347,8 | 19 | 18,3 |
+
+: Peso `tiempo_s`; con `longitud_m` las razones son 0,7, 16,3 y 17,2.
+
+Escala `l` por rango de distancia en línea recta (Dijkstra, ms):
+
+| Rango (km) | 0–1 | 2–4 | 8–16 | 32–64 | 128–256 |
+|:--|--:|--:|--:|--:|--:|
+| pgRouting | 335,9 | 340,3 | 345,6 | 353,8 | 362,4 |
+| Neo4j GDS | 2 | 4 | 21 | 36 | 60 |
+
+Lecturas de E1:
+
+- El piso de pgRouting crece en proporción al número de aristas, unos 1,1 a 1,2 ms por
+  cada mil aristas (161 ms con 148 mil, 348 ms con 298 mil): leer la tabla y armar el
+  grafo en cada consulta domina, y la distancia de la ruta casi no influye.
+- En GDS el tiempo depende de la porción del grafo que explora la búsqueda, no del
+  tamaño total: las rutas cortas tardan 2 a 6 ms en `m` y en `l`.
+- La brecha a favor de GDS pasa de 13 a 18 veces de `m` a `l`.
+- A* sigue sin mejorar a Dijkstra; en GDS lo duplica o triplica en rutas largas.
+- `pgr_bdDijkstra` no óptimo en `l`: 5 de 90 pares con `tiempo_s` (hasta 1,4 %) y
+  10 de 90 con `longitud_m` (hasta 1,7 %). En total, 33 rutas no óptimas en
+  3 escalas, 2 pesos y 2 versiones de pgRouting.
+
+### 2026-11-19: E3 preparado y APOC como tercera estrategia
+
+- `codigo/05_pesos_dinamicos.py` afecta las aristas alrededor del centro de una ruta
+  óptima (radios de 0,5, 2 y 5 km) con congestión (×3) o cierre (×10.000) y mide, por
+  estrategia, actualización + preparación + consulta hasta obtener la ruta correcta:
+  pgRouting (UPDATE y consulta), Neo4j con APOC (SET y `apoc.algo.dijkstra`, que lee
+  la base sin proyección), Neo4j con GDS (SET, volver a proyectar y consultar) y GDS
+  sin volver a proyectar (resultado obsoleto). Restaura los costos al terminar cada
+  escenario. Probado con PostgreSQL real y un Neo4j simulado.
+- `04_benchmark.py --apoc` agrega a E1 el Dijkstra de APOC: Neo4j recorriendo su
+  almacenamiento nativo sin GDS, que es el nivel "motor puro" de la comparación.
+
+### 2026-11-19: resultados de E3 en la escala `l`
+
+60 escenarios (10 pares de 4 a 32 km × radios de 0,5, 2 y 5 km × congestión o cierre).
+Tiempo total hasta una ruta correcta, mediana en ms medida desde el cliente:
+
+| Estrategia | Radio 0,5 km (≈300 aristas) | Radio 2 km (≈5.200) | Radio 5 km (≈24.000) | Correctas |
+|:--|--:|--:|--:|--:|
+| pgRouting (UPDATE + consulta) | 425 | 536 | 992 | 60 de 60 |
+| Neo4j APOC (SET + consulta sobre la base) | 145 | 287 | 775 | 60 de 60 |
+| Neo4j GDS (SET + reproyección + consulta) | 153 | 215 | 525 | 60 de 60 |
+| Neo4j GDS sin reproyectar | 39 | 105 | 388 | **0 de 60** |
+
+Lecturas:
+
+- **La hipótesis de que pgRouting recuperaría terreno con pesos dinámicos no se
+  cumple en esta red.** Volver a proyectar en GDS tarda unos 100 ms en caliente
+  (p95 124 ms); el segundo que mostró la primera proyección incluía el arranque en frío.
+  La consulta de pgRouting (≈410 ms) sigue dominando.
+- El costo de actualizar crece con el número de aristas afectadas en ambos motores:
+  con 24.000 aristas, el UPDATE de PostgreSQL tarda ≈570 ms (escribe nuevas versiones
+  de fila y mantiene sus índices) y el SET de Neo4j ≈440 ms.
+- APOC gana en los cierres pequeños (11 de 20 escenarios de 0,5 km), porque no paga
+  la reproyección; GDS gana en los radios de 2 y 5 km (31 de 40). pgRouting ganó 1 de 60.
+- **GDS sin reproyectar devuelve rutas con costos viejos sin advertirlo:** subestima el
+  costo real entre 5 % y 48 % en congestión y hasta casi 100 % en cierres, es decir,
+  recomienda pasar por vías cerradas. La proyección es una copia, no una vista.
+- Precaución metodológica: con cierres de 5 km, el origen o el destino suelen quedar
+  dentro de la zona cerrada y la ruta se ve obligada a cruzarla (aumento mediano del
+  costo de ×525). Para el informe conviene separar esos escenarios.
+
+### 2026-11-20: E2 (isócronas) y E1 con APOC en la escala `l`
+
+**E2**, 10 orígenes al azar × 10, 20 y 30 min × 3 repeticiones. Mediana en ms desde el
+cliente, hasta tener el polígono:
+
+| Motor | 10 min | 20 min | 30 min | Nodos coinciden |
+|:--|--:|--:|--:|--:|
+| pgRouting (`pgr_drivingDistance` + `ST_ConcaveHull`) | 629 | 816 | 1.117 | — |
+| Neo4j GDS Dijkstra + polígono en el cliente | 3.455 | 4.132 | 4.446 | 84 de 90 |
+| Neo4j GDS Delta-Stepping + polígono en el cliente | 34.327 | 38.767 | 37.689 | 84 de 90 |
+
+- **pgRouting gana con claridad (entre 4 y 5,5 veces frente a GDS Dijkstra).**
+  `pgr_drivingDistance` detiene la búsqueda en el umbral; los algoritmos de una sola
+  fuente de GDS no tienen umbral y recorren toda la red alcanzable antes de filtrar,
+  por lo que tardan casi lo mismo (≈3,3 s en el servidor) con cualquier umbral.
+- Neo4j no construye polígonos ni calcula áreas: el cliente lo hace (15 a 47 ms con
+  shapely). Con la misma operación de GEOS, las áreas coinciden exactamente con PostGIS.
+- Delta-Stepping es unas 10 veces más lento que Dijkstra con su configuración por
+  defecto (`delta` = 2,0, muy pequeño frente a pesos en segundos). No se ajustó.
+- Las 6 discrepancias son 2 isócronas en las que GDS incluye **un nodo más** que
+  pgRouting (37.623 frente a 37.622 y 61.525 frente a 61.524): un nodo en el borde
+  del umbral, probablemente por redondeo al sumar costos en distinto orden. El área no
+  cambia.
+
+**E1 con APOC** (Neo4j recorriendo su almacenamiento, sin proyección), Dijkstra,
+mediana en el servidor (ms):
+
+| Rango (km) | 0–1 | 2–4 | 8–16 | 32–64 | 64–128 | 128–256 | Todos |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| pgRouting | 376,7 | 374,1 | 394,7 | 403,0 | 398,8 | 420,2 | 386,8 |
+| Neo4j APOC | 3,0 | 13,5 | 176,0 | 351,5 | 603,5 | 813,0 | 109,5 |
+| Neo4j GDS | 3,0 | 5,0 | 23,0 | 36,5 | 51,5 | 64,0 | 18,0 |
+
+- Los tres niveles de la comparación: la adyacencia nativa de Neo4j (APOC) es tan
+  rápida como GDS en rutas cortas y unas 125 veces más rápida que pgRouting, pero crece
+  mucho con la distancia y pierde frente a pgRouting desde unos 64 km. La proyección en
+  memoria de GDS mantiene la ventaja en todo el rango. APOC acertó en los 90 pares.
+
 ## Escalas m y l
 
 Las escalas están anidadas: `s` (Chapinero) dentro de `m` (Bogotá D. C.) dentro de
@@ -237,13 +360,44 @@ las tres escalas compartan fecha de corte.
 ## Pendientes por confirmar
 
 - [ ] Con el profesor: fecha exacta de la sesión 14B y del avance de la semana 10.
-- [ ] Con el profesor: cómo se entrega (el clon local apunta al repositorio del
-      libro; falta saber si es por *fork* y *pull request* o por repositorio propio).
+- [x] Con el profesor: la entrega es en Classroom50 (ver sección *Entrega*).
 - [x] Versión de pgRouting del contenedor `postgis_unal:v1.12`: 4.0.0 (PostgreSQL 18.1).
 - [ ] Que el primer arranque de Neo4j descargue GDS y APOC sin errores (`docker logs contenedor_neo4j_tema04`).
 - [x] Región de las tres escalas: Chapinero ⊂ Bogotá D. C. ⊂ Bogotá D. C. + Cundinamarca.
 - [ ] Soporte de CRS en los puntos nativos de Neo4j frente a EPSG:9377.
 - [ ] Unidades de la heurística de A* en GDS (millas náuticas según la documentación).
+
+## Entrega
+
+La entrega es en Classroom50, según la guía del profesor. El repositorio de la tarea
+se crea vacío y admite grupos de hasta dos integrantes.
+
+1. **Un solo integrante** acepta la tarea en el enlace de Classroom50, crea el grupo,
+   agrega al otro integrante y copia la URL del repositorio asignado. El otro
+   integrante no acepta el enlace por su cuenta.
+2. Desde la carpeta del tema, con todo al día:
+
+   ```bash
+   git pull
+   git status
+   git branch -M main
+   git remote add classroom <URL-del-repositorio-asignado>
+   git push -u classroom --all
+   git push classroom --tags
+   git branch --set-upstream-to=origin/main main
+   ```
+
+   El último comando devuelve el seguimiento de `main` a GitHub (`origin`), para que
+   `git pull` y `git push` sigan trabajando contra el repositorio del equipo.
+
+3. **Cada push a `main` en Classroom50 actualiza la entrega.** Se sigue trabajando en
+   `origin`, y quien tenga configurado el remoto `classroom` sincroniza al terminar
+   cada sesión:
+
+   ```bash
+   git pull
+   git push classroom main
+   ```
 
 ## Reparto sugerido para dos personas
 
@@ -260,7 +414,7 @@ las tres escalas compartan fecha de corte.
 | Semana | Meta |
 |:--|:--|
 | 10 | Entorno funcionando, red `s` en ambos motores, un camino mínimo en cada uno (avance) ✔ |
-| 11 | Escalas `m` y `l`, E1 y E2 completos |
+| 11 | Escalas `m` y `l` ✔, E1 ✔ y E2 completos |
 | 12 | E3, E4, E5 y gráficas |
 | 13 | Informe, diapositivas y ensayo del taller |
 | 14 | Sesión 14B |

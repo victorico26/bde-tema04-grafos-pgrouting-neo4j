@@ -1,0 +1,38 @@
+# Proyecto Quarto independiente del Tema 04.
+#
+# Sin este archivo, al estar la carpeta dentro de C:\bde2026, Quarto toma la
+# configuración del libro del curso y no genera los documentos del tema. Se
+# replican aquí los ajustes del libro que afectan a estos documentos (idioma,
+# referencias cruzadas en español, estilo APA y formato HTML).
+
+project:
+  type: default
+  output-dir: _salida
+  render:
+    - 04_informe_grafos_pgrouting_neo4j.qmd
+    - 04_slides_grafos_pgrouting_neo4j.qmd
+    - 04_taller_grafos_pgrouting_neo4j.qmd
+
+lang: es
+
+crossref:
+  fig-title: "Figura"
+  tbl-title: "Tabla"
+  sec-prefix: "Sección"
+  eq-prefix: "Ecuación"
+
+bibliography: references.bib
+csl: apa.csl   # Copia del archivo del libro del curso (https://www.zotero.org/styles/apa)
+link-citations: true
+
+execute:
+  freeze: auto
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    number-depth: 2
+    toc-title: "Tabla de contenidos"

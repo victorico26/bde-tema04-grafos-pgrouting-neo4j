@@ -1,0 +1,4 @@
+escala,region,fuente,fecha,nodos,aristas,longitud_km,proyeccion_gds_ms
+s,"Chapinero, Bogotá",OpenStreetMap vía Overpass (osmnx),2026-11-17,1530,2964,277.6,1309
+m,Bogotá D. C.,OpenStreetMap vía Overpass (osmnx),2026-11-17,59314,148177,10988.4,1344
+l,Bogotá D. C. + Cundinamarca,OpenStreetMap: extracto PBF de Geofabrik (corte 2026-11-16),2026-11-17,120854,297809,52992.9,1015
