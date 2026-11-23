@@ -20,6 +20,8 @@ En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. 
 | `resultados/analisis_bddijkstra.json` | Salida de ese análisis |
 | `figuras/bddijkstra_caso.png` | Ejemplo de un par en el que falla Dijkstra bidireccional |
 | `figuras/e2_isocronas_sedes.png` | Isócronas de 30, 60 y 90 minutos desde cada sede (E2) |
+| `figuras/e2_envolvente.png` | Por qué la isócrona de 60 minutos no siempre contiene a la de 30 |
+| `figuras/e3_pesos_dinamicos.png` | Resultado de E3 en el Alto Suárez y en Bogotá con Cundinamarca |
 | `figuras/e1_chapinero_vs_alto_suarez.png` | Resultado de E1 en Chapinero y en el Alto Suárez, medidos en el mismo equipo |
 
 El diagnóstico se ejecuta desde esta carpeta con `python codigo/00_diagnostico_topologia.py`. Requiere `geopandas`, `shapely` y `numpy`, que ya están en el entorno del proyecto.
@@ -188,7 +190,32 @@ Los dos motores alcanzan exactamente los mismos nodos en las 45 mediciones, y la
 
 Ubaté es la sede con mejor acceso: en 90 minutos alcanza 3.232 nodos y 1.335 km². Ráquira, en terreno montañoso y rodeada de placa huella y carreteable, solo cubre 88 km² en 30 minutos.
 
-El polígono se construye con la envolvente cóncava (`ST_ConcaveHull`, parámetro 0,3) de los nodos alcanzados. Esta envolvente cubre zonas sin vías entre los nodos, y la de un umbral mayor no siempre contiene por completo a la de uno menor, por lo que las áreas son una aproximación del territorio alcanzable.
+El polígono se construye con la envolvente cóncava (`ST_ConcaveHull`, parámetro 0,3) de los nodos alcanzados. Esta envolvente cubre zonas sin vías entre los nodos, por lo que las áreas son una aproximación del territorio alcanzable.
+
+Además, la envolvente de un umbral mayor no siempre contiene por completo a la de uno menor. Los nodos sí: todo nodo alcanzado en 30 minutos también se alcanza en 60. Lo que cambia es la forma en que se construye el polígono. La envolvente cóncava parte de la triangulación de Delaunay de los nodos y retira, desde el borde hacia adentro, los triángulos que tienen aristas más largas que un umbral. Ese umbral no es una distancia fija: es la arista más corta más el 30% de la diferencia entre la arista más larga y la más corta de la triangulación, por lo que depende del conjunto de puntos. En Ubaté, los 815 nodos nuevos de 60 minutos rellenan huecos, la arista más larga baja de 23,1 a 19,8 km y el umbral baja de 6,9 a 5,9 km. Con un umbral más corto, la envolvente de 60 minutos recorta un borde que la de 30 minutos sí cubría, de 3,5 km². En Chiquinquirá y Ráquira las envolventes solo difieren en bordes casi coincidentes, sin área apreciable.
+
+![La isócrona de 60 minutos de Ubaté no contiene toda la de 30 minutos](figuras/e2_envolvente.png){#fig-e2-envolvente}
+
+## Pesos dinámicos (E3)
+
+E3 se corrió con `05_pesos_dinamicos.py` sin cambios: 10 pares de origen y destino entre 4 y 32 km. En cada par se toma el nodo central de la ruta óptima y se afectan las aristas que salen de los nodos que están a menos de 0,5, 2 o 5 km de él. Hay dos tipos de escenario: congestión, que multiplica el tiempo por 3, y cierre, que lo multiplica por 10.000. Se mide cuánto tarda cada estrategia en devolver una ruta correcta con los costos nuevos.
+
+| Estrategia | Radio 0,5 km (22 aristas) | Radio 2 km (186 aristas) | Radio 5 km (1.234 aristas) | Rutas correctas |
+|:--|--:|--:|--:|--:|
+| pgRouting: actualiza la tabla y consulta | 9,4 | 10,1 | 15,2 | 60 de 60 |
+| Neo4j APOC: actualiza y consulta en la base, sin proyección | 11,2 | 14,2 | 19,9 | 60 de 60 |
+| Neo4j GDS: actualiza, vuelve a proyectar y consulta | 26,1 | 28,4 | 32,7 | 60 de 60 |
+| Neo4j GDS sin volver a proyectar | 10,0 | 12,6 | 19,0 | 0 de 60 |
+
+: Tiempo total hasta una ruta con los costos nuevos, mediana en ms {#tbl-e3-alto-suarez}
+
+![Tiempo hasta una ruta correcta en el Alto Suárez y en Bogotá con Cundinamarca](figuras/e3_pesos_dinamicos.png){#fig-e3}
+
+1. La proyección de GDS es una copia en memoria del grafo, que no se entera de los cambios en la base. Si no se vuelve a proyectar, GDS devuelve la ruta calculada con los costos viejos en todos los casos, sin ninguna advertencia.
+2. En el Alto Suárez gana pgRouting en todos los radios. Volver a proyectar el grafo en GDS cuesta unos 15 ms, más que la consulta misma.
+3. APOC queda cerca de pgRouting, porque lee los costos directamente de la base y la red es pequeña.
+4. En Bogotá con Cundinamarca, medida por Victor, el orden cambia: pgRouting tarda de 430 a 1.000 ms, porque cada consulta reconstruye un grafo de casi 300.000 arcos, y GDS gana en todos los radios aun volviendo a proyectar (unos 100 ms).
+5. En los dos motores, actualizar los costos tarda más a medida que crece el número de aristas afectadas.
 
 ## Acople con el código existente
 
@@ -201,6 +228,6 @@ La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guio
 ## Pendientes
 
 1. Precisión métrica e integridad topológica (E5) con la red tal como viene y con la red partida en los cruces.
-2. Cierre de vías (E3), con el escenario de lluvias.
+2. Escenario de lluvias para E3: cierre de las vías transitables solo en tiempo seco.
 3. Concurrencia (E4).
 4. Confirmar el área de Chapinero para la tabla de contraste.
