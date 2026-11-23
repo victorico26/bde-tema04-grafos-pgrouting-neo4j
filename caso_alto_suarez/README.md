@@ -15,6 +15,8 @@ En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. 
 | `resultados/diagnostico_topologia.json` | Salida del diagnóstico |
 | `../codigo/01b_preparar_red_igac.py` | Preparación de la red vehicular y exportación a los CSV del flujo común |
 | `figuras/vias_25k_area_estudio.png` | Mapa de la red por tipo de vía, con las tres sedes |
+| `figuras/red_vehicular_velocidad.png` | Red vehicular que se usa para el ruteo, por velocidad de diseño |
+| `figuras/e1_chapinero_vs_alto_suarez.png` | Resultado de E1 en Chapinero y en el Alto Suárez, medidos en el mismo equipo |
 
 El diagnóstico se ejecuta desde esta carpeta con `python codigo/00_diagnostico_topologia.py`. Requiere `geopandas`, `shapely` y `numpy`, que ya están en el entorno del proyecto.
 
@@ -83,7 +85,7 @@ La velocidad de cada tipo de vía se toma de la velocidad de diseño de la Tabla
 
 El valor del TIPO_VIA 6 es un supuesto, ya que el manual no trata vías sin afirmado y su valor más bajo es 20 km/h. La velocidad de diseño es un tope y no la velocidad a la que se circula, por lo que los tiempos de recorrido son optimistas. Para comparar los dos motores esto no pesa, porque ambos usan los mismos pesos.
 
-Con este filtro la red vehicular suma 2.918 km. Después de partir los tramos en los cruces queda en 204 componentes, y la principal tiene 4.226 nodos, 4.818 tramos y 2.658 km (91% de la red vehicular). Las tres sedes quedan en ella. Cada tramo se exporta como dos arcos, uno por sentido, para un total de 9.636 arcos.
+Con este filtro la red vehicular suma 2.918 km. Después de partir los tramos en los cruces queda en 204 componentes, y la principal tiene 4.226 nodos, 4.813 tramos y 2.658 km (91% de la red vehicular). Las tres sedes quedan en ella. Cada tramo se exporta como dos arcos, uno por sentido, para un total de 9.626 arcos.
 
 La red pavimentada y en afirmado (TIPO_VIA 1 a 4) no es continua por sí sola: queda partida en 27 componentes y cada sede cae en una distinta. Las vías principales entre los cascos urbanos se conectan a través de tramos de placa huella o carreteable, todos con accesibilidad solo en tiempo seco. Esto se debe revisar antes de plantear el cierre de vías por lluvias en E3, porque cerrar todas las vías de tiempo seco deja las sedes incomunicadas.
 
@@ -94,7 +96,7 @@ La red pavimentada y en afirmado (TIPO_VIA 1 a 4) no es continua por sí sola: q
 | Área aproximada (km²) | 38 | 1.926 |
 | Longitud de red vehicular (km) | 277,6 | 2.658 |
 | Nodos | 1.530 | 4.226 |
-| Arcos dirigidos | 2.964 | 9.636 |
+| Arcos dirigidos | 2.964 | 9.626 |
 | Arcos por km² | unos 78 | unos 5 |
 | Km de vía por km² | 7,3 | 1,4 |
 | Longitud de las rutas | Pocos kilómetros | Decenas de kilómetros |
@@ -109,6 +111,26 @@ El contraste es interesante por tres razones:
 2. **Longitud de las rutas.** En la escala `m` el tiempo de GDS creció con la distancia de la ruta (de 6 a 33 ms), mientras que el de pgRouting se mantuvo casi constante. En la red rural las rutas entre sedes recorren decenas de kilómetros y muchos tramos, lo que pone a prueba justamente ese comportamiento.
 3. **Densidad y forma de la red.** La red urbana es una malla densa con muchos caminos alternativos. La rural es extensa, ramificada y con muchos caminos sin salida. Los algoritmos exploran el grafo de forma distinta en cada caso, y A* podría comportarse diferente que en la ciudad.
 
+## Camino mínimo (E1)
+
+E1 se corrió con `04_benchmark.py` sin cambios, con los pesos `tiempo_s` y `longitud_m`. Para que la comparación con la zona urbana sea válida, Chapinero se midió de nuevo en el mismo equipo que el Alto Suárez, con la etiqueta de escala `s_sebastian` (los datos son los de `taller/datos`). Así la diferencia entre las dos redes no depende del computador.
+
+| Motor | Algoritmo | Chapinero (2.964 arcos) | Alto Suárez (9.626 arcos) |
+|:--|:--|--:|--:|
+| pgRouting | Dijkstra | 1,79 | 5,41 |
+| pgRouting | Dijkstra bidireccional | 1,78 | 5,49 |
+| pgRouting | A* | 1,86 | 5,67 |
+| Neo4j GDS | Dijkstra | 2,62 | 4,67 |
+| Neo4j GDS | A* | 3,05 | 5,26 |
+
+: Latencia desde el cliente, mediana en ms, con el peso `tiempo_s` {#tbl-e1-urbano-rural}
+
+En Chapinero gana pgRouting y en el Alto Suárez gana Neo4j GDS, por lo que el cruce ocurre entre unos 3.000 y unos 10.000 arcos. En el servidor, pgRouting pasa de 1,2 a 4,7 ms, casi en proporción al número de arcos, porque arma el grafo completo en cada consulta. GDS pasa de 1 a 3 ms (su reloj tiene resolución de 1 ms). Con el peso `longitud_m` el patrón es el mismo.
+
+En el Alto Suárez la distancia casi no cambia la latencia de ningún motor, aun en rutas de 64 a 128 km en línea recta, debido a que la red completa es pequeña. En Bogotá, en cambio, GDS pasó de 6 a 33 ms entre rutas cortas y largas.
+
+Dijkstra y A* dan el mismo costo en los dos motores en todos los pares. Dijkstra bidireccional de pgRouting da un costo mayor en algunos pares (Chapinero: 3 de 40 con `tiempo_s` y 1 de 40 con `longitud_m`; Alto Suárez: 0 de 80 y 3 de 80), lo que confirma lo encontrado en las escalas de Bogotá.
+
 ## Acople con el código existente
 
 La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guiones de carga ni del benchmark:
@@ -119,8 +141,7 @@ La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guio
 
 ## Pendientes
 
-1. Cargar la red en los dos motores con `02_cargar_postgis.sql` y `03_cargar_neo4j.cypher`.
-2. Repetir el experimento E1 en la red rural y compararlo con la escala `s`.
-3. Precisión métrica e integridad topológica (E5) con la red tal como viene y con la red partida en los cruces.
-4. Isócronas desde cada sede (E2) y cierre de vías (E3). En la red rural los umbrales de 10, 20 y 30 minutos se quedan cortos, por lo que se proponen 30, 60 y 90 minutos.
-5. Confirmar el área de Chapinero para la tabla de contraste.
+1. Precisión métrica e integridad topológica (E5) con la red tal como viene y con la red partida en los cruces.
+2. Isócronas desde cada sede (E2) y cierre de vías (E3). En la red rural los umbrales de 10, 20 y 30 minutos se quedan cortos, por lo que se proponen 30, 60 y 90 minutos.
+3. Concurrencia (E4).
+4. Confirmar el área de Chapinero para la tabla de contraste.
