@@ -325,7 +325,7 @@ En cada escenario se calculó la ruta óptima de un par de origen y destino entr
 | Neo4j GDS: actualiza, vuelve a proyectar y consulta | 153 | 215 | 525 | 26,1 | 28,4 | 32,7 | 60 de 60 |
 | Neo4j GDS sin volver a proyectar | 39 | 105 | 388 | 10,0 | 12,6 | 19,0 | 0 de 60 |
 
-: Tiempo mediano hasta una ruta con los costos nuevos, en ms desde el cliente. En la red `l` se modifican cerca de 296, 5.157 y 23.992 arcos según el radio, y en el Alto Suárez 22, 186 y 1.234 {#tbl-e3}
+: Tiempo mediano hasta una ruta con los costos nuevos, en ms desde el cliente. En la red `l` se modifican cerca de 296, 5.157 y 23.992 arcos según el radio, y en el Alto Suárez 22, 186 y 1.234 {#tbl-e3 tbl-colwidths="[30,9,9,9,10,10,10,13]"}
 
 ![Tiempo hasta una ruta correcta en el Alto Suárez y en la red `l`](../caso_alto_suarez/figuras/e3_pesos_dinamicos.png){#fig-e3}
 
