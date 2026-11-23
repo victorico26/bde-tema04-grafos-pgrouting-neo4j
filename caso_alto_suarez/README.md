@@ -16,6 +16,9 @@ En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. 
 | `../codigo/01b_preparar_red_igac.py` | Preparación de la red vehicular y exportación a los CSV del flujo común |
 | `figuras/vias_25k_area_estudio.png` | Mapa de la red por tipo de vía, con las tres sedes |
 | `figuras/red_vehicular_velocidad.png` | Red vehicular que se usa para el ruteo, por velocidad de diseño |
+| `codigo/02_analisis_bddijkstra.py` | Análisis de por qué Dijkstra bidireccional de pgRouting no siempre da la ruta óptima |
+| `resultados/analisis_bddijkstra.json` | Salida de ese análisis |
+| `figuras/bddijkstra_caso.png` | Ejemplo de un par en el que falla Dijkstra bidireccional |
 | `figuras/e1_chapinero_vs_alto_suarez.png` | Resultado de E1 en Chapinero y en el Alto Suárez, medidos en el mismo equipo |
 
 El diagnóstico se ejecuta desde esta carpeta con `python codigo/00_diagnostico_topologia.py`. Requiere `geopandas`, `shapely` y `numpy`, que ya están en el entorno del proyecto.
@@ -130,6 +133,30 @@ En Chapinero gana pgRouting y en el Alto Suárez gana Neo4j GDS, por lo que el c
 En el Alto Suárez la distancia casi no cambia la latencia de ningún motor, aun en rutas de 64 a 128 km en línea recta, debido a que la red completa es pequeña. En Bogotá, en cambio, GDS pasó de 6 a 33 ms entre rutas cortas y largas.
 
 Dijkstra y A* dan el mismo costo en los dos motores en todos los pares. Dijkstra bidireccional de pgRouting da un costo mayor en algunos pares (Chapinero: 3 de 40 con `tiempo_s` y 1 de 40 con `longitud_m`; Alto Suárez: 0 de 80 y 3 de 80), lo que confirma lo encontrado en las escalas de Bogotá.
+
+### Por qué falla Dijkstra bidireccional de pgRouting
+
+El error no depende de los datos ni del equipo. Está en la lógica que pgRouting usa para decidir dónde se encuentran las dos búsquedas y cuándo detenerse (clase `Pgr_bidirectional`, archivo `include/cpp_common/pgr_bidirectional.hpp`):
+
+1. Solo acepta como punto de encuentro un nodo que ya cerraron las dos búsquedas, la que sale del origen y la que sale del destino. Si la ruta óptima cruza de una búsqueda a la otra por una arista cuyos extremos cerró cada búsqueda por su lado, el costo de esa ruta nunca se calcula.
+2. Se detiene cuando aparece un segundo nodo cerrado por las dos búsquedas con un costo mayor que el del primero. El criterio correcto es detenerse cuando la suma de los costos de los dos frentes ya alcanza el mejor costo encontrado.
+
+En el algoritmo de libro, el mejor costo se actualiza cada vez que una búsqueda llega a un nodo que la otra ya alcanzó, sumando el costo de la arista que los une.
+
+![Par 3452 a 3517 del Alto Suárez con peso `longitud_m`: la ruta óptima pasa por la arista entre los nodos 3505 y 3509, cuyos extremos cerró cada búsqueda por su lado](figuras/bddijkstra_caso.png){#fig-bddijkstra-caso}
+
+El guion `codigo/02_analisis_bddijkstra.py` replica en Python la lógica de pgRouting y da el mismo costo que `pgr_bdDijkstra` en los 240 pares medidos en E1, incluidos los que fallan. Con las dos correcciones del algoritmo de libro, el costo es igual al de Dijkstra en todos los pares. La réplica también se comprobó directamente con pgRouting 3.6.1, que da los mismos costos que la versión 4.0.0 del contenedor del curso.
+
+| Red | Peso | Pares no óptimos (de 2.000 al azar) | Exceso mediano | Exceso máximo |
+|:--|:--|--:|--:|--:|
+| Chapinero | `tiempo_s` | 76 (3,8%) | 2,6% | 17,5% |
+| Chapinero | `longitud_m` | 115 (5,8%) | 0,4% | 17,5% |
+| Alto Suárez | `tiempo_s` | 12 (0,6%) | 1,8% | 31,9% |
+| Alto Suárez | `longitud_m` | 35 (1,8%) | 1,1% | 9,4% |
+
+: Frecuencia del error de `pgr_bdDijkstra` {#tbl-bddijkstra-frecuencia}
+
+El error es más frecuente en Chapinero que en el Alto Suárez, pero en el Alto Suárez el exceso máximo es mayor. Una explicación probable es que en la malla urbana hay muchas rutas de costo parecido, y es más fácil que la óptima cruce entre las dos búsquedas por una arista, mientras que en la red rural, más ramificada, la ruta alternativa suele ser un desvío largo.
 
 ## Acople con el código existente
 
