@@ -1,8 +1,18 @@
 # Caso de estudio rural: red vial del Alto Suárez
 
-Esta carpeta reúne lo que se tiene para incorporar al proyecto un segundo escenario de análisis: una red vial rural y extensa, la de la unidad hidrográfica (UH) Río Alto Suárez, entre Ubaté, Chiquinquirá y Ráquira. La propuesta es que el proyecto compare los dos motores en dos contextos opuestos: una zona urbana muy pequeña con muchas aristas por kilómetro cuadrado (Chapinero, escala `s`) y una zona rural muy grande con pocas aristas por kilómetro cuadrado (Alto Suárez).
+Esta carpeta reúne lo que se tiene para incorporar al proyecto un segundo escenario de análisis: una red vial rural y extensa, la de la unidad hidrográfica (UH) Río Alto Suárez, entre Ubaté, Chiquinquirá y Ráquira. La propuesta es que el proyecto compare los dos motores en dos contextos opuestos: una zona urbana muy pequeña con muchos arcos por kilómetro cuadrado (Chapinero, escala `s`) y una zona rural muy grande con pocos arcos por kilómetro cuadrado (Alto Suárez).
 
-En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. C. y Bogotá D. C. con Cundinamarca) para mostrar cómo cambia el rendimiento con el tamaño de la red, y el Alto Suárez para el contraste entre la zona urbana y la rural y para los problemas de topología. En el taller solo se usan Chapinero y el Alto Suárez. La red de Bogotá, con 148.177 aristas, exigió ampliar la memoria de Docker y la memoria virtual de Windows, lo que pone en riesgo el taller en los equipos de la cohorte. La red del Alto Suárez carga con la configuración de memoria por defecto.
+En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. C. y Bogotá D. C. con Cundinamarca) para mostrar cómo cambia el rendimiento con el tamaño de la red, y el Alto Suárez para el contraste entre la zona urbana y la rural y para los problemas de topología. En el taller solo se usan Chapinero y el Alto Suárez. La red de Bogotá, con 148.177 arcos, exigió ampliar la memoria de Docker y la memoria virtual de Windows, lo que pone en riesgo el taller en los equipos de la cohorte. La red del Alto Suárez carga con la configuración de memoria por defecto.
+
+## Términos
+
+En este documento se usan tres términos con un significado preciso:
+
+- **Nodo:** cruce, o inicio o final de una vía. Es el único punto donde una ruta puede pasar de una vía a otra.
+- **Tramo (arista):** pedazo de vía entre dos nodos, sin sentido de circulación. En la capa original del IGAC se llama tramo a cada línea de la capa, aunque atraviese cruces sin cortarse; después de partir la red en los cruces, cada tramo va de un nodo al siguiente.
+- **Arco:** tramo con sentido, de un nodo origen (`source`) a un nodo destino (`target`), con un costo. Cada tramo del Alto Suárez se carga como dos arcos, uno por sentido.
+
+Los nombres de los archivos y las tablas vienen del flujo común del proyecto y se conservan para no cambiar los guiones de carga ni el benchmark: `aristas.csv`, la tabla `red.aristas` y la relación `:TRAMO` de Neo4j guardan **arcos**, una fila o relación por sentido. Por eso, cuando un guion reporta 9.626 aristas en el Alto Suárez, se trata de 9.626 arcos, que corresponden a 4.813 tramos.
 
 ## Contenido
 
@@ -22,6 +32,10 @@ En el informe se usan las tres escalas de OSM ya medidas (Chapinero, Bogotá D. 
 | `figuras/e2_isocronas_sedes.png` | Isócronas de 30, 60 y 90 minutos desde cada sede (E2) |
 | `figuras/e2_envolvente.png` | Por qué la isócrona de 60 minutos no siempre contiene a la de 30 |
 | `figuras/e3_pesos_dinamicos.png` | Resultado de E3 en el Alto Suárez y en Bogotá con Cundinamarca |
+| `../codigo/08_precision_topologia.py` | E5: integridad topológica, precisión métrica y sistemas de referencia en los dos motores |
+| `resultados/e5_precision_topologia.json` | Salida de E5 |
+| `figuras/e5_topologia.png` | Componentes de la red antes y después de partirla en los cruces |
+| `figuras/e5_precision.png` | Longitud real de la vía frente a la recta entre nodos |
 | `figuras/e1_chapinero_vs_alto_suarez.png` | Resultado de E1 en Chapinero y en el Alto Suárez, medidos en el mismo equipo |
 
 El diagnóstico se ejecuta desde esta carpeta con `python codigo/00_diagnostico_topologia.py`. Requiere `geopandas`, `shapely` y `numpy`, que ya están en el entorno del proyecto.
@@ -109,7 +123,7 @@ La red pavimentada y en afirmado (TIPO_VIA 1 a 4) no es continua por sí sola: q
 
 : Contraste entre la red urbana y la red rural {#tbl-urbano-rural}
 
-El área de Chapinero es aproximada y debe confirmarse con el polígono de OSM usado en la descarga. Las cifras del Alto Suárez corresponden a la componente principal de la red vehicular. El conteo de arcos dirigidos supone que todas las vías son de doble sentido, porque la capa del IGAC no registra sentido de circulación; así se compara en la misma unidad que las aristas de OSM.
+El área de Chapinero es aproximada y debe confirmarse con el polígono de OSM usado en la descarga. Las cifras del Alto Suárez corresponden a la componente principal de la red vehicular. El conteo de arcos dirigidos supone que todas las vías son de doble sentido, porque la capa del IGAC no registra sentido de circulación; así se compara en la misma unidad que los arcos de OSM, donde cada sentido de circulación es un arco.
 
 El contraste es interesante por tres razones:
 
@@ -141,12 +155,12 @@ Dijkstra y A* dan el mismo costo en los dos motores en todos los pares. Dijkstra
 
 El error no depende de los datos ni del equipo. Está en la lógica que pgRouting usa para decidir dónde se encuentran las dos búsquedas y cuándo detenerse (clase `Pgr_bidirectional`, archivo `include/cpp_common/pgr_bidirectional.hpp`):
 
-1. Solo acepta como punto de encuentro un nodo que ya cerraron las dos búsquedas, la que sale del origen y la que sale del destino. Si la ruta óptima cruza de una búsqueda a la otra por una arista cuyos extremos cerró cada búsqueda por su lado, el costo de esa ruta nunca se calcula.
+1. Solo acepta como punto de encuentro un nodo que ya cerraron las dos búsquedas, la que sale del origen y la que sale del destino. Si la ruta óptima cruza de una búsqueda a la otra por un arco cuyos extremos cerró cada búsqueda por su lado, el costo de esa ruta nunca se calcula.
 2. Se detiene cuando aparece un segundo nodo cerrado por las dos búsquedas con un costo mayor que el del primero. El criterio correcto es detenerse cuando la suma de los costos de los dos frentes ya alcanza el mejor costo encontrado.
 
-En el algoritmo de libro, el mejor costo se actualiza cada vez que una búsqueda llega a un nodo que la otra ya alcanzó, sumando el costo de la arista que los une.
+En el algoritmo de libro, el mejor costo se actualiza cada vez que una búsqueda llega a un nodo que la otra ya alcanzó, sumando el costo del arco que los une.
 
-![Par 3452 a 3517 del Alto Suárez con peso `longitud_m`: la ruta óptima pasa por la arista entre los nodos 3505 y 3509, cuyos extremos cerró cada búsqueda por su lado](figuras/bddijkstra_caso.png){#fig-bddijkstra-caso}
+![Par 3452 a 3517 del Alto Suárez con peso `longitud_m`: la ruta óptima pasa por el tramo entre los nodos 3505 y 3509, cuyos extremos cerró cada búsqueda por su lado](figuras/bddijkstra_caso.png){#fig-bddijkstra-caso}
 
 El guion `codigo/02_analisis_bddijkstra.py` replica en Python la lógica de pgRouting y da el mismo costo que `pgr_bdDijkstra` en los 240 pares medidos en E1, incluidos los que fallan. Con las dos correcciones del algoritmo de libro, el costo es igual al de Dijkstra en todos los pares. La réplica también se comprobó directamente con pgRouting 3.6.1, que da los mismos costos que la versión 4.0.0 del contenedor del curso.
 
@@ -159,7 +173,7 @@ El guion `codigo/02_analisis_bddijkstra.py` replica en Python la lógica de pgRo
 
 : Frecuencia del error de `pgr_bdDijkstra` {#tbl-bddijkstra-frecuencia}
 
-El error es más frecuente en Chapinero que en el Alto Suárez, pero en el Alto Suárez el exceso máximo es mayor. Una explicación probable es que en la malla urbana hay muchas rutas de costo parecido, y es más fácil que la óptima cruce entre las dos búsquedas por una arista, mientras que en la red rural, más ramificada, la ruta alternativa suele ser un desvío largo.
+El error es más frecuente en Chapinero que en el Alto Suárez, pero en el Alto Suárez el exceso máximo es mayor. Una explicación probable es que en la malla urbana hay muchas rutas de costo parecido, y es más fácil que la óptima cruce entre las dos búsquedas por un arco, mientras que en la red rural, más ramificada, la ruta alternativa suele ser un desvío largo.
 
 ## Isócronas desde las sedes (E2)
 
@@ -192,15 +206,15 @@ Ubaté es la sede con mejor acceso: en 90 minutos alcanza 3.232 nodos y 1.335 km
 
 El polígono se construye con la envolvente cóncava (`ST_ConcaveHull`, parámetro 0,3) de los nodos alcanzados. Esta envolvente cubre zonas sin vías entre los nodos, por lo que las áreas son una aproximación del territorio alcanzable.
 
-Además, la envolvente de un umbral mayor no siempre contiene por completo a la de uno menor. Los nodos sí: todo nodo alcanzado en 30 minutos también se alcanza en 60. Lo que cambia es la forma en que se construye el polígono. La envolvente cóncava parte de la triangulación de Delaunay de los nodos y retira, desde el borde hacia adentro, los triángulos que tienen aristas más largas que un umbral. Ese umbral no es una distancia fija: es la arista más corta más el 30% de la diferencia entre la arista más larga y la más corta de la triangulación, por lo que depende del conjunto de puntos. En Ubaté, los 815 nodos nuevos de 60 minutos rellenan huecos, la arista más larga baja de 23,1 a 19,8 km y el umbral baja de 6,9 a 5,9 km. Con un umbral más corto, la envolvente de 60 minutos recorta un borde que la de 30 minutos sí cubría, de 3,5 km². En Chiquinquirá y Ráquira las envolventes solo difieren en bordes casi coincidentes, sin área apreciable.
+Además, la envolvente de un umbral mayor no siempre contiene por completo a la de uno menor. Los nodos sí: todo nodo alcanzado en 30 minutos también se alcanza en 60. Lo que cambia es la forma en que se construye el polígono. La envolvente cóncava parte de la triangulación de Delaunay de los nodos y retira, desde el borde hacia adentro, los triángulos que tienen lados más largos que un umbral. Ese umbral no es una distancia fija: es el lado más corto más el 30% de la diferencia entre el lado más largo y el más corto de la triangulación, por lo que depende del conjunto de puntos. En Ubaté, los 815 nodos nuevos de 60 minutos rellenan huecos, el lado más largo baja de 23,1 a 19,8 km y el umbral baja de 6,9 a 5,9 km. (Aquí los lados son los de los triángulos, no tramos de la red vial.) Con un umbral más corto, la envolvente de 60 minutos recorta un borde que la de 30 minutos sí cubría, de 3,5 km². En Chiquinquirá y Ráquira las envolventes solo difieren en bordes casi coincidentes, sin área apreciable.
 
 ![La isócrona de 60 minutos de Ubaté no contiene toda la de 30 minutos](figuras/e2_envolvente.png){#fig-e2-envolvente}
 
 ## Pesos dinámicos (E3)
 
-E3 se corrió con `05_pesos_dinamicos.py` sin cambios: 10 pares de origen y destino entre 4 y 32 km. En cada par se toma el nodo central de la ruta óptima y se afectan las aristas que salen de los nodos que están a menos de 0,5, 2 o 5 km de él. Hay dos tipos de escenario: congestión, que multiplica el tiempo por 3, y cierre, que lo multiplica por 10.000. Se mide cuánto tarda cada estrategia en devolver una ruta correcta con los costos nuevos.
+E3 se corrió con `05_pesos_dinamicos.py` sin cambios: 10 pares de origen y destino entre 4 y 32 km. En cada par se toma el nodo central de la ruta óptima y se afectan los arcos que salen de los nodos que están a menos de 0,5, 2 o 5 km de él. Hay dos tipos de escenario: congestión, que multiplica el tiempo por 3, y cierre, que lo multiplica por 10.000. Se mide cuánto tarda cada estrategia en devolver una ruta correcta con los costos nuevos.
 
-| Estrategia | Radio 0,5 km (22 aristas) | Radio 2 km (186 aristas) | Radio 5 km (1.234 aristas) | Rutas correctas |
+| Estrategia | Radio 0,5 km (22 arcos) | Radio 2 km (186 arcos) | Radio 5 km (1.234 arcos) | Rutas correctas |
 |:--|--:|--:|--:|--:|
 | pgRouting: actualiza la tabla y consulta | 9,4 | 10,1 | 15,2 | 60 de 60 |
 | Neo4j APOC: actualiza y consulta en la base, sin proyección | 11,2 | 14,2 | 19,9 | 60 de 60 |
@@ -215,19 +229,70 @@ E3 se corrió con `05_pesos_dinamicos.py` sin cambios: 10 pares de origen y dest
 2. En el Alto Suárez gana pgRouting en todos los radios. Volver a proyectar el grafo en GDS cuesta unos 15 ms, más que la consulta misma.
 3. APOC queda cerca de pgRouting, porque lee los costos directamente de la base y la red es pequeña.
 4. En Bogotá con Cundinamarca, medida por Victor, el orden cambia: pgRouting tarda de 430 a 1.000 ms, porque cada consulta reconstruye un grafo de casi 300.000 arcos, y GDS gana en todos los radios aun volviendo a proyectar (unos 100 ms).
-5. En los dos motores, actualizar los costos tarda más a medida que crece el número de aristas afectadas.
+5. En los dos motores, actualizar los costos tarda más a medida que crece el número de arcos afectados.
+
+## Precisión métrica e integridad topológica (E5)
+
+E5 se corrió con `codigo/08_precision_topologia.py`. La red vehicular sin corregir se carga en un esquema aparte de PostGIS (`topo`) y con etiquetas aparte en Neo4j (`NodoCrudo`, `TRAMO_CRUDO`), que se borran al terminar.
+
+### Integridad topológica
+
+| Revisión (red vehicular sin corregir, 2.674 líneas) | PostGIS | Neo4j |
+|:--|--:|--:|
+| Líneas inválidas (una línea de largo cero) | 1 | No puede revisarlo |
+| Líneas que se cruzan a sí mismas | 2 | No puede revisarlo |
+| Extremos sobre el interior de otra línea, sin nodo en el cruce | 2.606 | No puede revisarlo |
+| Cruces en X sin nodo | 0 | No puede revisarlo |
+| Componentes de la red tal como viene | 2.191 | 2.191 |
+| Extremos colgantes tal como viene | 4.494 | 4.498 |
+| Componentes después de corregir | 204 (`ST_Node`) | No tiene cómo corregir |
+
+: Integridad topológica de la red vehicular en los dos motores {#tbl-e5-topologia}
+
+![Componentes de la red vehicular tal como viene y después de partirla en los cruces](figuras/e5_topologia.png){#fig-e5-topologia}
+
+Los dos motores ven el síntoma: la red sin corregir está partida en 2.191 componentes, y la más grande tiene solo 23 nodos. Neo4j lo mide con el algoritmo de componentes conexas de GDS. La diferencia de cuatro extremos colgantes viene de la forma en que cada consulta cuenta los bucles. Solo PostGIS encuentra la causa, porque para saber que un extremo cae sobre el interior de otro tramo hay que compararlo con la línea completa, y en Neo4j la relación no tiene línea. Solo PostGIS corrige la red: `ST_Node` la deja en 204 componentes. Neo4j no tiene una función equivalente, y el plugin Neo4j Spatial no está instalado.
+
+### Precisión métrica
+
+Neo4j usa la longitud que llega en el CSV, calculada en PostGIS. Por su cuenta, solo podría medir la recta entre los dos nodos (`point.distance`), porque no conoce la forma de la vía.
+
+| Medida | Alto Suárez | Chapinero |
+|:--|--:|--:|
+| Razón mediana entre la vía y la recta | 1,071 | 1,000 |
+| Razón en el percentil 95 | 1,668 | 1,208 |
+| Longitud que se pierde midiendo con rectas | 16,9% | 4,9% |
+
+: Longitud de la vía frente a la recta entre nodos {#tbl-e5-precision}
+
+| Ruta entre sedes | Longitud real (km) | Suma de rectas (km) | Diferencia |
+|:--|--:|--:|--:|
+| Chiquinquirá a Ubaté | 55,08 | 49,84 | 9,5% |
+| Chiquinquirá a Ráquira | 43,80 | 38,11 | 13,0% |
+| Ubaté a Ráquira | 41,88 | 36,78 | 12,2% |
+
+: Rutas entre sedes medidas sobre la línea y con rectas entre nodos {#tbl-e5-rutas}
+
+![Ruta de Chiquinquirá a Ráquira y longitud perdida por tipo de vía](figuras/e5_precision.png){#fig-e5-precision}
+
+En Chapinero la mitad de los tramos son rectos entre cruces, y medir con rectas pierde 4,9% de la longitud. En el Alto Suárez las vías de montaña son curvas y se pierde 16,9%, más de tres veces. Por tipo de vía, las pavimentadas (tipos 1 y 3) pierden cerca de 9% y las vías sin pavimentar y los carreteables (tipos 2 y 6) cerca de 20%. La esfera que usa `point.distance` da una mediana de 0,34% más que la misma recta medida sobre el elipsoide, y el plano EPSG:9377 da 0,07% menos que el elipsoide, por el factor de escala de la proyección.
+
+### Sistemas de referencia
+
+Neo4j rechaza un punto en EPSG:9377 ("Unknown coordinate reference system"). Solo acepta WGS84 y coordenadas cartesianas, en 2D y 3D. Puede guardar las coordenadas de 9377 como cartesianas, pero como números sin sistema, sin poder transformarlas. Sus funciones espaciales son tres: `point`, `point.distance` y `point.withinBBox`.
+
+La instalación de PostGIS del contenedor del curso no traía EPSG:9377 en la tabla `spatial_ref_sys`. El guion lo agregó a la base `bde_tema04` con la definición de MAGNA-SIRGAS Origen Nacional, y se verificó que transforma igual que la librería PROJ. En PostGIS eso es una instrucción `INSERT`; en Neo4j no hay forma de agregar un sistema de referencia.
 
 ## Acople con el código existente
 
 La red del Alto Suárez entra al flujo actual sin cambiar la lógica de los guiones de carga ni del benchmark:
 
-1. El guion `codigo/01b_preparar_red_igac.py` toma las vías vehiculares, parte los tramos en los cruces, conserva la componente principal, asigna la velocidad por `TIPO_VIA` y exporta `nodos.csv`, `aristas.csv` y `metadatos.json` en `data_heavy/import`, con el mismo formato que produce `01_descargar_red_osm.py` y con la escala `alto_suarez`. Además escribe `aristas_atributos.csv` (tipo de vía, accesibilidad y velocidad de cada arco, para E3) y `sedes_nodos.csv` (nodo más cercano a cada sede). Se ejecuta desde la carpeta del tema con `python codigo/01b_preparar_red_igac.py`.
+1. El guion `codigo/01b_preparar_red_igac.py` toma las vías vehiculares, parte los tramos en los cruces, conserva la componente principal, asigna la velocidad por `TIPO_VIA` y exporta `nodos.csv`, `aristas.csv` (una fila por arco) y `metadatos.json` en `data_heavy/import`, con el mismo formato que produce `01_descargar_red_osm.py` y con la escala `alto_suarez`. Además escribe `aristas_atributos.csv` (tipo de vía, accesibilidad y velocidad de cada arco, para E3) y `sedes_nodos.csv` (nodo más cercano a cada sede). Se ejecuta desde la carpeta del tema con `python codigo/01b_preparar_red_igac.py`.
 2. Los guiones `02_cargar_postgis.sql`, `03_cargar_neo4j.cypher` y `04_benchmark.py` se usan tal como están. En PostGIS se propone agregar la geometría en EPSG:9377 con `ST_Transform`, para las mediciones métricas de E5.
 3. Las tres sedes se agregan como orígenes fijos para las isócronas (E2) y para el caso de cierre de vía (E3).
 
 ## Pendientes
 
-1. Precisión métrica e integridad topológica (E5) con la red tal como viene y con la red partida en los cruces.
-2. Escenario de lluvias para E3: cierre de las vías transitables solo en tiempo seco.
-3. Concurrencia (E4).
-4. Confirmar el área de Chapinero para la tabla de contraste.
+1. Escenario de lluvias para E3: cierre de las vías transitables solo en tiempo seco (se deja para después).
+2. Concurrencia (E4).
+3. Confirmar el área de Chapinero para la tabla de contraste.

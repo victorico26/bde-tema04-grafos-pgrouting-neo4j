@@ -1,0 +1,180 @@
+{
+  "epsg_9377_agregado_a_spatial_ref_sys": true,
+  "integridad_postgis": {
+    "tramos": 2674,
+    "geometrias_invalidas": 1,
+    "lineas_que_se_cruzan_a_si_mismas": 2,
+    "extremos_sobre_interior_de_otro_tramo": 2606,
+    "cruces_sin_nodo": 0,
+    "como_viene": {
+      "tramos": 2674,
+      "nodos": 4841,
+      "extremos_colgantes": 4494,
+      "componentes": 2191,
+      "nodos_componente_principal": 23
+    },
+    "despues_de_st_node": {
+      "tramos": 5242,
+      "nodos": 4842,
+      "extremos_colgantes": 1970,
+      "componentes": 204,
+      "nodos_componente_principal": 4226
+    }
+  },
+  "integridad_neo4j": {
+    "nodos": 4841,
+    "relaciones": 2674,
+    "extremos_colgantes": 4498,
+    "componentes_wcc": 2191,
+    "procedimientos_spatial_instalados": 0
+  },
+  "precision_metrica": {
+    "tramos": 4808,
+    "alto_suarez": {
+      "razon_linea_sobre_recta": {
+        "n": 4793,
+        "mediana": 1.0706,
+        "p95": 1.6683,
+        "maximo": 6.6356
+      },
+      "longitud_linea_km": 2658.9,
+      "longitud_recta_km": 2209.2,
+      "longitud_perdida_pct": 16.91
+    },
+    "alto_suarez_por_tipo_via": {
+      "1": {
+        "razon_linea_sobre_recta": {
+          "n": 284,
+          "mediana": 1.0091,
+          "p95": 1.2964,
+          "maximo": 2.8892
+        },
+        "longitud_linea_km": 174.1,
+        "longitud_recta_km": 157.9,
+        "longitud_perdida_pct": 9.28
+      },
+      "2": {
+        "razon_linea_sobre_recta": {
+          "n": 112,
+          "mediana": 1.0705,
+          "p95": 1.8496,
+          "maximo": 2.5611
+        },
+        "longitud_linea_km": 83.0,
+        "longitud_recta_km": 65.8,
+        "longitud_perdida_pct": 20.75
+      },
+      "3": {
+        "razon_linea_sobre_recta": {
+          "n": 80,
+          "mediana": 1.0097,
+          "p95": 1.2598,
+          "maximo": 5.1918
+        },
+        "longitud_linea_km": 33.7,
+        "longitud_recta_km": 30.6,
+        "longitud_perdida_pct": 9.12
+      },
+      "4": {
+        "razon_linea_sobre_recta": {
+          "n": 663,
+          "mediana": 1.0564,
+          "p95": 1.5631,
+          "maximo": 5.8554
+        },
+        "longitud_linea_km": 428.8,
+        "longitud_recta_km": 358.0,
+        "longitud_perdida_pct": 16.51
+      },
+      "5": {
+        "razon_linea_sobre_recta": {
+          "n": 2243,
+          "mediana": 1.0734,
+          "p95": 1.668,
+          "maximo": 6.2977
+        },
+        "longitud_linea_km": 1247.9,
+        "longitud_recta_km": 1038.1,
+        "longitud_perdida_pct": 16.81
+      },
+      "6": {
+        "razon_linea_sobre_recta": {
+          "n": 1411,
+          "mediana": 1.1001,
+          "p95": 1.7088,
+          "maximo": 6.6356
+        },
+        "longitud_linea_km": 691.5,
+        "longitud_recta_km": 558.8,
+        "longitud_perdida_pct": 19.18
+      }
+    },
+    "esfera_neo4j_frente_a_elipsoide_pct": {
+      "n": 4793,
+      "mediana": 0.3382,
+      "p95": 0.6658,
+      "maximo": 5.567
+    },
+    "plano_9377_frente_a_elipsoide_pct": {
+      "n": 4808,
+      "mediana": -0.0705,
+      "p95": -0.0671,
+      "maximo": -0.0659
+    },
+    "rutas_entre_sedes": [
+      {
+        "ruta": "Chiquinquirá a Ubaté",
+        "tramos": 56,
+        "longitud_real_km": 55.08,
+        "suma_de_rectas_neo4j_km": 49.84,
+        "recta_entre_sedes_km": 34.67,
+        "subestimacion_pct": 9.53
+      },
+      {
+        "ruta": "Chiquinquirá a Ráquira",
+        "tramos": 62,
+        "longitud_real_km": 43.8,
+        "suma_de_rectas_neo4j_km": 38.11,
+        "recta_entre_sedes_km": 22.01,
+        "subestimacion_pct": 12.99
+      },
+      {
+        "ruta": "Ubaté a Ráquira",
+        "tramos": 58,
+        "longitud_real_km": 41.88,
+        "suma_de_rectas_neo4j_km": 36.78,
+        "recta_entre_sedes_km": 32.95,
+        "subestimacion_pct": 12.16
+      }
+    ],
+    "chapinero": {
+      "razon_linea_sobre_recta": {
+        "n": 2254,
+        "mediana": 1.0,
+        "p95": 1.2085,
+        "maximo": 22.5416
+      },
+      "longitud_linea_km": 213.8,
+      "longitud_recta_km": 203.3,
+      "longitud_perdida_pct": 4.91
+    }
+  },
+  "sistemas_referencia": {
+    "postgis": {
+      "epsg_9377_en_spatial_ref_sys": true,
+      "epsg_9377_venia_instalado": false,
+      "transformacion_4326_a_9377": "POINT(4911419.75 2165799.51)"
+    },
+    "neo4j": {
+      "punto_con_crs_epsg_9377": "rechazado: Unknown coordinate reference system: EPSG:9377",
+      "punto_con_srid_9377": "rechazado: Unknown coordinate reference system: code=9377",
+      "punto_cartesiano_sin_sistema": "aceptado: srid 7203",
+      "punto_wgs84": "aceptado: srid 4326",
+      "funciones_espaciales_cypher": [
+        "point",
+        "point.distance",
+        "point.withinBBox"
+      ]
+    }
+  }
+}
