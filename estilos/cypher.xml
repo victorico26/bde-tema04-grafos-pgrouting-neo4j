@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language SYSTEM "language.dtd">
+<language name="Cypher" section="Database" version="1" kateversion="5.0" extensions="*.cypher" casesensitive="0" author="" license="MIT">
+  <highlighting>
+    <list name="keywords">
+      <item>MATCH</item><item>OPTIONAL</item><item>WHERE</item><item>RETURN</item><item>WITH</item><item>CALL</item><item>YIELD</item><item>SET</item><item>CREATE</item><item>MERGE</item><item>DELETE</item><item>DETACH</item><item>LIMIT</item><item>ORDER</item><item>BY</item><item>AS</item><item>AND</item><item>OR</item><item>NOT</item><item>CASE</item><item>WHEN</item><item>THEN</item><item>ELSE</item><item>END</item><item>UNWIND</item><item>LOAD</item><item>CSV</item><item>HEADERS</item><item>FROM</item><item>IN</item><item>DISTINCT</item><item>COUNT</item>
+    </list>
+    <contexts>
+      <context name="Normal" attribute="Normal Text" lineEndContext="#stay">
+        <keyword attribute="Keyword" String="keywords" context="#stay"/>
+        <DetectChar attribute="String" context="String1" char="'"/>
+        <DetectChar attribute="String" context="String2" char="&quot;"/>
+        <Detect2Chars attribute="Comment" context="Comment" char="/" char1="/"/>
+        <Float attribute="Float" context="#stay"/>
+        <Int attribute="DecVal" context="#stay"/>
+        <DetectChar attribute="Variable" context="Label" char=":"/>
+      </context>
+      <context name="String1" attribute="String" lineEndContext="#stay"><DetectChar attribute="String" context="#pop" char="'"/></context>
+      <context name="String2" attribute="String" lineEndContext="#stay"><DetectChar attribute="String" context="#pop" char="&quot;"/></context>
+      <context name="Comment" attribute="Comment" lineEndContext="#pop"/>
+      <context name="Label" attribute="Variable" lineEndContext="#pop" fallthrough="true" fallthroughContext="#pop">
+        <RegExpr attribute="Variable" String="[A-Za-z_]+" context="#pop"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal"/>
+      <itemData name="Keyword" defStyleNum="dsKeyword"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="Float" defStyleNum="dsFloat"/>
+      <itemData name="DecVal" defStyleNum="dsDecVal"/>
+      <itemData name="Variable" defStyleNum="dsVariable"/>
+    </itemDatas>
+  </highlighting>
+  <general><comments><comment name="singleLine" start="//"/></comments><keywords casesensitive="0"/></general>
+</language>
