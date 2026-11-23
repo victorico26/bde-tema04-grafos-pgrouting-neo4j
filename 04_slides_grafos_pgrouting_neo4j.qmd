@@ -386,12 +386,12 @@ Tiempo: 1 min. La red rural tiene cerca de tres veces los arcos de Chapinero en 
 
 ::: {.column width="56%"}
 
-[Tal como se descarga, el extremo de un tramo cae sobre el interior de otro sin que este tenga un vértice en el cruce. Partiendo los tramos en los cruces con `ST_Node`, la red queda conectada casi por completo.]{.nota}
+[El extremo de un tramo cae sobre el interior de otro sin un vértice en el cruce; partiendo los tramos con `ST_Node`, la red queda conectada.]{.nota}
 
 ::: {.cifras}
-[**7.231**componentes tal como viene]{.cifra}
-[**486**después de `ST_Node`]{.cifra}
-[**91%**de la red vehicular en la componente principal]{.cifra}
+[**7.231**componentes al descargar]{.cifra}
+[**486**con `ST_Node`]{.cifra}
+[**91%**de la red, conectada]{.cifra}
 :::
 
 | TIPO_VIA IGAC | Equivalencia INVIAS | km/h |
@@ -409,7 +409,7 @@ Tiempo: 1 min. La red rural tiene cerca de tres veces los arcos de Chapinero en 
 
 ::: {.column width="42%"}
 
-![](caso_alto_suarez/figuras/red_vehicular_velocidad.png){.fig height="560"}
+![](caso_alto_suarez/figuras/red_vehicular_velocidad.png){.fig height="540"}
 
 :::
 
@@ -557,7 +557,7 @@ Tiempo: 1 min. Red l, Bogotá con Cundinamarca.
 
 ## E1: red urbana frente a red rural {data-tag="Resultados · Camino mínimo · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e1_chapinero_vs_alto_suarez.png){.fig height="330"}
+![](caso_alto_suarez/figuras/e1_chapinero_vs_alto_suarez.png){.fig height="300"}
 
 :::: {.columns}
 
@@ -578,7 +578,7 @@ Tiempo: 1 min. Red l, Bogotá con Cundinamarca.
 El cambio de ventaja ocurre **entre unos 3.000 y unos 10.000 arcos**. En el servidor, pgRouting pasa de 1,2 a 4,7 ms y GDS de 1 a 3 ms.
 :::
 
-[En la red rural la distancia casi no modifica la latencia, aun en rutas de 64 a 128 km, debido a que cualquier búsqueda recorre una parte importante de la red.]{.nota}
+[En la red rural la distancia casi no cambia la latencia: cualquier búsqueda recorre buena parte de la red.]{.nota}
 
 :::
 
@@ -623,7 +623,7 @@ Tiempo: 2 min. Mostrar en la figura el tramo 3505 a 3509, cuyos extremos cerró 
 
 ## E2: en las isócronas gana pgRouting {data-tag="Resultados · Isócronas"}
 
-![](caso_alto_suarez/figuras/e2_isocronas_sedes.png){.fig height="290"}
+![](caso_alto_suarez/figuras/e2_isocronas_sedes.png){.fig height="275"}
 
 :::: {.columns}
 
@@ -643,7 +643,7 @@ Tiempo: 2 min. Mostrar en la figura el tramo 3505 a 3509, cuyos extremos cerró 
 `pgr_drivingDistance` **detiene la búsqueda en el umbral** y PostGIS construye el polígono en la misma consulta; GDS recorre toda la red y Neo4j no construye polígonos.
 :::
 
-[Alto Suárez: de 3 a 4 veces más rápido pgRouting, con los mismos nodos y áreas en las 45 mediciones. Ubaté cubre 1.335 km² en 90 min y Ráquira 88 km² en 30 min.]{.nota}
+[Alto Suárez: pgRouting de 3 a 4 veces más rápido, con los mismos nodos y áreas en las 45 mediciones.]{.nota}
 
 :::
 
@@ -655,18 +655,18 @@ Tiempo: 1,5 min. La envolvente cóncava no siempre queda anidada: en Ubaté, la 
 
 ## E3: GDS sin volver a proyectar falla siempre {data-tag="Resultados · Pesos dinámicos"}
 
-![](caso_alto_suarez/figuras/e3_pesos_dinamicos.png){.fig height="290"}
+![](caso_alto_suarez/figuras/e3_pesos_dinamicos.png){.fig height="275"}
 
 :::: {.columns}
 
 ::: {.column width="52%"}
 
-| Alto Suárez, ms | 0,5 km | 2 km | 5 km | Correctas |
+| Alto Suárez (ms) | 0,5 km | 2 km | 5 km | Correctas |
 |:--|--:|--:|--:|--:|
 | pgRouting | 9,4 | 10,1 | 15,2 | 60/60 |
 | Neo4j APOC | 11,2 | 14,2 | 19,9 | 60/60 |
-| GDS volviendo a proyectar | 26,1 | 28,4 | 32,7 | 60/60 |
-| [GDS sin volver a proyectar]{.mal} | [10,0]{.mal} | [12,6]{.mal} | [19,0]{.mal} | [0/60]{.mal} |
+| GDS reproyectando | 26,1 | 28,4 | 32,7 | 60/60 |
+| [GDS sin reproyectar]{.mal} | [10,0]{.mal} | [12,6]{.mal} | [19,0]{.mal} | [0/60]{.mal} |
 
 :::
 
@@ -676,7 +676,7 @@ Tiempo: 1,5 min. La envolvente cóncava no siempre queda anidada: en Ubaté, la 
 La proyección de GDS es una copia: sin volver a proyectar devolvió la ruta vieja en **los 60 escenarios de cada red, sin advertencia**, incluso atravesando vías cerradas.
 :::
 
-[En la red rural gana pgRouting, porque volver a proyectar (15 ms) cuesta más que la consulta. En la red `l` se invierte: pgRouting tarda de 425 a 992 ms y GDS proyecta en cerca de 100 ms.]{.nota}
+[En lo rural gana pgRouting: reproyectar (15 ms) cuesta más que la consulta. En Bogotá se invierte: pgRouting tarda de 425 a 992 ms.]{.nota}
 
 :::
 
@@ -688,7 +688,7 @@ Tiempo: 2 min. Congestión multiplica el tiempo por 3 y cierre por 10.000. En el
 
 ## E4: varios clientes al mismo tiempo {data-tag="Resultados · Concurrencia · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e4_concurrencia.png){.fig height="290"}
+![](caso_alto_suarez/figuras/e4_concurrencia.png){.fig height="275"}
 
 :::: {.columns}
 
@@ -705,7 +705,7 @@ Tiempo: 2 min. Congestión multiplica el tiempo por 3 y cierre por 10.000. En el
 
 ::: {.column width="52%"}
 
-[Cada conexión de PostgreSQL construye su grafo en su propio núcleo, por lo que pgRouting **supera a GDS con 16 clientes**, mientras que Neo4j se estabiliza en cerca de 1.540 consultas por segundo.]{.nota}
+[Cada conexión de PostgreSQL usa su propio núcleo: pgRouting **supera a GDS con 16 clientes**.]{.nota}
 
 ::: {.clave}
 Con 32 clientes, en las dos corridas, un proceso terminó con `signal 11` ejecutando `pgr_dijkstra` y PostgreSQL se reinició. La falla corresponde a pgRouting 4.0.0 bajo carga.
@@ -753,7 +753,7 @@ Tiempo: 1,5 min. La componente más grande de la red sin corregir tiene 23 nodos
 
 ## E5: precisión métrica y sistema de referencia {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
 
-![](caso_alto_suarez/figuras/e5_precision.png){.fig height="300"}
+![](caso_alto_suarez/figuras/e5_precision.png){.fig height="285"}
 
 :::: {.columns}
 
@@ -773,7 +773,7 @@ Tiempo: 1,5 min. La componente más grande de la red sin corregir tiene 23 nodos
 Neo4j solo puede medir la **recta entre nodos** (`point.distance`) y **rechaza EPSG:9377**: "Unknown coordinate reference system". En PostGIS, agregar el sistema oficial es un `INSERT`.
 :::
 
-[La esfera de `point.distance` da 0,34% más que el elipsoide, y el plano de EPSG:9377 da 0,07% menos, por el factor de escala de la proyección.]{.nota}
+[La esfera de `point.distance` da 0,34% más que el elipsoide.]{.nota}
 
 :::
 
