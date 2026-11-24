@@ -327,32 +327,42 @@ E4 se midió en el Alto Suárez con `codigo/09_concurrencia.py`: para 1, 4, 16 y
 
 Con pocos clientes, GDS resuelve más consultas por segundo, por la misma razón que en E1. Con 16 clientes, pgRouting lo supera: cada conexión de PostgreSQL es un proceso independiente que construye su grafo en su propio núcleo, y su rendimiento crece casi en proporción al número de clientes. GDS se estabiliza en unas 1.540 consultas por segundo desde 16 clientes, sin errores.
 
-Con 32 clientes, en las dos corridas, un proceso de PostgreSQL terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`, el servidor se reinició y 32 consultas fallaron. La misma consulta funciona de forma individual y con 1, 4 y 16 clientes, por lo que la falla apunta a pgRouting 4.0.0 con muchas consultas simultáneas. Neo4j soportó la misma carga sin errores. <!-- Pendiente: guardar el fragmento del registro de PostgreSQL y repetir la prueba en el equipo A. -->
+Con 32 clientes, en las dos corridas, un proceso de PostgreSQL terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`, el servidor reinició todos sus procesos y recuperó la base de forma automática, y 32 consultas fallaron. El registro de PostgreSQL (`resultados/e4_registro_postgresql.txt`, obtenido con `docker logs contenedor_postgis_unal`) guarda los dos eventos, uno en cada corrida, ambos con la consulta de `09_concurrencia.py`. El primero, a las 07:00:33 UTC del 23 de noviembre de 2026, es:
+
+```
+LOG:  client backend (PID 31091) was terminated by signal 11: Segmentation fault
+DETAIL:  Failed process was running: SELECT max(agg_cost) FROM pgr_dijkstra(
+LOG:  all server processes terminated; reinitializing
+LOG:  database system was not properly shut down; automatic recovery in progress
+```
+
+La misma consulta funciona de forma individual y con 1, 4 y 16 clientes, por lo que la falla apunta a pgRouting 4.0.0 con muchas consultas simultáneas. Neo4j soportó la misma carga sin errores. <!-- Pendiente: repetir la prueba en el equipo A. -->
 
 ### Precisión métrica e integridad topológica (E5)
 
-E5 se midió con `codigo/08_precision_topologia.py` sobre la red vehicular del Alto Suárez sin corregir, cargada en un esquema aparte de PostGIS y con etiquetas aparte en Neo4j, que se eliminan al terminar.
+E5 se midió con `codigo/08_precision_topologia.py` sobre la red vehicular del Alto Suárez sin corregir, cargada en un esquema aparte de PostGIS y con etiquetas aparte en Neo4j, que se eliminan al terminar. Las mismas revisiones se repitieron con el complemento Neo4j Spatial 5.26.0 [@neo4jspatial] con `codigo/10_neo4j_spatial.py`, que guarda las 2.674 líneas como geometrías WKT en una capa con índice R-tree.
 
 #### Integridad topológica
 
-| Revisión (red vehicular sin corregir, 2.674 líneas) | PostGIS | Neo4j |
-|:--|--:|--:|
-| Líneas inválidas (de longitud cero) | 1 | No lo puede revisar |
-| Líneas que se cruzan a sí mismas | 2 | No lo puede revisar |
-| Extremos sobre el interior de otra línea, sin nodo en el cruce | 2.606 | No lo puede revisar |
-| Componentes de la red tal como viene | 2.191 | 2.191 |
-| Extremos colgantes tal como viene | 4.494 | 4.498 |
-| Componentes después de corregir | 204 (`ST_Node`) | No tiene cómo corregir |
+| Revisión (red vehicular sin corregir, 2.674 líneas) | PostGIS | Neo4j | Neo4j Spatial |
+|:--|--:|--:|--:|
+| Líneas inválidas (de longitud cero) | 1 | No lo puede revisar | No lo revisa |
+| Líneas que se cruzan a sí mismas | 2 | No lo puede revisar | No lo revisa |
+| Extremos sobre el interior de otra línea, sin nodo en el cruce | 2.606 | No lo puede revisar | 2.606 |
+| Tiempo para encontrar esos extremos | 39 ms | | 177 s |
+| Componentes de la red tal como viene | 2.191 | 2.191 | |
+| Extremos colgantes tal como viene | 4.494 | 4.498 | |
+| Componentes después de corregir | 204 (`ST_Node`) | No tiene cómo corregir | No tiene cómo corregir |
 
 : Integridad topológica de la red vehicular del Alto Suárez en los dos motores {#tbl-e5-topologia}
 
 ![Componentes de la red vehicular del Alto Suárez tal como viene y después de partirla en los cruces.](caso_alto_suarez/figuras/e5_topologia.png){#fig-e5-topologia}
 
-Ambos motores detectan el síntoma: la red sin corregir está dividida en 2.191 componentes, que Neo4j obtiene con el algoritmo de componentes conexas de GDS; la diferencia de cuatro extremos colgantes se debe a la forma en que cada consulta cuenta los bucles. Solo PostGIS identifica la causa, porque para saber que un extremo cae sobre el interior de otro tramo hay que compararlo con la línea completa, y en Neo4j la relación no tiene geometría. Y solo PostGIS corrige la red, con `ST_Node`. <!-- Pendiente: repetir con el complemento Neo4j Spatial, que almacena geometrías de línea y tiene funciones de intersección, para establecer cuánto de esta tabla puede resolver. -->
+Ambos motores detectan el síntoma: la red sin corregir está dividida en 2.191 componentes, que Neo4j obtiene con el algoritmo de componentes conexas de GDS; la diferencia de cuatro extremos colgantes se debe a la forma en que cada consulta cuenta los bucles. Sin el complemento, solo PostGIS identifica la causa, porque para saber que un extremo cae sobre el interior de otro tramo hay que compararlo con la línea completa, y en Neo4j la relación no tiene geometría. Con Neo4j Spatial, `spatial.intersects` encuentra los mismos 2.606 extremos que PostGIS, uno a uno, pero la distancia del extremo a la línea debe calcularse en Cypher a partir de los vértices, y la búsqueda tarda 177 s frente a 39 ms en PostGIS, unas 4.500 veces más. El complemento no tiene funciones para validar las líneas, por lo que aceptó la línea inválida y las dos que se cruzan a sí mismas, ni para partirlas en los cruces, de tal forma que solo PostGIS corrige la red, con `ST_Node`. Adicionalmente, la capa de Neo4j Spatial queda aparte del grafo de ruteo: GDS y APOC recorren los nodos `Interseccion` y las relaciones `TRAMO`, que siguen sin geometría.
 
 #### Precisión métrica
 
-Neo4j usa la longitud que llega en el CSV, calculada en PostGIS; por su cuenta solo podría medir la recta entre los dos nodos (`point.distance`), porque no conoce la forma de la vía (@tbl-e5-precision).
+Neo4j usa la longitud que llega en el CSV, calculada en PostGIS; por su cuenta solo podría medir la recta entre los dos nodos (`point.distance`), porque no conoce la forma de la vía (@tbl-e5-precision). Con Neo4j Spatial la forma de la vía sí queda en la base: sumando en Cypher la distancia entre los vértices de cada línea se obtienen los mismos 2.917,77 km que `ST_Length` en EPSG:9377. Sin embargo, el complemento no tiene una función de longitud, y ese cálculo solo es correcto porque las coordenadas son planas y en metros: sus funciones de distancia suponen grados de WGS 84, por lo que `spatial.withinDistance` informa 1.111,9 km para un punto situado a 10 m de una vía.
 
 | Medida | Alto Suárez | Chapinero |
 |:--|--:|--:|
@@ -370,11 +380,13 @@ En Chapinero, la mitad de los tramos son rectos entre cruces y medir con rectas 
 
 Neo4j rechaza un punto en EPSG:9377 (MAGNA-SIRGAS Origen Nacional, el sistema oficial de Colombia) con el error "Unknown coordinate reference system": sus puntos solo admiten WGS 84 y coordenadas cartesianas, en 2D y 3D. Las coordenadas en 9377 pueden guardarse como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas. En PostGIS, el contenedor del curso no incluía EPSG:9377 en `spatial_ref_sys`, y agregarlo fue una instrucción `INSERT`; en Neo4j no es posible agregar un sistema de referencia.
 
+Neo4j Spatial tampoco admite EPSG:9377: rechaza una capa en ese sistema ("Unsupported CRS name: EPSG:9377") y todos sus tipos de capa usan WGS 84. Al importar el shapefile del IGAC guarda en la capa el sistema de su archivo `.prj` (MAGNA-SIRGAS Colombia Bogotá), pero después no permite leer esas geometrías en Cypher ("Cypher type system does not support CRS"), y no tiene funciones para transformarlas a otro sistema.
+
 ## Discusión
 
 **Primera pregunta.** La adyacencia libre de índices de Neo4j supera a pgRouting por uno a dos órdenes de magnitud en caminos mínimos, pero la magnitud depende de dos factores que la pregunta no menciona: el tamaño de la red y la forma en que Neo4j recorre el grafo. Recorriendo el almacenamiento directamente (APOC), la ventaja es de unas 125 veces en rutas cortas, pero desaparece en rutas de más de 64 km. La ventaja sostenida, de 13 a 18 veces en la mediana, proviene de la proyección en memoria de GDS, no solo del modelo de almacenamiento. Por el lado relacional, el costo de pgRouting no se debe a índices GiST ni a consultas recursivas, sino a reconstruir el grafo completo en cada consulta, lo que explica que su tiempo crezca con el tamaño de la red y casi no dependa de la longitud de la ruta. Los resultados apoyan la primera hipótesis, con un matiz: en las consultas que pgRouting puede acotar, como las isócronas, la ventaja se invierte.
 
-**Segunda pregunta.** Dos resultados de este informe ilustran limitaciones del modelo de grafos de propiedades frente a un motor objeto-relacional. Neo4j no construye polígonos ni calcula áreas, por lo que esos pasos deben hacerse fuera del motor. Y la proyección de GDS, que es la fuente de su ventaja en rendimiento, es una copia no transaccional que puede devolver rutas incorrectas sin advertirlo. E5 agrega tres limitaciones más. En integridad topológica, Neo4j detecta que la red está fragmentada, pero no puede identificar por qué ni corregirla, porque sus relaciones no tienen geometría: PostGIS encontró 2.606 cruces sin nodo y los resolvió con `ST_Node`. En precisión métrica, Neo4j depende de longitudes calculadas fuera del motor; con sus propias funciones solo mediría rectas entre nodos, lo que subestima la red rural en un 17 %. Y en sistemas de referencia, no admite el sistema oficial de Colombia. Los resultados apoyan la segunda hipótesis: la corrección del grafo en Neo4j depende de una preparación previa en un motor que implemente los estándares de OGC.
+**Segunda pregunta.** Dos resultados de este informe ilustran limitaciones del modelo de grafos de propiedades frente a un motor objeto-relacional. Neo4j no construye polígonos ni calcula áreas, por lo que esos pasos deben hacerse fuera del motor. Y la proyección de GDS, que es la fuente de su ventaja en rendimiento, es una copia no transaccional que puede devolver rutas incorrectas sin advertirlo. E5 agrega tres limitaciones más. En integridad topológica, Neo4j detecta que la red está fragmentada, pero sin complementos no puede identificar por qué, porque sus relaciones no tienen geometría; con Neo4j Spatial encuentra los mismos 2.606 cruces sin nodo que PostGIS, aunque unas 4.500 veces más lento, y en ningún caso puede corregir la red, que PostGIS resolvió con `ST_Node`. En precisión métrica, Neo4j depende de longitudes calculadas fuera del motor; con sus propias funciones solo mediría rectas entre nodos, lo que subestima la red rural en un 17 %, y aunque Neo4j Spatial guarda la forma de la vía, no tiene una función de longitud y sus distancias suponen grados de WGS 84. Y en sistemas de referencia, ni Neo4j ni el complemento admiten el sistema oficial de Colombia. Los resultados apoyan la segunda hipótesis: la corrección del grafo en Neo4j depende de una preparación previa en un motor que implemente los estándares de OGC.
 
 **Cuándo conviene cada motor.**
 
@@ -386,7 +398,7 @@ Neo4j rechaza un punto en EPSG:9377 (MAGNA-SIRGAS Origen Nacional, el sistema of
 **Amenazas a la validez.**
 
 - Dos equipos de medición, con una sola ejecución por red; los valores absolutos dependen del hardware y no se comparan entre equipos.
-- E4 y E5 se midieron solo en la red del Alto Suárez, y el complemento Neo4j Spatial no se evaluó.
+- E4 y E5 se midieron solo en la red del Alto Suárez. Neo4j Spatial se evaluó en E5, pero no en el cálculo de rutas, en el que no interviene.
 - La latencia del servidor en Neo4j tiene resolución de 1 ms.
 - GDS se ejecutó en su edición comunitaria, que limita el paralelismo.
 - No se ajustaron parámetros de los motores, como `delta` en Delta-Stepping o el `fillfactor` de la tabla de aristas en PostgreSQL.
@@ -411,4 +423,4 @@ python codigo/06_isocronas.py
 python codigo/07_figuras.py
 ```
 
-Los guiones de medición escriben sus resultados en `resultados/`, y `codigo/07_figuras.py` genera a partir de ellos las figuras de este informe en `figuras/`. El procedimiento completo, incluida la configuración de memoria de Docker y de Neo4j para cada escala, está en el archivo `README.md`.
+Para E5 con Neo4j Spatial, el complemento 5.26.0 se descarga en `data_heavy/plugins`, se monta en `/plugins` (línea indicada en `docker-compose.neo4j.yml`) y se ejecuta `python codigo/10_neo4j_spatial.py`. Los guiones de medición escriben sus resultados en `resultados/`, y `codigo/07_figuras.py` genera a partir de ellos las figuras de este informe en `figuras/`. El procedimiento completo, incluida la configuración de memoria de Docker y de Neo4j para cada escala, está en el archivo `README.md`.

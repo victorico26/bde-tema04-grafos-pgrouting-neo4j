@@ -12,6 +12,7 @@ format:
     toc: true
     number-sections: true
     code-copy: true
+    embed-resources: true
     syntax-definitions:
       - estilos/cypher.xml
 ---
@@ -30,9 +31,9 @@ Al finalizar, cada asistente habrá cargado las dos redes en PostgreSQL/PostGIS 
 
 4. Si cambian los costos de las vías, la proyección en memoria de Neo4j GDS devuelve rutas viejas hasta que se vuelve a proyectar.
 
-5. La red del IGAC, tal como se descarga, está fragmentada en miles de componentes. PostGIS identifica la causa y la corrige con `ST_Node`, mientras que Neo4j no tiene cómo hacerlo.
+5. La red del IGAC, tal como se descarga, está fragmentada en miles de componentes. PostGIS identifica la causa y la corrige con `ST_Node`, mientras que Neo4j sin complementos no tiene cómo hacerlo; con el complemento Neo4j Spatial identifica la causa, pero mucho más lento y sin poder corregirla.
 
-6. Neo4j no conoce la forma de la vía ni admite el sistema de referencia oficial de Colombia (EPSG:9377), por lo que sus medidas propias subestiman la longitud real.
+6. Neo4j sin complementos no conoce la forma de la vía, y ni Neo4j ni Neo4j Spatial admiten el sistema de referencia oficial de Colombia (EPSG:9377), por lo que sus medidas propias subestiman la longitud real.
 
 | Minuto | Red | Actividad |
 |:--|:--|:--|
@@ -729,7 +730,7 @@ SELECT * FROM topo.componentes('topo.vias_partidas');
 
 **Resultado esperado:** 5.242 tramos, 4.842 nodos y 204 componentes, con una componente principal de 4.226 nodos, que es la red cargada al inicio de esta sección. El número de nodos casi no cambia, debido a que cada cruce ya existía como extremo de alguno de los tramos; lo que faltaba era cortar el tramo atravesado en ese punto. Los 203 fragmentos restantes quedan aislados de la componente principal, por lo que no se exportaron a la red de ruteo.
 
-En el proyecto, la misma red sin partir cargada en Neo4j también apareció dividida en 2.191 componentes con el algoritmo de componentes conexas de GDS, de tal forma que el síntoma se puede ver en los dos motores. Sin embargo, solo PostGIS identifica la causa, ya que para saber que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. De igual forma, Neo4j no tiene una función equivalente a `ST_Node` para corregirla. Sobre la red ya corregida, GDS confirma una sola componente:
+En el proyecto, la misma red sin partir cargada en Neo4j también apareció dividida en 2.191 componentes con el algoritmo de componentes conexas de GDS, de tal forma que el síntoma se puede ver en los dos motores. Sin embargo, sin complementos solo PostGIS identifica la causa, ya que para saber que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. En el proyecto también se probó el complemento Neo4j Spatial, que guarda las líneas como geometrías: encuentra los mismos 2.606 extremos, unas 4.500 veces más lento que PostGIS. De igual forma, ni Neo4j ni el complemento tienen una función equivalente a `ST_Node` para corregirla. Sobre la red ya corregida, GDS confirma una sola componente:
 
 ```cypher
 CALL gds.wcc.stats('red_vial')

@@ -202,33 +202,34 @@ E4 se ejecutó con `codigo/09_concurrencia.py`, utilizando las mismas consultas 
 
 Con pocos clientes Neo4j resuelve más consultas por segundo, por la misma razón que en E1. Con 16 clientes pgRouting supera a Neo4j, debido a que cada conexión de PostgreSQL es un proceso independiente que construye su grafo en su propio núcleo, y su rendimiento crece casi en proporción al número de clientes. Neo4j se estabiliza en cerca de 1.540 consultas por segundo a partir de 16 clientes y, aunque cada consulta espera más su turno, no presentó errores.
 
-Con 32 clientes, en las dos corridas, PostgreSQL se reinició porque un proceso terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`. La misma consulta funciona correctamente de forma individual y con 1, 4 y 16 clientes no se presentaron errores. En consecuencia, la falla corresponde a pgRouting 4.0.0 con muchas consultas simultáneas y no a la red cargada, mientras que Neo4j soportó la misma carga sin errores.
+Con 32 clientes, en las dos corridas, PostgreSQL se reinició porque un proceso terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`. El registro de PostgreSQL, guardado en `resultados/e4_registro_postgresql.txt`, muestra los dos eventos, uno en cada corrida, cada uno seguido del reinicio de todos los procesos del servidor y de la recuperación automática de la base. La misma consulta funciona correctamente de forma individual y con 1, 4 y 16 clientes no se presentaron errores. En consecuencia, la falla corresponde a pgRouting 4.0.0 con muchas consultas simultáneas y no a la red cargada, mientras que Neo4j soportó la misma carga sin errores.
 
 ## Precisión métrica e integridad topológica (E5)
 
-E5 se ejecutó con `codigo/08_precision_topologia.py`. La red vehicular sin corregir se carga en un esquema aparte de PostGIS (`topo`) y con etiquetas aparte en Neo4j (`NodoCrudo`, `TRAMO_CRUDO`), que se eliminan al terminar.
+E5 se ejecutó con `codigo/08_precision_topologia.py`. La red vehicular sin corregir se carga en un esquema aparte de PostGIS (`topo`) y con etiquetas aparte en Neo4j (`NodoCrudo`, `TRAMO_CRUDO`), que se eliminan al terminar. Las mismas revisiones se repitieron con el complemento Neo4j Spatial 5.26.0, con `codigo/10_neo4j_spatial.py`, que guarda las 2.674 líneas como geometrías WKT en una capa con índice R-tree; sus resultados están en `resultados/e5_neo4j_spatial.json`.
 
 ### Integridad topológica
 
-| Revisión (red vehicular sin corregir, 2.674 líneas) | PostGIS | Neo4j |
-|:--|--:|--:|
-| Líneas inválidas (una línea de largo cero) | 1 | No lo puede revisar |
-| Líneas que se cruzan a sí mismas | 2 | No lo puede revisar |
-| Extremos sobre el interior de otra línea, sin nodo en el cruce | 2.606 | No lo puede revisar |
-| Cruces en X sin nodo | 0 | No lo puede revisar |
-| Componentes de la red tal como viene | 2.191 | 2.191 |
-| Extremos colgantes tal como viene | 4.494 | 4.498 |
-| Componentes después de corregir | 204 (`ST_Node`) | No tiene cómo corregir |
+| Revisión (red vehicular sin corregir, 2.674 líneas) | PostGIS | Neo4j | Neo4j Spatial |
+|:--|--:|--:|--:|
+| Líneas inválidas (una línea de largo cero) | 1 | No lo puede revisar | No lo revisa |
+| Líneas que se cruzan a sí mismas | 2 | No lo puede revisar | No lo revisa |
+| Extremos sobre el interior de otra línea, sin nodo en el cruce | 2.606 | No lo puede revisar | 2.606 |
+| Tiempo para encontrar esos extremos | 39 ms | | 177 s |
+| Cruces en X sin nodo | 0 | No lo puede revisar | No calcula el punto de corte |
+| Componentes de la red tal como viene | 2.191 | 2.191 | |
+| Extremos colgantes tal como viene | 4.494 | 4.498 | |
+| Componentes después de corregir | 204 (`ST_Node`) | No tiene cómo corregir | No tiene cómo corregir |
 
 : Integridad topológica de la red vehicular en los dos motores {#tbl-e5-topologia}
 
 ![Componentes de la red vehicular tal como viene y después de partirla en los cruces](figuras/e5_topologia.png){#fig-e5-topologia}
 
-Los dos motores identifican el síntoma: la red sin corregir está dividida en 2.191 componentes y la más grande tiene 23 nodos, valor que Neo4j obtiene con el algoritmo de componentes conexas de GDS. La diferencia de cuatro extremos colgantes se debe a la forma en que cada consulta cuenta los bucles. Sin embargo, solo PostGIS identifica la causa, ya que para determinar que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. De igual forma, solo PostGIS corrige la red, dejándola en 204 componentes con `ST_Node`, mientras que Neo4j no tiene una función equivalente ni tiene instalado el plugin Neo4j Spatial.
+Los dos motores identifican el síntoma: la red sin corregir está dividida en 2.191 componentes y la más grande tiene 23 nodos, valor que Neo4j obtiene con el algoritmo de componentes conexas de GDS. La diferencia de cuatro extremos colgantes se debe a la forma en que cada consulta cuenta los bucles. Sin el complemento, solo PostGIS identifica la causa, ya que para determinar que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. Con Neo4j Spatial, `spatial.intersects` encuentra los mismos 2.606 extremos que PostGIS, uno a uno; sin embargo, la distancia del extremo a la línea debe calcularse en Cypher a partir de los vértices de la línea, y la búsqueda tarda 177 s frente a 39 ms en PostGIS, unas 4.500 veces más. El complemento no tiene funciones para validar las líneas (aceptó la línea inválida y las dos que se cruzan a sí mismas) ni para partirlas en los cruces, de tal forma que solo PostGIS corrige la red, dejándola en 204 componentes con `ST_Node`. Adicionalmente, la capa de Neo4j Spatial queda aparte del grafo de ruteo, ya que GDS y APOC recorren los nodos `Interseccion` y las relaciones `TRAMO`, que siguen sin geometría.
 
 ### Precisión métrica
 
-Neo4j utiliza la longitud que llega en el CSV, calculada en PostGIS; por su cuenta, solo podría medir la recta entre los dos nodos (`point.distance`), ya que no conoce la forma de la vía.
+Neo4j utiliza la longitud que llega en el CSV, calculada en PostGIS; por su cuenta, solo podría medir la recta entre los dos nodos (`point.distance`), ya que no conoce la forma de la vía. Con Neo4j Spatial la forma de la vía sí queda en la base, y sumando en Cypher la distancia entre los vértices de cada línea se obtienen los mismos 2.917,77 km que `ST_Length` en EPSG:9377. Sin embargo, el complemento no tiene una función de longitud, y ese cálculo solo es correcto porque las coordenadas son planas y en metros, teniendo en cuenta que sus funciones de distancia suponen grados de WGS 84: `spatial.withinDistance` informa 1.111,9 km para un punto situado a 10 m de una vía.
 
 | Medida | Alto Suárez | Chapinero |
 |:--|--:|--:|
@@ -253,6 +254,8 @@ En Chapinero la mitad de los tramos son rectos entre cruces y medir con rectas p
 ### Sistemas de referencia
 
 Neo4j rechaza un punto en EPSG:9377 ("Unknown coordinate reference system") y solo acepta WGS84 y coordenadas cartesianas, en 2D y 3D. Las coordenadas de 9377 se pueden almacenar como cartesianas, pero como valores sin sistema de referencia y sin posibilidad de transformarlas. Sus funciones espaciales son `point`, `point.distance` y `point.withinBBox`.
+
+Neo4j Spatial tampoco admite EPSG:9377: rechaza una capa en ese sistema ("Unsupported CRS name: EPSG:9377") y todos sus tipos de capa usan WGS 84. Al importar el shapefile del IGAC guarda en la capa el sistema de su archivo `.prj` (MAGNA-SIRGAS Colombia Bogotá), pero después no permite leer esas geometrías en Cypher ("Cypher type system does not support CRS"), y no tiene funciones para transformarlas.
 
 La instalación de PostGIS del contenedor del curso no incluía EPSG:9377 en la tabla `spatial_ref_sys`, por lo que el guion lo agrega a la base `bde_tema04` con la definición de MAGNA-SIRGAS Origen Nacional. En PostGIS esto corresponde a una instrucción `INSERT`, mientras que en Neo4j no es posible agregar un sistema de referencia.
 

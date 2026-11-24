@@ -33,7 +33,7 @@ services:
       - ./proyectos/tema_04_grafos_pgrouting_neo4j/data_heavy/import:/import
       # Experimento E5 (plugin Neo4j Spatial): descargar el .jar 5.26.0 desde
       # https://github.com/neo4j-contrib/spatial/releases a data_heavy/plugins
-      # y descomentar la línea siguiente.
+      # y descomentar la línea siguiente. Luego: python codigo/10_neo4j_spatial.py
       # - ./proyectos/tema_04_grafos_pgrouting_neo4j/data_heavy/plugins:/plugins
 
 volumes:

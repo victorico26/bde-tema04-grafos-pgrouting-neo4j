@@ -656,14 +656,14 @@ Tiempo: 2 min. Congestión: tiempo por 3; cierre: tiempo por 10.000, alrededor d
 
 [Con **16 clientes** pgRouting supera a Neo4j: cada conexión usa su propio núcleo.]{.grande style="display:block;margin-top:30px"}
 
-[Con **32 clientes** PostgreSQL se reinició en las dos corridas, por una falla de pgRouting 4.0.0. Neo4j no tuvo errores.]{.nota style="display:block;margin-top:22px"}
+[Con **32 clientes** PostgreSQL se reinició en las dos corridas, por una falla de pgRouting 4.0.0 que quedó en su registro. Neo4j no tuvo errores.]{.nota style="display:block;margin-top:22px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. Un proceso terminó con fallo de segmentación (signal 11) ejecutando pgr_dijkstra. Neo4j se estabiliza en cerca de 1.540 consultas por segundo. 20 segundos de medición por nivel, con 500 pares fijos.
+Tiempo: 1,5 min. Un proceso terminó con fallo de segmentación (signal 11) ejecutando pgr_dijkstra; el registro de PostgreSQL está en resultados/e4_registro_postgresql.txt. Neo4j se estabiliza en cerca de 1.540 consultas por segundo. 20 segundos de medición por nivel, con 500 pares fijos.
 :::
 
 ## E5: integridad topológica {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
@@ -680,14 +680,14 @@ Tiempo: 1,5 min. Un proceso terminó con fallo de segmentación (signal 11) ejec
 
 [Los dos motores ven las **2.191 componentes**.]{.grande style="display:block;margin-top:30px"}
 
-[**Solo PostGIS ve la causa**, 2.606 extremos sin nodo, **y la corrige** con `ST_Node`.]{.grande style="display:block;margin-top:20px"}
+[Sin complementos, **solo PostGIS ve la causa**: 2.606 extremos sin nodo. **Solo PostGIS la corrige**, con `ST_Node`.]{.grande style="display:block;margin-top:20px"}
 
 :::
 
 ::::
 
 ::: notes
-Tiempo: 1,5 min. Neo4j obtiene las 2.191 componentes con el algoritmo de componentes conexas de GDS, pero en Neo4j la relación no tiene geometría, por lo que no puede saber que un extremo cae sobre el interior de otra línea, ni tiene una función para partirla. PostGIS también encontró 1 línea inválida y 2 que se cruzan a sí mismas.
+Tiempo: 1,5 min. Neo4j obtiene las 2.191 componentes con el algoritmo de componentes conexas de GDS, pero en Neo4j la relación no tiene geometría, por lo que no puede saber que un extremo cae sobre el interior de otra línea, ni tiene una función para partirla. PostGIS también encontró 1 línea inválida y 2 que se cruzan a sí mismas. Con el complemento Neo4j Spatial sí se ven los 2.606 extremos (siguiente diapositiva).
 :::
 
 ## E5: precisión métrica y sistema de referencia {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
@@ -702,9 +702,9 @@ Tiempo: 1,5 min. Neo4j obtiene las 2.191 componentes con el algoritmo de compone
 
 ::: {.column width="40%"}
 
-[Neo4j solo puede medir la **recta entre nodos**: pierde **16,9%** de la longitud en lo rural y 4,9% en Chapinero.]{.grande style="display:block;margin-top:20px"}
+[Sin complementos, Neo4j solo mide la **recta entre nodos**: pierde **16,9%** de la longitud en lo rural y 4,9% en Chapinero.]{.grande style="display:block;margin-top:20px"}
 
-[Neo4j **rechaza EPSG:9377**, el sistema oficial de Colombia. En PostGIS se agrega con un `INSERT`.]{.nota style="display:block;margin-top:20px"}
+[Neo4j y Neo4j Spatial **rechazan EPSG:9377**, el sistema oficial de Colombia. En PostGIS se agrega con un `INSERT`.]{.nota style="display:block;margin-top:20px"}
 
 :::
 
@@ -712,6 +712,25 @@ Tiempo: 1,5 min. Neo4j obtiene las 2.191 componentes con el algoritmo de compone
 
 ::: notes
 Tiempo: 1,5 min. Las vías sin pavimentar y los carreteables pierden cerca de 20%. La ruta de Chiquinquirá a Ráquira mide 43,8 km sobre la vía y 38,1 km con rectas. La esfera de point.distance da 0,34% más que el elipsoide. El error de Neo4j es "Unknown coordinate reference system"; solo acepta WGS 84 y cartesiano.
+:::
+
+## E5: con el complemento Neo4j Spatial {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
+
+| Revisión | PostGIS | Neo4j Spatial |
+|:--|:--|:--|
+| Extremos sin nodo | **2.606** en 39 ms | **2.606** en 177 s |
+| Validar las líneas | `ST_IsValid`, `ST_IsSimple` | No tiene |
+| Partir en los cruces | `ST_Node` | No tiene |
+| Longitud de la vía | `ST_Length` | Sumando vértices en Cypher |
+| EPSG:9377 | Sí, con un `INSERT` | Rechazado |
+| Distancias | En metros | Supone grados: 10 m dan **1.111,9 km** |
+
+::: {.clave}
+Neo4j Spatial **ve la causa**, pero no valida, no corrige y queda aparte del grafo de ruteo.
+:::
+
+::: notes
+Tiempo: 1,5 min. Complemento 5.26.0, con las mismas 2.674 líneas en una capa WKT con índice R-tree. spatial.intersects encuentra los mismos 2.606 extremos que PostGIS, uno a uno, unas 4.500 veces más lento, porque la distancia del extremo a la línea se calcula en Cypher. Aceptó la línea inválida y las 2 que se cruzan a sí mismas. Sumando los vértices en Cypher da 2.917,77 km, igual que ST_Length. El shapefile del IGAC lo importa con su .prj, pero después no deja leer la geometría en Cypher. GDS y APOC no usan la capa.
 :::
 
 ## Respuesta a las preguntas {data-tag="Discusión"}
@@ -736,7 +755,7 @@ La ventaja de Neo4j viene de **no rearmar el grafo**: crece con el tamaño de la
 
 [H2 · Se apoya]{.estado}
 
-Neo4j **no valida, no corrige y no mide sobre la geometría**, no admite EPSG:9377 y su proyección queda desactualizada sin aviso.
+Neo4j, aun con Neo4j Spatial, **no valida ni corrige** la red, no tiene función de longitud, no admite EPSG:9377 y su proyección queda desactualizada sin aviso.
 
 :::
 

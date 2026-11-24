@@ -49,7 +49,7 @@ La comparación se hace en tres niveles:
 | E2 | Isócronas | Medido en `l` y en el Alto Suárez (desde las sedes) |
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en `l` y en el Alto Suárez |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez (`09_concurrencia.py`) |
-| E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`); falta Neo4j Spatial |
+| E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`) y con Neo4j Spatial (`10_neo4j_spatial.py`) |
 
 ## Bitácora de resultados
 
@@ -311,6 +311,14 @@ mediana en el servidor (ms):
   principal.
 - Pendientes: probar Neo4j Spatial en E5; guardar el registro de PostgreSQL de la caída
   con 32 clientes y repetir la prueba en el equipo A; redactar las conclusiones.
+
+### 2026-11-24: Neo4j Spatial en E5 y registro de la caída de E4
+
+- E5 se repitió con el complemento Neo4j Spatial 5.26.0 (`codigo/10_neo4j_spatial.py`):
+  encuentra los mismos 2.606 extremos sin nodo que PostGIS, unas 4.500 veces más lento,
+  pero no valida ni parte las líneas, no admite EPSG:9377 y sus distancias suponen grados.
+- El registro de PostgreSQL con los fallos `signal 11` de E4 quedó en
+  `resultados/e4_registro_postgresql.txt`.
 
 ## Escalas m y l
 
