@@ -307,10 +307,10 @@ mediana en el servidor (ms):
   `caso_alto_suarez/README.md`.
 - Se retiraron del repositorio las páginas HTML compiladas; se generan con
   `quarto render` en `_salida/`.
-- Pendientes: probar Neo4j Spatial en E5; completar los datos del equipo B en la tabla
-  de entorno; guardar el registro de PostgreSQL de la caída con 32 clientes y repetir
-  la prueba en el equipo A; quitar las imágenes duplicadas entre `figuras_clase/`,
-  `taller/figuras/` y `caso_alto_suarez/figuras/`.
+- Resumen, introducción y marco teórico del informe de avance pasados al informe
+  principal.
+- Pendientes: probar Neo4j Spatial en E5; guardar el registro de PostgreSQL de la caída
+  con 32 clientes y repetir la prueba en el equipo A; redactar las conclusiones.
 
 ## Escalas m y l
 

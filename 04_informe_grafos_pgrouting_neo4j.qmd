@@ -17,55 +17,50 @@ format:
 
 # Bases de datos espaciales orientadas a grafos y análisis de redes: Neo4j Spatial frente a pgRouting {#sec-tema04-grafos-pgrouting-neo4j}
 
-<!-- Autores: Equipo 04. Completar nombres. -->
+**Autores:** Victor Rico y David Varon (Equipo 04)
 
 ## Resumen
 
-<!-- 150 a 200 palabras: problema, método, resultado principal y conclusión. Se escribe al final. -->
+El análisis de redes viales exige recorrer la adyacencia entre nodos, operación que en un motor relacional se resuelve leyendo tablas y que en una base de datos de grafos se almacena de forma explícita. En este proyecto se compara pgRouting, sobre PostgreSQL y PostGIS, con Neo4j, utilizando Graph Data Science (GDS) y APOC, en cinco experimentos: camino mínimo (E1), isócronas (E2), pesos dinámicos (E3), concurrencia (E4) y precisión métrica e integridad topológica (E5). La comparación se plantea con dos enfoques complementarios. El primero utiliza tres redes anidadas de OpenStreetMap en Bogotá, con el fin de que el tamaño de la red sea la única variable que cambia, y el segundo utiliza la red vial 1:25.000 del IGAC en la unidad hidrográfica del río Alto Suárez, con el fin de contrastar una zona rural extensa con una zona urbana densa y de evaluar la topología de una fuente cartográfica oficial. Los resultados muestran que la ventaja de Neo4j en camino mínimo no proviene del lenguaje de consulta sino de no reconstruir el grafo en cada consulta, por lo que crece con el tamaño de la red y se invierte en las isócronas y en redes pequeñas. De igual forma, la proyección en memoria de GDS devuelve rutas calculadas con costos anteriores sin ninguna advertencia, el Dijkstra bidireccional de pgRouting devuelve rutas no óptimas en algunos pares y, con 32 clientes simultáneos, pgRouting 4.0.0 provocó el reinicio de PostgreSQL. Finalmente, solo PostGIS identifica y corrige los errores topológicos de la red del IGAC, mientras que Neo4j no admite el sistema de referencia oficial de Colombia.
 
 ## Introducción
 
-<!--
-Qué debe quedar claro aquí:
-- Por qué el análisis de redes (vial, hidrológica, de servicios) tensiona al modelo relacional.
-- Cuál es el cuello de botella concreto: la adyacencia se resuelve con uniones e índices.
-- Qué propone el modelo de grafos de propiedades.
-- Qué se compara y con qué alcance.
--->
+Las redes viales, hidrográficas y de servicios se modelan como grafos, en los que los cruces son nodos y los segmentos entre ellos son aristas con un costo, ya sea la longitud o el tiempo de recorrido. Calcular una ruta, un área de servicio o el efecto de un cierre de vías requiere recorrer la red de un nodo a sus vecinos, una y otra vez, hasta alcanzar el destino o el umbral de costo. En un motor relacional, la adyacencia se encuentra en las columnas de una tabla y cada paso del recorrido implica una búsqueda, mientras que en una base de datos de grafos cada nodo guarda la referencia a sus relaciones y el recorrido no requiere índices [@robinson2015].
+
+Teniendo en cuenta lo anterior, en este proyecto se comparan dos tecnologías de uso común en el análisis de redes: pgRouting, extensión de PostgreSQL que se apoya en PostGIS para el manejo de la geometría [@obe2017; @pgroutingdocs], y Neo4j, base de datos de grafos de propiedades, con la biblioteca Graph Data Science para los algoritmos de ruta y APOC para los recorridos sobre la base [@neo4jgds]. La comparación se realiza con los mismos datos en los dos motores, de tal forma que cualquier diferencia medida se deba al motor y no a la red.
+
+La comparación se plantea con dos enfoques. En Bogotá se utilizan tres redes de OpenStreetMap de tamaño creciente, que permiten evaluar cómo cambia el rendimiento de cada motor con el tamaño de la red. En el Alto Suárez, entre los municipios de Ubaté, Chiquinquirá y Ráquira, se utiliza la red vial 1:25.000 del IGAC, que permite contrastar una zona rural con una zona urbana y evaluar la integridad topológica de una fuente cartográfica oficial, aspecto que en OpenStreetMap ya viene resuelto por la herramienta de descarga. Este informe presenta la arquitectura de ambas tecnologías, el diseño experimental, los resultados de los cinco experimentos y su discusión frente a las dos preguntas orientadoras del tema.
 
 ## Marco teórico
 
-### Modelo relacional topológico: tablas de aristas y nodos
+### Modelo relacional topológico
 
-<!-- Estructura source/target/cost, rol de los índices B-tree y GiST, relación con el capítulo 28 del libro del curso. -->
+En el modelo relacional, una red se representa con una tabla de nodos y una tabla de aristas, en la que cada fila tiene un identificador, un nodo origen (`source`), un nodo destino (`target`) y uno o varios costos. Cuando la vía tiene doble sentido de circulación se registra una fila por sentido, o se define un costo de regreso (`reverse_cost`). Sobre estas tablas, pgRouting implementa los algoritmos de ruta como funciones de SQL [@pgroutingdocs].
 
-### Modelo de grafos de propiedades y adyacencia libre de índices
+### Modelo de grafos de propiedades
 
-<!-- Nodos, relaciones y propiedades; cómo se almacena la adyacencia en Neo4j [@robinson2015; @angles2008]. -->
+En el modelo de grafos de propiedades, los nodos y las relaciones son elementos de primer nivel, con etiquetas y atributos [@angles2008]. Neo4j almacena los nodos y las relaciones como registros enlazados, de tal forma que cada nodo apunta a su primera relación y cada relación apunta a los nodos que une y a las siguientes relaciones de esos nodos, lo que se conoce como adyacencia libre de índices [@robinson2015]. Las consultas se escriben en Cypher [@francis2018], lenguaje que dio origen al estándar ISO/IEC GQL [@isogql2024].
+
 
 ### Algoritmos de camino mínimo
 
-El algoritmo de Dijkstra [@dijkstra1959] resuelve el camino mínimo desde un origen $s$ sobre un grafo $G = (V, E)$ con pesos no negativos, con complejidad:
+El algoritmo de Dijkstra [@dijkstra1959] resuelve el camino mínimo desde un origen $s$ sobre un grafo $G = (V, E)$ con pesos no negativos. En cada paso cierra el nodo abierto de menor costo acumulado y actualiza el costo de sus vecinos, con una complejidad de:
 
 $$
 O\left((|V| + |E|) \log |V|\right)
 $$ {#eq-complejidad-dijkstra}
 
-El algoritmo A* [@hart1968] prioriza la expansión según una función de evaluación que suma el costo acumulado y una estimación del costo restante:
+El algoritmo A\* [@hart1968] ordena la búsqueda según la suma del costo acumulado $g(n)$ y una estimación del costo restante $h(n)$:
 
 $$
 f(n) = g(n) + h(n)
 $$ {#eq-funcion-astar}
 
-<!-- Explicar la condición de admisibilidad de h(n) y qué heurística usa cada motor. -->
-
-### Lenguajes de consulta: SQL frente a Cypher y GQL
-
-<!-- CTE recursivas en SQL; Cypher [@francis2018] y el estándar ISO/IEC GQL [@isogql2024]. -->
+La ruta obtenida es óptima siempre que la estimación no supere el costo real, condición denominada admisibilidad. Por su parte, el Dijkstra bidireccional ejecuta dos búsquedas a la vez, una desde el origen y otra desde el destino sobre los arcos invertidos, y se detiene cuando la suma de los costos de los dos frentes alcanza el mejor costo encontrado entre los nodos que las dos búsquedas ya alcanzaron.
 
 ### Soporte espacial y estándares OGC
 
-<!-- Simple Features [@ogcsfs2011] en PostGIS; en Neo4j distinguir: puntos nativos, GDS y plugin Neo4j Spatial [@neo4jspatial]. -->
+PostGIS implementa el estándar Simple Features de OGC [@ogcsfs2011], con tipos para puntos, líneas y polígonos, funciones de validación y de relación topológica entre geometrías y soporte para cualquier sistema de referencia registrado en la tabla `spatial_ref_sys` [@postgisdocs]. Neo4j, en su núcleo, solo maneja puntos en WGS 84 o en coordenadas cartesianas, en dos y tres dimensiones, y la distancia entre dos puntos; el complemento Neo4j Spatial agrega capas y geometrías en WKT, sin embargo, no interviene en el cálculo de rutas [@neo4jspatial].
 
 ## Arquitectura de las tecnologías evaluadas
 
@@ -161,7 +156,7 @@ Ambos motores se ejecutaron en contenedores Docker sobre Windows y Docker Deskto
 | APOC | Core, incluido en la imagen de Neo4j | |
 | Python y bibliotecas | 3.13; psycopg2 2.9.13; neo4j 6.4.1; OSMnx 2.1.2; pyosmium 4.3.2 | Cliente de medición |
 | Equipo A | AMD Ryzen 5 4600H (6 núcleos, 12 hilos), 24 GB de RAM | WSL 2 limitado a 10 GB; archivo de paginación de 16 a 32 GB |
-| Equipo B | 20 hilos lógicos <!-- completar procesador, RAM y memoria asignada a Neo4j --> | Configuración por defecto de Docker Desktop |
+| Equipo B | 20 hilos lógicos | Configuración por defecto de Docker Desktop; Neo4j con los valores por defecto del proyecto (heap de 1 GB y caché de 0,5 GB) |
 
 : Versiones y configuración del entorno contenerizado {#tbl-entorno-ejecucion}
 
@@ -376,8 +371,6 @@ En Chapinero, la mitad de los tramos son rectos entre cruces y medir con rectas 
 Neo4j rechaza un punto en EPSG:9377 (MAGNA-SIRGAS Origen Nacional, el sistema oficial de Colombia) con el error "Unknown coordinate reference system": sus puntos solo admiten WGS 84 y coordenadas cartesianas, en 2D y 3D. Las coordenadas en 9377 pueden guardarse como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas. En PostGIS, el contenedor del curso no incluía EPSG:9377 en `spatial_ref_sys`, y agregarlo fue una instrucción `INSERT`; en Neo4j no es posible agregar un sistema de referencia.
 
 ## Discusión
-
-<!-- Borrador. Integrar con los resultados de E5 y revisar entre los dos. -->
 
 **Primera pregunta.** La adyacencia libre de índices de Neo4j supera a pgRouting por uno a dos órdenes de magnitud en caminos mínimos, pero la magnitud depende de dos factores que la pregunta no menciona: el tamaño de la red y la forma en que Neo4j recorre el grafo. Recorriendo el almacenamiento directamente (APOC), la ventaja es de unas 125 veces en rutas cortas, pero desaparece en rutas de más de 64 km. La ventaja sostenida, de 13 a 18 veces en la mediana, proviene de la proyección en memoria de GDS, no solo del modelo de almacenamiento. Por el lado relacional, el costo de pgRouting no se debe a índices GiST ni a consultas recursivas, sino a reconstruir el grafo completo en cada consulta, lo que explica que su tiempo crezca con el tamaño de la red y casi no dependa de la longitud de la ruta. Los resultados apoyan la primera hipótesis, con un matiz: en las consultas que pgRouting puede acotar, como las isócronas, la ventaja se invierte.
 
