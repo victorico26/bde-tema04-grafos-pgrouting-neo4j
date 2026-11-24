@@ -1,0 +1,9 @@
+escala,motor,clientes,consultas,errores,duracion_s,consultas_por_segundo,latencia_p50_ms,latencia_p95_ms,mensaje_error
+alto_suarez,pgrouting,1,3399,0,20.0,169.9,5.57,7.86,
+alto_suarez,pgrouting,4,12606,0,20.0,630.3,6.29,7.18,
+alto_suarez,pgrouting,16,32831,0,20.0,1641.5,9.52,12.92,
+alto_suarez,pgrouting,32,23604,32,20.0,1180.2,22.8,39.99,OperationalError: SSL error: unexpected eof while reading
+alto_suarez,neo4j_gds,1,9778,0,20.0,488.9,2.03,2.92,
+alto_suarez,neo4j_gds,4,23469,0,20.0,1173.4,3.3,5.56,
+alto_suarez,neo4j_gds,16,31009,0,20.0,1550.4,9.81,19.17,
+alto_suarez,neo4j_gds,32,30756,0,20.0,1537.8,19.94,40.38,

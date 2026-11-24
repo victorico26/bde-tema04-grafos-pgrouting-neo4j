@@ -1,90 +1,1929 @@
 ---
-title: "Neo4j Spatial frente a pgRouting"
-subtitle: "Bases de datos espaciales orientadas a grafos y análisis de redes"
-author: "Equipo 04"
-date: today
-bibliography: references.bib
+pagetitle: "Neo4j frente a pgRouting · Equipo 04"
+lang: es
+bibliography:
+  - references.bib
+csl: apa.csl
+nocite: |
+  @*
 format:
   revealjs:
-    theme: default
-    slide-number: true
+    theme: [default, estilos/unal.scss]
+    width: 1366
+    height: 768
+    margin: 0.04
+    center: false
+    slide-number: c/t
     hash-type: number
-    preview-links: auto
     transition: fade
-    width: 1280
-    height: 720
-    margin: 0.08
+    preview-links: auto
+    code-overflow: scroll
+    code-line-numbers: false
+    footer: "Equipo 04 · Neo4j frente a pgRouting"
+    embed-resources: true
+    include-after-body: estilos/barra_unal.html
 ---
 
-<!-- Bloque 1: 30 minutos. Unas 16 diapositivas, cerca de 2 minutos por diapositiva. -->
+## {.portada background-image="figuras_clase/portada_fondo.png" background-size="cover"}
 
-## Agenda
+::: {.texto-portada}
 
-1. El problema: redes en un motor relacional
-2. Dos modelos de datos para un mismo grafo
-3. Arquitectura interna de cada tecnología
-4. Diseño experimental
-5. Resultados
-6. Criterios de elección
+[Tema 04 · Bases de datos espaciales]{.tag-portada}
 
-## El problema
+[Bases de datos espaciales orientadas a grafos y análisis de redes]{.titulo-portada}
 
-<!-- Un caso concreto: ruta e isócrona sobre la red vial. Qué hace costosa la consulta en SQL. -->
+[Neo4j frente a pgRouting en una red vial urbana y una red vial rural]{.lead}
 
-## Modelo relacional topológico
+[Victor Rico · David Varon]{.autores}
 
-<!-- Tabla de aristas con source, target y cost. Diagrama pequeño. -->
+[Maestría en Geomática · Universidad Nacional de Colombia · 2026]{.meta}
 
-## Modelo de grafos de propiedades
+:::
 
-<!-- Nodos, relaciones y propiedades. El mismo tramo vial en ambos modelos. -->
+::: notes
+Tiempo: 0,5 min. Presentar el equipo y el tema. La sesión tiene tres bloques: 30 minutos de exposición, 60 de taller y 15 de debate. A la derecha, las dos redes del proyecto, cada una a su escala: Chapinero (OpenStreetMap) y el Alto Suárez (IGAC), con las tres sedes.
+:::
 
-## Adyacencia libre de índices
+## Agenda de la sesión {data-tag="Contenido"}
 
-<!-- Qué es, y por qué no basta para explicar las diferencias con pgRouting. -->
+:::: {.columns}
 
-## Arquitectura de pgRouting
+::: {.column width="32%"}
 
-<!-- De la consulta de aristas al grafo en memoria, en cada llamada. -->
+::: {.panel .urbano}
 
-## Arquitectura de Neo4j con GDS
+[Bloque 1 · 30 min]{.ptitulo}
 
-<!-- Almacén nativo, proyección en memoria, y las tres piezas espaciales. -->
+Exposición: el problema, cada motor, los dos enfoques y los resultados de E1 a E5.
 
-## SQL frente a Cypher
+:::
 
-<!-- La misma consulta de camino mínimo en ambos lenguajes, lado a lado. -->
+:::
 
-## Preguntas orientadoras
+::: {.column width="32%"}
 
-<!-- Las dos preguntas y la hipótesis de cada una. -->
+::: {.panel .rural}
 
-## Datos y entorno
+[Bloque 2 · 60 min]{.ptitulo}
 
-<!-- Red de OSM en tres escalas, contenedores y versiones. -->
+Taller guiado: Chapinero en la primera mitad y el Alto Suárez en la segunda.
 
-## Batería de experimentos
+:::
 
-<!-- Tabla E1 a E5 con su métrica. -->
+:::
 
-## Resultados: camino mínimo
+::: {.column width="32%"}
 
-<!-- Gráfica de latencia por escala. -->
+::: {.panel}
 
-## Resultados: isócronas y pesos dinámicos
+[Bloque 3 · 15 min]{.ptitulo}
 
-<!-- Gráfica y hallazgo principal. -->
+Debate: tiempos medidos por cada asistente y cuándo conviene cada motor.
 
-## Resultados: concurrencia
+:::
 
-<!-- Consultas por segundo frente a clientes. -->
+:::
 
-## Precisión e integridad frente a OGC
+::::
 
-<!-- Qué soporta cada motor y qué se pierde. -->
+::: notes
+Tiempo: 0,5 min. Recordar que Neo4j debía quedar descargado antes de la sesión.
+:::
 
-## Criterios de elección
+## La misma red, dos formas de guardarla {data-tag="Planteamiento del problema"}
 
-<!-- Cuándo usar cada tecnología. Cierre y paso al taller. -->
+:::: {.columns}
 
-## Referencias
+::: {.column width="49%"}
+
+::: {.panel .pg}
+
+[PostgreSQL: una tabla de arcos]{.ptitulo}
+
+| id | source | target | tiempo_s |
+|--:|:-:|:-:|--:|
+| 1 | A | B | 33 |
+| 2 | B | A | 33 |
+| 3 | B | C | 23 |
+| 4 | B | D | 50 |
+
+El nodo es solo un número en `source` o `target`.
+
+:::
+
+:::
+
+::: {.column width="49%"}
+
+::: {.panel .neo}
+
+[Neo4j: nodos y relaciones]{.ptitulo}
+
+```{=html}
+<svg viewBox="0 0 520 200" width="100%" height="165" role="img" aria-label="Grafo de cuatro nodos unidos por relaciones">
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8192e"/></marker></defs>
+<g stroke="#a8192e" stroke-width="3" fill="none" marker-end="url(#fl)">
+<path d="M118,92 Q185,70 236,88"/><path d="M236,104 Q185,122 118,104"/>
+<path d="M318,84 Q365,45 400,40"/><path d="M318,108 Q362,140 400,150"/>
+</g>
+<g font-family="Inter,Segoe UI,Arial" font-size="26" font-weight="700" text-anchor="middle" fill="#17314a">
+<rect x="28" y="72" width="88" height="50" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="72" y="106">A</text>
+<rect x="238" y="72" width="78" height="50" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="277" y="106">B</text>
+<rect x="404" y="14" width="78" height="48" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="443" y="47">C</text>
+<rect x="404" y="128" width="78" height="48" rx="10" fill="#fbe3e6" stroke="#a8192e" stroke-width="2.5"/><text x="443" y="161">D</text>
+</g></svg>
+```
+
+Cada nodo guarda la referencia a sus relaciones: adyacencia libre de índices [@robinson2015].
+
+:::
+
+:::
+
+::::
+
+::: {.clave}
+¿Qué cuesta recorrer la red en cada motor, y qué se pierde de la geometría?
+:::
+
+::: notes
+Tiempo: 1,5 min. Nodo: cruce o fin de vía. Tramo: segmento entre dos nodos, sin sentido. Arco: tramo con sentido; una vía de doble sentido son dos arcos (filas 1 y 2 de la tabla). En Neo4j cada arco es una relación :TRAMO y cada nodo apunta directamente a sus relaciones.
+:::
+
+## Tres formas de recorrer la red {data-tag="Marco teórico"}
+
+:::: {.columns}
+
+::: {.column width="32%"}
+
+::: {.panel .pg}
+
+[pgRouting]{.ptitulo}
+
+Extensión de PostgreSQL.
+
+En **cada consulta** lee la tabla, arma el grafo y lo descarta.
+
+:::
+
+:::
+
+::: {.column width="32%"}
+
+::: {.panel .neo}
+
+[Neo4j con APOC]{.ptitulo}
+
+Complemento de Neo4j.
+
+Recorre **la base tal como está**, sin copia.
+
+:::
+
+:::
+
+::: {.column width="32%"}
+
+::: {.panel .neo}
+
+[Neo4j con GDS]{.ptitulo}
+
+Complemento Graph Data Science.
+
+Consulta una **copia en memoria** que no se actualiza sola.
+
+:::
+
+:::
+
+::::
+
+::: {.clave}
+pgRouting y APOC ven **siempre los datos actuales**; GDS ve los del **momento en que proyectó** [@pgroutingdocs; @neo4jgds].
+:::
+
+::: notes
+Tiempo: 2 min. El núcleo de Neo4j no trae un Dijkstra con pesos; esa capacidad la dan los dos complementos, que se instalan como pgRouting se instala sobre PostgreSQL. APOC significa Awesome Procedures On Cypher; se usa apoc.algo.dijkstra. GDS es la biblioteca de algoritmos de grafos de Neo4j; se usan gds.shortestPath.dijkstra, gds.allShortestPaths.dijkstra y gds.wcc. Se usó la edición comunitaria, que limita a 4 núcleos cada algoritmo.
+:::
+
+## La misma consulta en SQL y en Cypher {data-tag="Marco teórico"}
+
+:::: {.columns}
+
+::: {.column width="42%"}
+
+::: {.codigo style="--tam:27px"}
+```sql
+-- pgRouting
+SELECT max(agg_cost)
+FROM pgr_dijkstra(
+  'SELECT id, source,
+     target, tiempo_s
+     AS cost
+   FROM red.aristas',
+  264352201, 309297841);
+```
+:::
+
+:::
+
+::: {.column width="56%"}
+
+::: {.codigo style="--tam:27px"}
+```cypher
+// Neo4j GDS
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL gds.shortestPath.dijkstra.stream(
+  'red_vial', {
+  sourceNode: o, targetNode: d,
+  relationshipWeightProperty: 'tiempo_s'})
+YIELD totalCost RETURN totalCost;
+```
+:::
+
+:::
+
+::::
+
+::: {.clave}
+Las dos dan **672,6 s**. La diferencia está en **dónde está el grafo** cuando llega la consulta.
+:::
+
+::: notes
+Tiempo: 1 min. En pgRouting el grafo se arma con el resultado de la consulta interna; en GDS el grafo red_vial ya estaba proyectado. Esta misma consulta se ejecuta en el taller. Cypher dio origen al estándar ISO GQL.
+:::
+
+## Preguntas orientadoras {data-tag="Planteamiento"}
+
+::: {.pregunta}
+[Pregunta 1]{}
+¿En qué magnitud supera la adyacencia libre de índices de Neo4j la latencia de las consultas relacionales recursivas con índices GiST en caminos mínimos?
+:::
+
+::: {.pregunta style="margin-top:18px"}
+[Pregunta 2]{}
+¿Qué limitaciones de precisión métrica e integridad topológica presentan los modelos de propiedades de grafos frente a los estándares OGC implementados en motores objeto-relacionales?
+:::
+
+::: notes
+Tiempo: 1 min. Leer las preguntas tal como las planteó el curso. Aclarar: pgRouting no usa SQL recursivo ni índices GiST para las rutas, arma un grafo en memoria; por eso la pregunta 1 se responde comparando las tres formas de recorrer la red.
+:::
+
+## Hipótesis {data-tag="Planteamiento"}
+
+::: {.hipotesis}
+**H1.** La ventaja de Neo4j no viene del lenguaje, sino de **no reconstruir el grafo en cada consulta**. Por tanto, pgRouting debería competir en redes pequeñas y ganar en consultas que puede acotar, como las isócronas, mientras que la ventaja de Neo4j debería crecer con el tamaño de la red.
+:::
+
+::: {.hipotesis style="margin-top:18px"}
+**H2.** Neo4j **no verifica reglas geométricas ni topológicas** de OGC: la corrección del grafo depende de quien lo prepara, y la proyección de GDS puede quedar desactualizada sin advertirlo.
+:::
+
+::: notes
+Tiempo: 1 min.
+:::
+
+## Dos enfoques sobre el mismo flujo {data-tag="Diseño del proyecto"}
+
+:::: {.columns}
+
+::: {.column width="49%"}
+
+::: {.panel .urbano}
+
+[Bogotá · OpenStreetMap]{.ptitulo}
+
+Tres redes anidadas: Chapinero, Bogotá D. C. y Bogotá con Cundinamarca.
+
+Mide el efecto del **tamaño de la red**.
+
+E1, E2 y E3.
+
+:::
+
+:::
+
+::: {.column width="49%"}
+
+::: {.panel .rural}
+
+[Alto Suárez · IGAC 1:25.000]{.ptitulo}
+
+Red rural entre Ubaté, Chiquinquirá y Ráquira.
+
+Mide el contraste **rural frente a urbano** y la **topología** de una fuente oficial.
+
+E1 a E5.
+
+:::
+
+:::
+
+::::
+
+::: {.clave}
+Los dos enfoques usan **los mismos guiones de carga y de medición**: cambia la red, no el procedimiento.
+:::
+
+::: notes
+Tiempo: 1,5 min. Bogotá la desarrolló Victor y el Alto Suárez David. En el Alto Suárez la topología se corrige en el proyecto y el sistema de referencia es MAGNA-SIRGAS, lo que permite responder la pregunta 2 con un caso real. Chapinero se midió de nuevo en el mismo equipo del Alto Suárez para que el contraste no dependa del hardware.
+:::
+
+## Redes utilizadas {data-tag="Datos"}
+
+| Red | Fuente | Nodos | Arcos | Arcos por km² |
+|:--|:--|--:|--:|--:|
+| Chapinero | OpenStreetMap | 1.530 | 2.964 | 78 |
+| Bogotá D. C. | OpenStreetMap | 59.314 | 148.177 | |
+| Bogotá con Cundinamarca | OpenStreetMap | 120.854 | 297.809 | |
+| **Alto Suárez** | **IGAC 1:25.000** | **4.226** | **9.626** | **5** |
+
+::: {.clave}
+El Alto Suárez tiene **tres veces los arcos** de Chapinero en un área **cincuenta veces mayor**: rutas de decenas de kilómetros por vías de montaña.
+:::
+
+::: notes
+Tiempo: 1 min. Cada arco tiene dos pesos, longitud_m y tiempo_s. En el Alto Suárez cada tramo se exporta como dos arcos, porque la capa del IGAC no registra el sentido de circulación. La red de Bogotá con Cundinamarca se tomó de Geofabrik porque Overpass no respondió una consulta de ese tamaño.
+:::
+
+## La red rural: del shape del IGAC al grafo {data-tag="Preparación de la red rural"}
+
+:::: {.columns}
+
+::: {.column width="55%"}
+
+::: {.cifras}
+[**7.231**componentes al descargar]{.cifra}
+[**486**con `ST_Node`]{.cifra}
+:::
+
+[El extremo de un tramo cae sobre el interior de otro sin vértice en el cruce. `ST_Node` parte los tramos donde se tocan.]{.nota style="display:block"}
+
+[Se conserva la **componente principal**: 4.226 nodos y 2.658 km, el 91% de la red vehicular, con las tres sedes.]{.nota style="display:block;margin-top:12px"}
+
+:::
+
+::: {.column width="43%"}
+
+![](figuras_clase/red_vehicular.png){height="500"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. Se usan las vías TIPO_VIA 1 a 6; los caminos y senderos (tipo 7) se excluyen porque el IGAC los clasifica como vías para peatones y animales. Se eliminaron dos bucles de menos de un metro que daban geometrías inválidas.
+:::
+
+## Velocidad de cada tipo de vía {data-tag="Preparación de la red rural"}
+
+| TIPO_VIA del IGAC | Equivalencia INVIAS | km/h |
+|:--|:--|--:|
+| 1 · Pavimentada, dos o más carriles | Primaria o secundaria | 60 |
+| 2 · Sin pavimentar, dos o más carriles | Secundaria | 40 |
+| 3 · Pavimentada angosta | Terciaria | 40 |
+| 4 · Sin pavimentar angosta | Terciaria | 30 |
+| 5 · Placa huella | Terciaria veredal | 20 |
+| 6 · Carreteable sin afirmado | No incluida (supuesto) | 15 |
+
+[Velocidad de diseño de la Tabla 2.1 del manual del INVIAS [@invias2008]. Es un máximo: los tiempos son optimistas, pero iguales para los dos motores.]{.nota style="display:block;margin-top:14px"}
+
+::: notes
+Tiempo: 1 min. El tipo 6 es un supuesto porque el manual no contempla vías sin afirmado y su mínimo es 20 km/h.
+:::
+
+## Flujo común y entorno {data-tag="Método"}
+
+::: {.flujo}
+[[01]{.n} **Preparar** la red de cada fuente]{.paso}
+[[02]{.n} **Exportar** nodos, arcos y metadatos]{.paso}
+[[03]{.n} **Cargar** PostgreSQL con `\copy`]{.paso}
+[[04]{.n} **Cargar** Neo4j con `LOAD CSV`]{.paso}
+[[05]{.n} **Medir** E1 a E5]{.paso}
+:::
+
+:::: {.columns style="margin-top:20px"}
+
+::: {.column width="49%"}
+
+| Componente | Versión |
+|:--|:--|
+| PostgreSQL | 18.1 |
+| PostGIS | 3.6.1 |
+| pgRouting | 4.0.0 |
+| Neo4j y GDS | 5.26.0 y 2.13.2 |
+
+:::
+
+::: {.column width="49%"}
+
+::: {.clave style="margin-top:0"}
+Después de cada carga, los dos motores deben tener **los mismos nodos, arcos y kilómetros**.
+:::
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1 min. Los guiones son 01_descargar_red_osm.py (Bogotá) y 01b_preparar_red_igac.py (Alto Suárez), 02_cargar_postgis.sql y 03_cargar_neo4j.cypher. En cada ruta se compara el costo con el de pgr_dijkstra. Bogotá se midió en un Ryzen 5 4600H y el Alto Suárez en un equipo de 20 núcleos lógicos.
+:::
+
+## Experimentos {data-tag="Diseño experimental"}
+
+| | Experimento | Qué se mide | Redes |
+|:--|:--|:--|:--|
+| E1 | Camino mínimo | Latencia | Todas |
+| E2 | Isócronas | Tiempo al polígono | Bogotá y Alto Suárez |
+| E3 | Cambio de costos | Tiempo a una ruta correcta | Bogotá y Alto Suárez |
+| E4 | Concurrencia | Consultas por segundo | Alto Suárez |
+| E5 | Precisión e integridad | Errores y longitud | Alto Suárez |
+
+::: notes
+Tiempo: 1 min. Pares al azar con semilla fija, 10 consultas de calentamiento y 5 repeticiones por par, sorteando el orden de los motores. Los pares se agrupan por distancia en línea recta, de 0 a 1 km hasta 128 a 256 km, con 10 pares por rango. Se mide la latencia en el servidor y en el cliente.
+:::
+
+## E1: la ventaja de GDS crece con el tamaño de la red {data-tag="Resultados · Camino mínimo · Bogotá"}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+
+![](figuras_clase/e1_escalas.png){height="520"}
+
+:::
+
+::: {.column width="40%"}
+
+[En Chapinero gana **pgRouting**.]{.grande style="display:block;margin-top:40px"}
+
+[Desde Bogotá D. C., **GDS es de 13 a 18 veces más rápido**.]{.grande style="display:block;margin-top:22px"}
+
+[pgRouting crece con el número de arcos: arma el grafo en cada consulta.]{.nota style="display:block;margin-top:22px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. Latencia mediana en el servidor, peso de tiempo. pgRouting crece de 1,1 a 1,2 ms por cada mil arcos. A* no mejoró a Dijkstra en ningún motor.
+:::
+
+## E1: la distancia de la ruta {data-tag="Resultados · Camino mínimo · Bogotá con Cundinamarca"}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+
+![](figuras_clase/e1_distancia.png){height="520"}
+
+:::
+
+::: {.column width="40%"}
+
+[**pgRouting** casi no cambia con la distancia.]{.grande style="display:block;margin-top:30px"}
+
+[**APOC** gana en rutas cortas y pierde desde 64 km.]{.grande style="display:block;margin-top:18px"}
+
+[**GDS** gana en todo el rango.]{.grande style="display:block;margin-top:18px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1 min. pgRouting pasa de 377 a 420 ms; APOC de 3 a 813 ms; GDS de 3 a 64 ms. Conclusión: la ventaja sostenida viene de la proyección de GDS, no solo de la adyacencia libre de índices.
+:::
+
+## E1: red urbana frente a red rural {data-tag="Resultados · Camino mínimo · Alto Suárez"}
+
+:::: {.columns}
+
+::: {.column width="56%"}
+
+![](figuras_clase/e1_urbano_rural.png){height="520"}
+
+:::
+
+::: {.column width="42%"}
+
+[En la red rural **la ventaja pasa a GDS**.]{.grande style="display:block;margin-top:40px"}
+
+[El cambio ocurre entre unos **3.000 y 10.000 arcos**.]{.grande style="display:block;margin-top:22px"}
+
+[Mediana desde el cliente, medida en el mismo equipo.]{.nota style="display:block;margin-top:22px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. En el servidor, pgRouting pasa de 1,2 a 4,7 ms y GDS de 1 a 3 ms. En la red rural la distancia casi no cambia la latencia, porque cualquier búsqueda recorre una parte importante de la red.
+:::
+
+## `pgr_bdDijkstra` no siempre da la ruta óptima {data-tag="Resultados · E1 · Hallazgo"}
+
+:::: {.columns}
+
+::: {.column width="55%"}
+
+```{=html}
+<svg viewBox="0 0 640 420" width="100%" height="440" role="img" aria-label="Esquema del error del Dijkstra bidireccional">
+<circle cx="170" cy="200" r="150" fill="#dbe8f5" stroke="#1f5f9e" stroke-width="3"/>
+<circle cx="470" cy="200" r="150" fill="#f7dde1" stroke="#a8192e" stroke-width="3"/>
+<line x1="70" y1="200" x2="300" y2="230" stroke="#0d7777" stroke-width="6"/>
+<line x1="300" y1="230" x2="340" y2="230" stroke="#0d7777" stroke-width="10"/>
+<line x1="340" y1="230" x2="570" y2="200" stroke="#0d7777" stroke-width="6"/>
+<line x1="70" y1="200" x2="320" y2="92" stroke="#e9a538" stroke-width="6" stroke-dasharray="12 8"/>
+<line x1="320" y1="92" x2="570" y2="200" stroke="#e9a538" stroke-width="6" stroke-dasharray="12 8"/>
+<g font-family="Inter,Segoe UI,Arial" font-weight="700" font-size="27" fill="#17314a">
+<circle cx="70" cy="200" r="16" fill="#1f5f9e"/><text x="40" y="250">Origen</text>
+<circle cx="570" cy="200" r="16" fill="#a8192e"/><text x="520" y="250">Destino</text>
+<circle cx="300" cy="230" r="13" fill="#1f5f9e"/><text x="270" y="275">A</text>
+<circle cx="340" cy="230" r="13" fill="#a8192e"/><text x="345" y="275">B</text>
+<circle cx="320" cy="92" r="14" fill="#7a1fa2"/><text x="309" y="68">C</text>
+<text x="30" y="372" fill="#0d7777">Verde: ruta óptima, cruza de A a B</text>
+<text x="30" y="400" fill="#b86a12">Naranja: ruta de pgRouting, pasa por C</text>
+</g></svg>
+```
+
+:::
+
+::: {.column width="43%"}
+
+[A la cerró la búsqueda del origen y B la del destino: **nadie evalúa el arco A-B**.]{.nota style="display:block;margin-top:10px"}
+
+[Solo acepta un nodo cerrado por las dos (C) y para antes de tiempo.]{.nota style="display:block;margin-top:14px"}
+
+[Falla en **3,8 a 5,8%** de los pares de Chapinero, con rutas **hasta 31,9%** más costosas en el Alto Suárez.]{.nota style="display:block;margin-top:14px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 2 min. Se reprodujo en Python la lógica de la clase Pgr_bidirectional y dio los mismos costos que pgr_bdDijkstra en los 240 pares, incluidos los que fallan. En el algoritmo de referencia la búsqueda para cuando la suma de los dos frentes alcanza el mejor costo, y se revisa cada arco entre los dos frentes. En el Alto Suárez fallan 0,6% de los pares con tiempo y 1,8% con longitud, en 2.000 pares al azar. En Bogotá, 33 de 400 evaluaciones (8%), en pgRouting 3.6.1 y 4.0.0. En el taller se ejecuta un caso en Chapinero.
+:::
+
+## E2: en las isócronas gana pgRouting {data-tag="Resultados · Isócronas · Bogotá con Cundinamarca"}
+
+:::: {.columns}
+
+::: {.column width="55%"}
+
+![](figuras_clase/e2_bogota.png){height="490"}
+
+:::
+
+::: {.column width="43%"}
+
+[pgRouting fue **de 4 a 5,5 veces más rápido**.]{.grande style="display:block;margin-top:40px"}
+
+[`pgr_drivingDistance` **se detiene en el umbral** y PostGIS arma el polígono en la misma consulta.]{.nota style="display:block;margin-top:22px"}
+
+[GDS recorre toda la red y Neo4j no construye polígonos.]{.nota style="display:block;margin-top:14px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1 min. Segundos hasta obtener el polígono, desde el cliente, con 10 orígenes al azar. Delta-Stepping, la versión paralela de GDS, fue cerca de 10 veces más lento que Dijkstra con su configuración por defecto.
+:::
+
+## E2: isócronas desde las sedes del Alto Suárez {data-tag="Resultados · Isócronas · Alto Suárez"}
+
+:::: {.columns}
+
+::: {.column width="68%"}
+
+![](figuras_clase/e2_isocronas_sedes.png){width="100%"}
+
+:::
+
+::: {.column width="30%"}
+
+[Los dos motores alcanzan **los mismos nodos**.]{.grande style="display:block;margin-top:30px"}
+
+[pgRouting es **de 3 a 4 veces más rápido**.]{.grande style="display:block;margin-top:20px"}
+
+[Ubaté cubre 1.335 km² en 90 min; Ráquira, 88 km² en 30.]{.nota style="display:block;margin-top:20px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. Los umbrales de Bogotá (10 a 30 min) son cortos para la red rural. El polígono es la envolvente cóncava de los nodos alcanzados; la de un umbral mayor no siempre contiene a la de uno menor: en Ubaté, la de 60 minutos deja por fuera un borde de 3,5 km² que la de 30 sí cubría.
+:::
+
+## E3: GDS sin volver a proyectar falla siempre {data-tag="Resultados · Pesos dinámicos · Alto Suárez"}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+
+![](figuras_clase/e3_alto_suarez.png){height="520"}
+
+:::
+
+::: {.column width="40%"}
+
+[Sin volver a proyectar, GDS devolvió la **ruta vieja en los 60 casos**, sin aviso, incluso por vías cerradas.]{.grande style="display:block;margin-top:30px"}
+
+[En lo rural gana pgRouting: proyectar cuesta más que consultar. En Bogotá gana GDS.]{.nota style="display:block;margin-top:22px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 2 min. Congestión: tiempo por 3; cierre: tiempo por 10.000, alrededor del nodo central de la ruta. En Bogotá con Cundinamarca pgRouting tarda de 425 a 992 ms porque reconstruye un grafo de casi 300.000 arcos, y GDS proyecta en cerca de 100 ms. En el taller se repite un cierre en Chapinero.
+:::
+
+## E4: varios clientes al mismo tiempo {data-tag="Resultados · Concurrencia · Alto Suárez"}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+
+![](figuras_clase/e4_concurrencia.png){height="520"}
+
+:::
+
+::: {.column width="40%"}
+
+[Con **16 clientes** pgRouting supera a Neo4j: cada conexión usa su propio núcleo.]{.grande style="display:block;margin-top:30px"}
+
+[Con **32 clientes** PostgreSQL se reinició en las dos corridas, por una falla de pgRouting 4.0.0. Neo4j no tuvo errores.]{.nota style="display:block;margin-top:22px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. Un proceso terminó con fallo de segmentación (signal 11) ejecutando pgr_dijkstra. Neo4j se estabiliza en cerca de 1.540 consultas por segundo. 20 segundos de medición por nivel, con 500 pares fijos.
+:::
+
+## E5: integridad topológica {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
+
+:::: {.columns}
+
+::: {.column width="62%"}
+
+![](figuras_clase/e5_topologia.png){height="520"}
+
+:::
+
+::: {.column width="36%"}
+
+[Los dos motores ven las **2.191 componentes**.]{.grande style="display:block;margin-top:30px"}
+
+[**Solo PostGIS ve la causa**, 2.606 extremos sin nodo, **y la corrige** con `ST_Node`.]{.grande style="display:block;margin-top:20px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. Neo4j obtiene las 2.191 componentes con el algoritmo de componentes conexas de GDS, pero en Neo4j la relación no tiene geometría, por lo que no puede saber que un extremo cae sobre el interior de otra línea, ni tiene una función para partirla. PostGIS también encontró 1 línea inválida y 2 que se cruzan a sí mismas.
+:::
+
+## E5: precisión métrica y sistema de referencia {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+
+![](figuras_clase/e5_precision.png){height="480"}
+
+:::
+
+::: {.column width="40%"}
+
+[Neo4j solo puede medir la **recta entre nodos**: pierde **16,9%** de la longitud en lo rural y 4,9% en Chapinero.]{.grande style="display:block;margin-top:20px"}
+
+[Neo4j **rechaza EPSG:9377**, el sistema oficial de Colombia. En PostGIS se agrega con un `INSERT`.]{.nota style="display:block;margin-top:20px"}
+
+:::
+
+::::
+
+::: notes
+Tiempo: 1,5 min. Las vías sin pavimentar y los carreteables pierden cerca de 20%. La ruta de Chiquinquirá a Ráquira mide 43,8 km sobre la vía y 38,1 km con rectas. La esfera de point.distance da 0,34% más que el elipsoide. El error de Neo4j es "Unknown coordinate reference system"; solo acepta WGS 84 y cartesiano.
+:::
+
+## Respuesta a las preguntas {data-tag="Discusión"}
+
+:::: {.columns}
+
+::: {.column width="49%"}
+
+::: {.panel}
+
+[H1 · Se apoya]{.estado}
+
+La ventaja de Neo4j viene de **no rearmar el grafo**: crece con el tamaño de la red y se invierte en redes pequeñas, isócronas y, en lo rural, en los cambios de costos.
+
+:::
+
+:::
+
+::: {.column width="49%"}
+
+::: {.panel}
+
+[H2 · Se apoya]{.estado}
+
+Neo4j **no valida, no corrige y no mide sobre la geometría**, no admite EPSG:9377 y su proyección queda desactualizada sin aviso.
+
+:::
+
+:::
+
+::::
+
+::: {.clave}
+PostGIS **prepara, corrige y mide** la red; Neo4j recibe un grafo ya corregido. Los motores son **complementarios**.
+:::
+
+::: notes
+Tiempo: 2 min. Pregunta 1: de 13 a 18 veces en la mediana en Bogotá, por la proyección de GDS, no por índices GiST ni SQL recursivo, que pgRouting no usa.
+:::
+
+## Cuándo conviene cada motor {data-tag="Criterios de elección"}
+
+:::: {.columns}
+
+::: {.column width="32%"}
+
+::: {.panel .neo}
+
+[Neo4j con GDS]{.ptitulo}
+
+Muchas rutas sobre redes grandes que cambian poco.
+
+:::
+
+:::
+
+::: {.column width="32%"}
+
+::: {.panel .neo}
+
+[Neo4j con APOC]{.ptitulo}
+
+Rutas cortas sobre datos que cambian seguido.
+
+:::
+
+:::
+
+::: {.column width="32%"}
+
+::: {.panel .pg}
+
+[pgRouting y PostGIS]{.ptitulo}
+
+Redes pequeñas, isócronas, análisis espacial y datos siempre actuales.
+
+:::
+
+:::
+
+::::
+
+::: {.clave}
+**Precauciones:** no usar `pgr_bdDijkstra`; volver a proyectar GDS tras cada cambio; validar la red en PostGIS antes de llevarla a Neo4j.
+:::
+
+::: notes
+Tiempo: 1,5 min. Cierre del bloque 1. Agregar: probar pgRouting 4.0.0 con la concurrencia esperada.
+:::
+
+## Taller guiado: cómo seguirlo {data-tag="Bloque 2 · 60 minutos"}
+
+:::: {.columns}
+
+::: {.column width="36%"}
+
+::: {.panel .urbano}
+[Pasos 1 a 18]{.ptitulo}
+Chapinero, minutos 0 a 30.
+:::
+
+::: {.panel .rural style="margin-top:12px"}
+[Pasos 19 a 36]{.ptitulo}
+Alto Suárez, minutos 30 a 60.
+:::
+
+:::
+
+::: {.column width="62%"}
+
+[Abran **dos ventanas de la terminal** en la carpeta del tema y definan en cada una la conexión:]{.nota style="display:block"}
+
+::: {.codigo style="--tam:27px"}
+```powershell
+cd proyectos/tema_04_grafos_pgrouting_neo4j
+$env:PGHOST = "localhost"; $env:PGPORT = "5434"
+$env:PGUSER = "profe_unal"
+$env:PGPASSWORD = "geomatica2025"
+```
+:::
+
+[Además, **pgAdmin** para ver tablas y mapas, y **Neo4j Browser** en http://localhost:7474]{.nota style="display:block;margin-top:6px"}
+
+:::
+
+::::
+
+[Todo el código se copia y pega desde la guía del taller (`04_taller_grafos_pgrouting_neo4j.html`), abierta en su equipo. Las diapositivas solo muestran las partes principales.]{.grande style="display:block;margin-top:14px"}
+
+::: notes
+Tiempo: 1 min. Verificar que todos tengan Neo4j arriba (se descargó antes de la sesión). En una ventana quedará psql abierto; la otra se usa para los comandos de la terminal. Con las variables PGHOST, PGPORT, PGUSER y PGPASSWORD, psql no pide los datos de conexión en cada comando. En bash: export PGHOST=localhost PGPORT=5434 PGUSER=profe_unal PGPASSWORD=geomatica2025.
+:::
+
+## Paso 1 · Verificar el entorno {.taller data-tag="Taller · Chapinero · minuto 0"}
+
+[Terminal]{.donde .term}
+
+::: {.codigo style="--tam:31px"}
+
+```bash
+docker logs contenedor_neo4j_tema04 --tail 3
+```
+
+```bash
+psql -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting;"
+psql -d sig_db_unal -c "SELECT pgr_version();"
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** El registro de Neo4j termina en `Started.` y PostgreSQL responde con pgRouting **4.0.x**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 2 · Copiar los datos de Chapinero {.taller data-tag="Taller · Chapinero · minuto 3"}
+
+[Terminal]{.donde .term}
+
+::: {.codigo style="--tam:32px"}
+
+```powershell
+cd proyectos/tema_04_grafos_pgrouting_neo4j
+New-Item -ItemType Directory -Force data_heavy/import
+Copy-Item taller/datos/* data_heavy/import/
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** La carpeta `data_heavy/import` queda con `nodos.csv`, `aristas.csv` y `metadatos.json`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 3 · Cargar la red en PostgreSQL {.taller data-tag="Taller · Chapinero · minuto 4"}
+
+[Terminal]{.donde .term}
+
+::: {.codigo style="--tam:32px"}
+
+```bash
+psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
+psql -d bde_tema04 -f codigo/02_cargar_postgis.sql
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **1.530** nodos, **2.964** arcos, **277,6** km y **0** geometrías inválidas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · el contenido de la tabla {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_datos.jpg){.captura}
+
+[Clic derecho sobre <code>red.aristas</code> → View/Edit Data: cada fila es un tramo con su origen, destino, longitud y tiempo.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 4 · Cargar la red en Neo4j {.taller data-tag="Taller · Chapinero · minuto 6"}
+
+[Terminal]{.donde .term}
+
+::: {.codigo style="--tam:32px"}
+
+```powershell
+docker cp codigo/03_cargar_neo4j.cypher `
+  contenedor_neo4j_tema04:/tmp/carga.cypher
+docker exec contenedor_neo4j_tema04 cypher-shell `
+  -u neo4j -p geomatica2025 -f /tmp/carga.cypher
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **1.530** nodos, **2.964** relaciones y **277,6** km: lo mismo que en PostgreSQL.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 5 · Abrir psql y Neo4j Browser {.taller data-tag="Taller · Chapinero · minuto 7"}
+
+[Terminal y psql]{.donde .mix}
+
+::: {.codigo style="--tam:32px"}
+
+```powershell
+# En la terminal, desde la carpeta del tema
+psql -d bde_tema04
+```
+
+```sql
+-- Ya dentro de psql
+\timing on
+```
+
+```cypher
+// En Neo4j Browser
+RETURN gds.version()
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Neo4j Browser (http://localhost:7474, usuario `neo4j`, contraseña `geomatica2025`) responde con GDS **2.13.x**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Neo4j Browser · conexión {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+
+[Neo4j Browser]{.donde .neo}
+
+![](figuras_clase/tl_neo_conexion.jpg){.captura}
+
+[http://localhost:7474 · usuario <code>neo4j</code> · contraseña <code>geomatica2025</code>. No se instala nada: lo sirve el contenedor.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 6 · Ver la red como grafo {.taller data-tag="Taller · Chapinero · minuto 8"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH p = (n:Interseccion {id: 264352201})-[:TRAMO*1..3]->()
+RETURN p
+LIMIT 60
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Círculos (intersecciones) unidos por flechas (tramos en su sentido de circulación).
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 7 · Ruta más rápida con pgRouting {.taller data-tag="Taller · Chapinero · minuto 9"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT count(a.id) AS tramos,
+       round(max(r.agg_cost)::numeric, 1) AS tiempo_s,
+       round((sum(a.longitud_m) / 1000)::numeric, 2) AS km
+FROM pgr_dijkstra(
+       'SELECT id, source, target, tiempo_s AS cost
+        FROM red.aristas', 264352201, 309297841) AS r
+LEFT JOIN red.aristas a ON a.id = r.edge;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **77** tramos, **672,6 s** y **7,20 km**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · la ruta sobre el mapa {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_ruta_chapinero.jpg){.captura}
+
+[Se devuelve <code>a.geom</code> y se presiona el botón del mapa en el encabezado de la columna.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 8 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Chapinero · minuto 10"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {
+  sourceNode: o, targetNode: d,
+  relationshipWeightProperty: 'tiempo_s'})
+YIELD totalCost, nodeIds
+RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **672,6 s** y **78** nodos (los extremos de los 77 tramos).
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 9 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Chapinero · minuto 11"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
+YIELD path, weight
+RETURN round(weight, 1) AS tiempo_s, length(path) AS tramos
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **672,6 s** y **77** tramos: los tres motores coinciden.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 10 · El caso del Dijkstra bidireccional {.taller data-tag="Taller · Chapinero · minuto 12"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:31px"}
+
+```sql
+SELECT 'pgr_dijkstra' AS algoritmo, round(max(agg_cost)::numeric, 2)
+FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
+  FROM red.aristas', 3428052632, 266909155)
+UNION ALL
+SELECT 'pgr_bdDijkstra', round(max(agg_cost)::numeric, 2)
+FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
+  FROM red.aristas', 3428052632, 266909155);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `pgr_dijkstra` **690,56 s** y `pgr_bdDijkstra` **713,04 s**: una ruta 3,3% más larga.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 11 · Isócrona de 5 minutos con pgRouting {.taller data-tag="Taller · Chapinero · minuto 15"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT count(*) AS nodos,
+       round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)
+              ::geography) / 1e6)::numeric, 3) AS km2
+FROM pgr_drivingDistance('SELECT id, source, target,
+       tiempo_s AS cost FROM red.aristas', 264352201, 300) AS d
+JOIN red.nodos n ON n.id = d.node;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **492** nodos alcanzados y **3,074 km²**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · el polígono de la isócrona {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_isocrona_chapinero.jpg){.captura}
+
+[<code>ST_ConcaveHull</code> de los 492 nodos alcanzados en 5 minutos.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 12 · Isócrona de 5 minutos con Neo4j GDS {.taller data-tag="Taller · Chapinero · minuto 18"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:30px"}
+
+```cypher
+MATCH (o:Interseccion {id: 264352201})
+CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
+  sourceNode: o, relationshipWeightProperty: 'tiempo_s'})
+YIELD totalCost
+RETURN count(*) AS recorridos,
+       sum(CASE WHEN totalCost <= 300 THEN 1 ELSE 0 END) AS alcanzados
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **1.518** nodos recorridos para obtener los mismos **492**. Neo4j no construye el polígono.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 13 · Cerrar vías en PostgreSQL {.taller data-tag="Taller · Chapinero · minuto 21"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+UPDATE red.aristas a SET tiempo_s = a.tiempo_s * 10000
+FROM red.nodos n
+WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
+  ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
+  ::geography, 300);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `UPDATE 100`: 100 tramos con el tiempo multiplicado por 10.000.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · los 100 tramos cerrados {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_cierre_chapinero.jpg){.captura}
+
+[Los tramos que salen de las intersecciones a menos de 300 m del punto medio de la ruta.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 14 · Cerrar las mismas vías en Neo4j {.taller data-tag="Taller · Chapinero · minuto 22"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (n:Interseccion)-[t:TRAMO]->()
+WHERE point.distance(n.ubicacion,
+  point({latitude: 4.6540685, longitude: -74.0556272})) < 300
+SET t.tiempo_s = t.tiempo_s * 10000
+RETURN count(t) AS tramos_cerrados
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **100** tramos cerrados.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 15 · Volver a calcular la ruta en los tres motores {.taller data-tag="Taller · Chapinero · minuto 23"}
+
+| Motor | Antes del cierre | Después del cierre |
+|:--|--:|--:|
+| pgRouting | 672,6 s | 910,7 s |
+| Neo4j APOC | 672,6 s | 910,7 s |
+| Neo4j GDS | 672,6 s | [672,6 s]{.mal} |
+
+::: {.esperado}
+**Resultado esperado:** Se repiten los pasos 7, 8 y 9 sin cambiar nada.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 16 · Volver a proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero · minuto 26"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:30px"}
+
+```cypher
+CALL gds.graph.drop('red_vial', false) YIELD graphName
+WITH count(*) AS eliminados
+CALL gds.graph.project(
+    'red_vial', 'Interseccion', 'TRAMO',
+    {nodeProperties: ['lat', 'lon'],
+     relationshipProperties: ['longitud_m', 'tiempo_s']}
+)
+YIELD relationshipCount, projectMillis
+RETURN relationshipCount, projectMillis
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Después de proyectar, la consulta del paso 8 devuelve **910,7 s**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 17 · Reabrir las vías {.taller data-tag="Taller · Chapinero · minuto 28"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+UPDATE red.aristas a SET tiempo_s = a.tiempo_s / 10000
+FROM red.nodos n
+WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
+  ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
+  ::geography, 300);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `UPDATE 100`. Luego, el mismo cambio en Neo4j (siguiente diapositiva).
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 18 · Reabrir las vías en Neo4j y volver a proyectar {.taller data-tag="Taller · Chapinero · minuto 29"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (n:Interseccion)-[t:TRAMO]->()
+WHERE point.distance(n.ubicacion,
+  point({latitude: 4.6540685, longitude: -74.0556272})) < 300
+SET t.tiempo_s = t.tiempo_s / 10000
+RETURN count(t) AS tramos_reabiertos
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **100** tramos reabiertos. Después se repite el paso 16.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 19 · Copiar los datos y cargar PostgreSQL {.taller data-tag="Taller · Alto Suárez · minuto 30"}
+
+[Terminal (la otra ventana)]{.donde .term2}
+
+::: {.codigo style="--tam:32px"}
+
+```powershell
+Copy-Item taller/datos_alto_suarez/* data_heavy/import/
+```
+
+```bash
+psql -d sig_db_unal -c "CREATE DATABASE bde_tema04_as;"
+psql -d bde_tema04_as -f codigo/02_cargar_postgis.sql
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **4.226** nodos, **9.626** arcos, **5.315,2** km (dos arcos por tramo) y **0** inválidas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 20 · Cambiar de base y cargar Neo4j {.taller data-tag="Taller · Alto Suárez · minuto 32"}
+
+[Terminal y psql]{.donde .mix}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+-- En psql
+\c bde_tema04_as
+\timing on
+```
+
+```powershell
+# En la otra ventana de la terminal
+docker exec contenedor_neo4j_tema04 cypher-shell `
+  -u neo4j -p geomatica2025 -f /tmp/carga.cypher
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Neo4j: **4.226** nodos, **9.626** relaciones y **5.315,2** km.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## La red rural en los dos visores {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+
+[pgAdmin y Neo4j Browser]{.donde .mix}
+
+::::: {.columns}
+
+:::: {.column width="54%"}
+![](figuras_clase/tl_pga_red_alto_suarez.jpg){.captura}
+::::
+
+:::: {.column width="46%"}
+![](figuras_clase/tl_neo_vecindad.jpg){.captura}
+::::
+
+:::::
+
+[pgAdmin la dibuja sobre el territorio; Neo4j Browser, como intersecciones y tramos.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 21 · Ruta de Ubaté a Chiquinquirá con pgRouting {.taller data-tag="Taller · Alto Suárez · minuto 33"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT count(a.id) AS tramos,
+       round((max(r.agg_cost) / 60)::numeric, 1) AS minutos,
+       round((sum(a.longitud_m) / 1000)::numeric, 2) AS km
+FROM pgr_dijkstra(
+       'SELECT id, source, target, tiempo_s AS cost
+        FROM red.aristas', 1682, 1671) AS r
+LEFT JOIN red.aristas a ON a.id = r.edge;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **91,1 min**, **59** tramos y **58,14 km**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 22 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Alto Suárez · minuto 35"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:31px"}
+
+```cypher
+MATCH (o:Interseccion {id: 1682}), (d:Interseccion {id: 1671})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {
+  sourceNode: o, targetNode: d,
+  relationshipWeightProperty: 'tiempo_s'})
+YIELD totalCost, nodeIds
+RETURN round(totalCost / 60, 1) AS minutos, size(nodeIds) AS nodos
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **91,1 min** y **60** nodos.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 23 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Alto Suárez · minuto 36"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (o:Interseccion {id: 1682}), (d:Interseccion {id: 1671})
+CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
+YIELD path, weight
+RETURN round(weight / 60, 1) AS minutos, length(path) AS tramos
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **91,1 min** y **59** tramos: los tres motores coinciden.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## La ruta entre sedes en los dos visores {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+
+[pgAdmin y Neo4j Browser]{.donde .mix}
+
+::::: {.columns}
+
+:::: {.column width="54%"}
+![](figuras_clase/tl_pga_ruta_sedes.jpg){.captura}
+::::
+
+:::: {.column width="46%"}
+![](figuras_clase/tl_neo_ruta.jpg){.captura}
+::::
+
+:::::
+
+[La misma ruta de 59 tramos: con la forma de la vía en PostGIS, como cadena de nodos en Neo4j.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 24 · EPSG:9377 en PostGIS {.taller data-tag="Taller · Alto Suárez · minuto 37"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
+  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Error: `Cannot find SRID (9377) in spatial_ref_sys`. El contenedor del curso no lo trae.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 25 · Agregar EPSG:9377 a PostGIS {.taller data-tag="Taller · Alto Suárez · minuto 38"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:27px"}
+
+```sql
+INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
+SELECT 9377, 'EPSG', 9377,
+  '+proj=tmerc +lat_0=4 +lon_0=-73 +k=0.9992 +x_0=5000000 '
+  || '+y_0=2000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 '
+  || '+units=m +no_defs'
+WHERE NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = 9377);
+```
+
+```sql
+-- Repetir la transformación del paso 24
+SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
+  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `INSERT 0 1` y ahora la transformación da `POINT(4911419.75 2165799.51)`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 26 · EPSG:9377 en Neo4j {.taller data-tag="Taller · Alto Suárez · minuto 39"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:31px"}
+
+```cypher
+RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Error: `Unknown coordinate reference system: EPSG:9377`. No se puede agregar.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 27 · Cargar las vías sin partir {.taller data-tag="Taller · Alto Suárez · minuto 40"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:27px"}
+
+```sql
+CREATE SCHEMA IF NOT EXISTS topo;
+DROP TABLE IF EXISTS topo.vias_sin_partir;
+CREATE TABLE topo.vias_sin_partir (
+  id integer PRIMARY KEY, tipo_via integer, wkt text);
+\copy topo.vias_sin_partir FROM 'taller/datos_alto_suarez/vias.csv' CSV HEADER
+ALTER TABLE topo.vias_sin_partir ADD COLUMN geom geometry;
+UPDATE topo.vias_sin_partir SET geom = ST_GeomFromText(wkt, 9377);
+CREATE INDEX ON topo.vias_sin_partir USING gist (geom);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `COPY 2674`: las 2.674 líneas vehiculares del IGAC, en EPSG:9377.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 28 · Revisar la validez de las líneas {.taller data-tag="Taller · Alto Suárez · minuto 41"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:31px"}
+
+```sql
+SELECT count(*) AS lineas,
+       count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS invalidas,
+       count(*) FILTER (WHERE NOT ST_IsSimple(geom)) AS no_simples
+FROM topo.vias_sin_partir;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.674** líneas, **1** inválida (aviso `Too few points`) y **2** que se cruzan a sí mismas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 29 · Extremos que caen sobre otra línea {.taller data-tag="Taller · Alto Suárez · minuto 42"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:30px"}
+
+```sql
+WITH e AS (
+  SELECT id, ST_StartPoint(geom) AS p FROM topo.vias_sin_partir
+  UNION ALL
+  SELECT id, ST_EndPoint(geom) FROM topo.vias_sin_partir)
+SELECT count(*) AS extremos_sobre_otra_linea FROM e
+WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
+  WHERE l.id <> e.id AND ST_DWithin(l.geom, e.p, 0.1)
+    AND NOT ST_DWithin(ST_StartPoint(l.geom), e.p, 0.1)
+    AND NOT ST_DWithin(ST_EndPoint(l.geom), e.p, 0.1));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.606** extremos: dos vías se tocan, pero el grafo no tiene nodo ahí.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · extremos sin nodo en Ubaté {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_extremos_ubate.jpg){.captura}
+
+[Cada círculo es un extremo que cae en el interior de otra vía: dos vías se tocan sin un nodo que las una.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 30 · Contar componentes de la red sin partir {.taller data-tag="Taller · Alto Suárez · minuto 44"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+\i taller/sql/funcion_componentes.sql
+SELECT * FROM topo.componentes('topo.vias_sin_partir');
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.674** tramos, **4.841** nodos y **2.191** componentes; la mayor tiene **23** nodos.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 31 · Partir las vías con ST_Node {.taller data-tag="Taller · Alto Suárez · minuto 45"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+DROP TABLE IF EXISTS topo.vias_partidas;
+CREATE TABLE topo.vias_partidas AS
+SELECT row_number() OVER () AS id, d.geom
+FROM (SELECT (ST_Dump(ST_Node(ST_Collect(geom)))).geom
+      FROM topo.vias_sin_partir) AS d;
+
+SELECT * FROM topo.componentes('topo.vias_partidas');
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **5.242** tramos y **204** componentes; la principal tiene **4.226** nodos.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 32 · Componentes en Neo4j {.taller data-tag="Taller · Alto Suárez · minuto 46"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+CALL gds.wcc.stats('red_vial')
+YIELD componentCount
+RETURN componentCount
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **1** componente: Neo4j recibió la red ya corregida en PostGIS.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 33 · La vía frente a la recta en PostGIS {.taller data-tag="Taller · Alto Suárez · minuto 47"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:30px"}
+
+```sql
+SELECT count(*) AS tramos,
+  round((sum(a.longitud_m) / 1000)::numeric, 2) AS km,
+  round((sum(ST_Length(a.geom::geography)) / 1000)::numeric, 2)
+    AS km_elipsoide,
+  round((sum(ST_Distance(ST_StartPoint(a.geom)::geography,
+    ST_EndPoint(a.geom)::geography)) / 1000)::numeric, 2) AS km_rectas
+FROM pgr_dijkstra('SELECT id, source, target, longitud_m AS cost
+  FROM red.aristas', 1671, 3509) AS r
+JOIN red.aristas a ON a.id = r.edge;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **62** tramos, **43,77 km** sobre la vía y **37,96 km** sumando rectas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 34 · La recta en Neo4j {.taller data-tag="Taller · Alto Suárez · minuto 49"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:30px"}
+
+```cypher
+MATCH (o:Interseccion {id: 1671}), (d:Interseccion {id: 3509})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {sourceNode: o,
+  targetNode: d, relationshipWeightProperty: 'longitud_m'})
+YIELD totalCost, nodeIds
+WITH totalCost, [i IN nodeIds | gds.util.asNode(i)] AS r
+RETURN round(totalCost / 1000, 2) AS km,
+  round(reduce(s = 0.0, k IN range(0, size(r) - 2) |
+    s + point.distance(r[k].ubicacion, r[k + 1].ubicacion))
+    / 1000, 2) AS km_rectas
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **43,77 km** (viene del CSV) y **38,11 km** con `point.distance`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 35 · Isócronas de 30 y 60 minutos desde las sedes {.taller data-tag="Taller · Alto Suárez · minuto 51"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:27px"}
+
+```sql
+SELECT s.sede, u.minutos, count(*) AS nodos,
+  round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)
+    ::geography) / 1e6)::numeric) AS km2
+FROM (VALUES ('Chiquinquirá', 1671), ('Ubaté', 1682),
+             ('Ráquira', 3509)) AS s (sede, nodo)
+CROSS JOIN (VALUES (30), (60)) AS u (minutos)
+CROSS JOIN LATERAL pgr_drivingDistance('SELECT id, source, target,
+  tiempo_s AS cost FROM red.aristas', s.nodo, u.minutos * 60) AS d
+JOIN red.nodos n ON n.id = d.node
+GROUP BY 1, 2 ORDER BY 1, 2;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Chiquinquirá 341 y 414 nodos; Ráquira 841 y 911; Ubaté **1.938** y **2.753**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · isócronas desde las sedes {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_isocronas_sedes.jpg){.captura}
+
+[Polígonos de 30 y 60 minutos desde Chiquinquirá, Ubaté y Ráquira.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 36 · La misma cuenta en GDS desde Ubaté {.taller data-tag="Taller · Alto Suárez · minuto 54"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (o:Interseccion {id: 1682})
+CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
+  sourceNode: o, relationshipWeightProperty: 'tiempo_s'})
+YIELD totalCost
+RETURN count(*) AS recorridos,
+  sum(CASE WHEN totalCost <= 1800 THEN 1 ELSE 0 END) AS a_30_min,
+  sum(CASE WHEN totalCost <= 3600 THEN 1 ELSE 0 END) AS a_60_min
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **4.226** nodos recorridos (toda la red) para obtener **1.938** y **2.753**.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Comparación de tiempos {.taller data-tag="Taller · minuto 56"}
+
+| Red | Consulta | pgRouting | Neo4j GDS | Neo4j APOC |
+|:--|:--|--:|--:|--:|
+| Chapinero | Camino mínimo (pasos 7 a 9) | | | |
+| Chapinero | Isócrona de 5 min (pasos 11 y 12) | | | no aplica |
+| Alto Suárez | Ruta entre sedes (pasos 21 a 23) | | | |
+| Alto Suárez | Isócronas (pasos 35 y 36) | | | no aplica |
+
+::: {.esperado}
+Cada uno anota el tiempo que muestra `\timing` en psql y el que muestra Neo4j Browser bajo cada resultado.
+:::
+
+::: notes
+Tiempo: 2 min. Pedir a dos o tres compañeros que digan sus tiempos para el debate.
+:::
+
+## Limpieza del entorno {.taller data-tag="Taller · minuto 58"}
+
+[Terminal]{.donde .term}
+
+::: {.codigo style="--tam:30px"}
+```powershell
+docker stop contenedor_neo4j_tema04
+psql -d sig_db_unal -c "DROP DATABASE IF EXISTS bde_tema04;"
+psql -d sig_db_unal -c "DROP DATABASE IF EXISTS bde_tema04_as;"
+```
+:::
+
+::: {.esperado}
+Neo4j se detiene con sus datos guardados. Las bases solo se borran si no se van a conservar.
+:::
+
+## Debate {data-tag="Bloque 3 · 15 minutos"}
+
+::: {.panel}
+1. ¿Por qué pgRouting tarda casi lo mismo en una ruta de 1 km que en una de 7 km?
+2. Si la congestión cambia cada minuto, ¿qué estrategia de Neo4j conviene?
+3. ¿Qué pasos de la isócrona no se pudieron hacer dentro de Neo4j?
+:::
+
+::: notes
+Respuestas cortas en la sección 20 de la guía de estudio.
+:::
+
+## Debate {data-tag="Bloque 3 · 15 minutos"}
+
+::: {.panel}
+4. ¿Qué validaciones hace PostGIS sobre una red vial que Neo4j no puede hacer?
+5. Si la red del IGAC se cargara directo en Neo4j, ¿cómo se notaría que está fragmentada?
+6. En una red de montaña, ¿qué error se comete midiendo con la recta entre nodos?
+:::
+
+::: notes
+Respuestas cortas en la sección 20 de la guía de estudio.
+:::
+
+## Referencias {data-tag="Bibliografía"}
+
+::: {#refs}
+:::

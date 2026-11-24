@@ -1,0 +1,46 @@
+{
+  "chapinero_tiempo_s": {
+    "pares_e1": 40,
+    "replica_igual_a_pgrouting": 40,
+    "corregido_igual_a_dijkstra": 40,
+    "pares_al_azar": 2000,
+    "pares_no_optimos": 76,
+    "porcentaje_no_optimos": 3.8,
+    "exceso_mediano_pct": 2.6,
+    "exceso_maximo_pct": 17.48,
+    "fallas_del_corregido": 0
+  },
+  "chapinero_longitud_m": {
+    "pares_e1": 40,
+    "replica_igual_a_pgrouting": 40,
+    "corregido_igual_a_dijkstra": 40,
+    "pares_al_azar": 2000,
+    "pares_no_optimos": 115,
+    "porcentaje_no_optimos": 5.8,
+    "exceso_mediano_pct": 0.39,
+    "exceso_maximo_pct": 17.54,
+    "fallas_del_corregido": 0
+  },
+  "alto_suarez_tiempo_s": {
+    "pares_e1": 80,
+    "replica_igual_a_pgrouting": 80,
+    "corregido_igual_a_dijkstra": 80,
+    "pares_al_azar": 2000,
+    "pares_no_optimos": 12,
+    "porcentaje_no_optimos": 0.6,
+    "exceso_mediano_pct": 1.83,
+    "exceso_maximo_pct": 31.94,
+    "fallas_del_corregido": 0
+  },
+  "alto_suarez_longitud_m": {
+    "pares_e1": 80,
+    "replica_igual_a_pgrouting": 80,
+    "corregido_igual_a_dijkstra": 80,
+    "pares_al_azar": 2000,
+    "pares_no_optimos": 35,
+    "porcentaje_no_optimos": 1.8,
+    "exceso_mediano_pct": 1.08,
+    "exceso_maximo_pct": 9.37,
+    "fallas_del_corregido": 0
+  }
+}
