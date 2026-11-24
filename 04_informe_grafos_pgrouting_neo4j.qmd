@@ -113,21 +113,43 @@ La primera pregunta requiere una precisión: pgRouting no resuelve las rutas con
 
 ### Conjunto de datos
 
-Se usaron tres redes viales vehiculares de OpenStreetMap, anidadas para que el tamaño fuera la única variable que cambia entre ellas (@tbl-escalas-red). Las dos primeras se descargaron con OSMnx [@boeing2017] mediante la API Overpass, con el filtro de red vehicular (`network_type="drive"`). Para la tercera, los servidores públicos de Overpass no respondieron una consulta de ese tamaño, y la red se extrajo del archivo de Colombia publicado por Geofabrik, aplicando el mismo filtro y los mismos pasos posteriores de OSMnx: recorte al polígono, simplificación del grafo y conservación del mayor componente débilmente conexo.
+Se usaron tres redes viales vehiculares urbanas de OpenStreetMap, anidadas para que el tamaño fuera la única variable que cambia entre ellas, y una red rural del IGAC como contraste (@tbl-escalas-red). Las dos primeras se descargaron con OSMnx [@boeing2017] mediante la API Overpass, con el filtro de red vehicular (`network_type="drive"`). Para la tercera, los servidores públicos de Overpass no respondieron una consulta de ese tamaño, y la red se extrajo del archivo de Colombia publicado por Geofabrik, aplicando el mismo filtro y los mismos pasos posteriores de OSMnx: recorte al polígono, simplificación del grafo y conservación del mayor componente débilmente conexo.
 
 | Escala | Región | Fuente | Nodos | Aristas | Longitud (km) |
 |:--|:--|:--|--:|--:|--:|
 | `s` | Chapinero, Bogotá | Overpass | 1.530 | 2.964 | 277,6 |
 | `m` | Bogotá D. C. | Overpass | 59.314 | 148.177 | 10.988,4 |
 | `l` | Bogotá D. C. y Cundinamarca | Geofabrik (corte 16/11/2026) | 120.854 | 297.809 | 52.992,9 |
+| Alto Suárez | Unidad hidrográfica del río Alto Suárez | IGAC 1:25.000 | 4.226 | 9.626 | 5.315,2 |
 
-: Redes viales utilizadas en las tres escalas del experimento {#tbl-escalas-red}
+: Redes viales utilizadas en los experimentos. La longitud es la suma de las aristas dirigidas: en las vías de doble sentido cada tramo se cuenta dos veces (en el Alto Suárez, 2.657,6 km de vía) {#tbl-escalas-red}
 
-Cada arista es un arco dirigido con dos pesos: longitud en metros y tiempo de recorrido en segundos, este último calculado por OSMnx a partir de la velocidad máxima de la vía o, en su defecto, de la velocidad típica de su categoría. Los mismos archivos CSV de nodos y aristas alimentan a ambos motores, de modo que cualquier diferencia medida se debe al motor y no a los datos. Las auditorías de carga confirmaron, en las tres escalas, el mismo número de nodos, de aristas y de kilómetros en PostgreSQL y en Neo4j, sin geometrías inválidas.
+Cada arista es un arco dirigido con dos pesos: longitud en metros y tiempo de recorrido en segundos, este último calculado por OSMnx a partir de la velocidad máxima de la vía o, en su defecto, de la velocidad típica de su categoría. Los mismos archivos CSV de nodos y aristas alimentan a ambos motores, de modo que cualquier diferencia medida se debe al motor y no a los datos. Las auditorías de carga confirmaron, en todas las redes, el mismo número de nodos, de aristas y de kilómetros en PostgreSQL y en Neo4j, sin geometrías inválidas.
+
+En este informe, un *tramo* es el segmento de vía entre dos nodos, sin sentido de circulación, y una *arista* es un tramo con sentido, del nodo origen (`source`) al nodo destino (`target`), con un costo asociado. Cada fila de `red.aristas` y cada relación `TRAMO` de Neo4j es una arista.
+
+#### Red rural del Alto Suárez
+
+Como contraste con las redes urbanas se preparó la red vial de la unidad hidrográfica del río Alto Suárez (1.926 km², entre Ubaté, Chiquinquirá y Ráquira), a partir de la base vectorial 1:25.000 del IGAC [@igac25k], en MAGNA-SIRGAS. La capa original no permite calcular rutas: en la mayoría de los cruces, el extremo de un tramo cae sobre el interior de otro sin que este tenga un vértice en ese punto, y al unir los tramos solo por sus extremos la red completa queda dividida en 7.231 componentes. Después de partir los tramos en los cruces con `ST_Node` [@postgisdocs] quedan 486 componentes, y la principal reúne el 97 % de la red.
+
+Para el ruteo se tomaron las vías vehiculares (TIPO_VIA 1 a 6, sin caminos ni senderos), se conservó la componente principal, que incluye las tres sedes, y se asignó a cada tipo de vía la velocidad de diseño del Manual de Diseño Geométrico de Carreteras del INVIAS [@invias2008], con una equivalencia conservadora entre la clasificación del IGAC, basada en superficie y ancho, y la del INVIAS, basada en función (@tbl-velocidad-tipo-via). Como la capa no registra sentido de circulación, cada tramo se exporta como dos aristas. La preparación la realiza `codigo/01b_preparar_red_igac.py`, que escribe los mismos CSV que el resto del flujo.
+
+| TIPO_VIA | Descripción IGAC | Equivalencia INVIAS | Velocidad (km/h) |
+|:-:|:--|:--|:-:|
+| 1 | Pavimentada, dos o más carriles | Primaria de una calzada o secundaria | 60 |
+| 2 | Sin pavimentar, dos o más carriles | Secundaria | 40 |
+| 3 | Pavimentada angosta | Terciaria | 40 |
+| 4 | Sin pavimentar angosta, en afirmado | Terciaria | 30 |
+| 5 | Placa huella | Terciaria veredal de bajo tránsito | 20 |
+| 6 | Carreteable sin afirmado | No incluida en el manual (supuesto) | 15 |
+
+: Velocidad de diseño asignada por tipo de vía en el Alto Suárez {#tbl-velocidad-tipo-via}
+
+La velocidad de diseño es un máximo, por lo que los tiempos de recorrido son optimistas; esto no afecta la comparación, porque ambos motores usan los mismos pesos.
 
 ### Entorno de ejecución
 
-Ambos motores se ejecutaron en contenedores Docker sobre un mismo equipo con Windows y Docker Desktop (@tbl-entorno-ejecucion).
+Ambos motores se ejecutaron en contenedores Docker sobre Windows y Docker Desktop, en dos equipos (@tbl-entorno-ejecucion). El equipo A midió las tres escalas de OpenStreetMap; el equipo B midió el Alto Suárez, E4 y E5, y repitió Chapinero para que el contraste urbano-rural se compare en un mismo equipo. Las cifras absolutas no se comparan entre equipos.
 
 | Componente | Versión | Configuración relevante |
 |:--|:--|:--|
@@ -138,7 +160,8 @@ Ambos motores se ejecutaron en contenedores Docker sobre un mismo equipo con Win
 | Graph Data Science | 2.13.2 | Edición comunitaria |
 | APOC | Core, incluido en la imagen de Neo4j | |
 | Python y bibliotecas | 3.13; psycopg2 2.9.13; neo4j 6.4.1; OSMnx 2.1.2; pyosmium 4.3.2 | Cliente de medición |
-| Equipo | AMD Ryzen 5 4600H (6 núcleos, 12 hilos), 24 GB de RAM | WSL 2 limitado a 10 GB; archivo de paginación de 16 a 32 GB |
+| Equipo A | AMD Ryzen 5 4600H (6 núcleos, 12 hilos), 24 GB de RAM | WSL 2 limitado a 10 GB; archivo de paginación de 16 a 32 GB |
+| Equipo B | 20 hilos lógicos <!-- completar procesador, RAM y memoria asignada a Neo4j --> | Configuración por defecto de Docker Desktop |
 
 : Versiones y configuración del entorno contenerizado {#tbl-entorno-ejecucion}
 
@@ -148,11 +171,11 @@ El archivo de paginación de Windows se amplió desde 2 GB porque, con el valor 
 
 | Código | Experimento | Variable independiente | Métrica principal | Estado |
 |:--|:--|:--|:--|:--|
-| E1 | Camino mínimo | Escala de la red, distancia y algoritmo | Latencia en el servidor y en el cliente | Medido en `s`, `m` y `l` |
-| E2 | Isócronas | Umbral de tiempo (10, 20 y 30 min) | Tiempo hasta el polígono | Medido en `l` |
-| E3 | Pesos dinámicos | Radio afectado y tipo de cambio | Tiempo hasta una ruta correcta | Medido en `l` |
-| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 | No ejecutado |
-| E5 | Precisión e integridad | Topología, CRS y tipo geométrico | Capacidades y errores detectados | Caso del Alto Suárez |
+| E1 | Camino mínimo | Red, distancia y algoritmo | Latencia en el servidor y en el cliente | `s`, `m`, `l` (A); `s`, Alto Suárez (B) |
+| E2 | Isócronas | Umbral de tiempo | Tiempo hasta el polígono | `l` (A); Alto Suárez (B) |
+| E3 | Pesos dinámicos | Radio afectado y tipo de cambio | Tiempo hasta una ruta correcta | `l` (A); Alto Suárez (B) |
+| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 | Alto Suárez (B) |
+| E5 | Precisión e integridad | Topología, CRS y tipo geométrico | Capacidades y errores detectados | Alto Suárez y Chapinero (B) |
 
 : Batería de experimentos del proyecto {#tbl-experimentos}
 
@@ -201,6 +224,39 @@ A\* no mejoró a Dijkstra en ningún motor (@tbl-e1-algoritmos). En pgRouting, e
 
 `pgr_bdDijkstra`, el Dijkstra bidireccional de pgRouting, devolvió rutas más costosas que la óptima en 33 de 400 evaluaciones (8 %), distribuidas en las tres escalas y los dos pesos, con excesos de hasta 7 % sobre el costo óptimo. El error es determinista y se reprodujo en pgRouting 3.6.1 y 4.0.0 con los mismos pares. Dijkstra, A\*, GDS y APOC coincidieron en todos los casos.
 
+La causa está en la lógica con la que pgRouting define el punto de encuentro de las dos búsquedas y el momento de detenerse. Solo acepta como punto de encuentro un nodo que ya cerraron ambas búsquedas, de modo que no evalúa una ruta óptima que pase de una búsqueda a la otra por una arista cuyos extremos cerró cada búsqueda por su lado (@fig-bddijkstra-caso). Además, se detiene al encontrar un segundo nodo común más costoso que el primero, mientras que el criterio de referencia se detiene cuando la suma de los costos de los dos frentes alcanza el mejor costo encontrado. El guion `caso_alto_suarez/codigo/02_analisis_bddijkstra.py` reproduce la lógica de pgRouting y obtiene el mismo costo que `pgr_bdDijkstra` en los 240 pares medidos en las redes de Chapinero y del Alto Suárez, incluidos los que difieren; con el criterio de referencia, el costo coincide con el de Dijkstra en todos.
+
+![Par del Alto Suárez con peso de longitud en el que `pgr_bdDijkstra` no es óptimo: la ruta óptima pasa por una arista cuyos extremos cerró cada búsqueda por su lado.](caso_alto_suarez/figuras/bddijkstra_caso.png){#fig-bddijkstra-caso}
+
+| Red | Peso | Pares no óptimos (de 2.000 al azar) | Exceso mediano | Exceso máximo |
+|:--|:--|--:|--:|--:|
+| Chapinero | Tiempo | 76 (3,8 %) | 2,6 % | 17,5 % |
+| Chapinero | Longitud | 115 (5,8 %) | 0,4 % | 17,5 % |
+| Alto Suárez | Tiempo | 12 (0,6 %) | 1,8 % | 31,9 % |
+| Alto Suárez | Longitud | 35 (1,8 %) | 1,1 % | 9,4 % |
+
+: Frecuencia de rutas no óptimas con `pgr_bdDijkstra` en 2.000 pares al azar por red y peso {#tbl-bddijkstra-frecuencia}
+
+El resultado no óptimo es más frecuente en la malla urbana, donde existen muchas rutas de costo similar, y menos frecuente pero de mayor exceso en la red rural, donde la alternativa suele ser un desvío largo.
+
+#### Contraste urbano y rural
+
+En un mismo equipo (B), Chapinero y el Alto Suárez muestran el punto de cruce entre los dos motores (@tbl-e1-urbano-rural, @fig-e1-urbano-rural): con 2.964 aristas gana pgRouting y con 9.626 gana GDS, de modo que el cambio de ventaja ocurre entre unas 3.000 y unas 10.000 aristas. En el servidor, pgRouting pasa de 1,2 a 4,7 ms, casi en proporción al número de aristas, y GDS de 1 a 3 ms.
+
+| Motor | Algoritmo | Chapinero (2.964 aristas) | Alto Suárez (9.626 aristas) |
+|:--|:--|--:|--:|
+| pgRouting | Dijkstra | 1,79 | 5,41 |
+| pgRouting | Dijkstra bidireccional | 1,78 | 5,49 |
+| pgRouting | A\* | 1,86 | 5,67 |
+| Neo4j GDS | Dijkstra | 2,62 | 4,66 |
+| Neo4j GDS | A\* | 3,05 | 5,26 |
+
+: Latencia mediana desde el cliente en ms, peso de tiempo, equipo B {#tbl-e1-urbano-rural}
+
+![Latencia de camino mínimo según la distancia en Chapinero y en el Alto Suárez, equipo B.](caso_alto_suarez/figuras/e1_chapinero_vs_alto_suarez.png){#fig-e1-urbano-rural}
+
+En el Alto Suárez, la distancia entre origen y destino casi no modifica la latencia de GDS, aun en rutas de 64 a 128 km, a diferencia de Bogotá, donde pasó de 6 a 33 ms: con pocas aristas, la búsqueda recorre casi toda la red en cualquier caso.
+
 ### Isócronas (E2)
 
 Las isócronas son el único caso en que pgRouting fue más rápido en la red grande, entre 4 y 5,5 veces frente a GDS Dijkstra (@fig-e2-isocronas, @tbl-e2-isocronas).
@@ -219,6 +275,12 @@ La diferencia se explica por el diseño de las funciones. `pgr_drivingDistance` 
 
 Neo4j tampoco construye polígonos ni calcula áreas. En el experimento, el polígono se construyó en el cliente con shapely, con la misma operación de GEOS que usa PostGIS, en 15 a 47 ms, y las áreas coincidieron exactamente con las de PostGIS. En 2 de las 30 isócronas, GDS incluyó un nodo más que pgRouting entre más de 37.000, un nodo en el borde del umbral, probablemente por redondeo al sumar los costos en distinto orden; el área no cambió.
 
+En el Alto Suárez se calcularon isócronas de 30, 60 y 90 minutos desde las tres sedes (umbrales mayores, por las velocidades bajas y las distancias largas de la red rural), con cinco repeticiones. pgRouting obtuvo el menor tiempo en los nueve casos, entre 8 y 26 ms, frente a 35 a 97 ms de GDS Dijkstra con el polígono en el cliente y unos 800 ms de Delta-Stepping. Los dos motores alcanzaron los mismos nodos en las 45 mediciones, con áreas idénticas (@fig-e2-sedes). En 90 minutos, Ubaté alcanza 1.335 km², mientras que Ráquira, rodeada de placa huella y carreteable, cubre 88 km² en 30 minutos.
+
+![Isócronas de 30, 60 y 90 minutos desde las sedes del Alto Suárez.](caso_alto_suarez/figuras/e2_isocronas_sedes.png){#fig-e2-sedes}
+
+El polígono es una envolvente cóncava de los nodos alcanzados, que cubre zonas sin vías entre ellos; su área es, por tanto, una aproximación del territorio alcanzable. Además, la envolvente de un umbral mayor no siempre contiene a la de uno menor, aunque los nodos sí estén contenidos: el umbral con el que `ST_ConcaveHull` retira triángulos depende de cada conjunto de puntos. En Ubaté, la envolvente de 60 minutos excluye un borde de 3,5 km² que la de 30 minutos sí cubría.
+
 ### Pesos dinámicos (E3)
 
 En cada escenario se calculó la ruta óptima de un par origen-destino de 4 a 32 km y se afectaron todas las aristas que salen de nodos situados a 0,5, 2 o 5 km del punto medio de esa ruta, con congestión (tiempo × 3) o cierre (tiempo × 10.000, que en la práctica excluye las vías sin aislar nodos ni usar costos negativos, que GDS no admite). Se midió el tiempo total hasta obtener la ruta correcta con los costos nuevos (@fig-e3-pesos, @tbl-e3-pesos).
@@ -236,6 +298,17 @@ En cada escenario se calculó la ruta óptima de un par origen-destino de 4 a 32
 
 Se esperaba que pgRouting recuperara terreno en este escenario, porque lee los costos actuales en cada consulta, mientras que GDS debe volver a proyectar el grafo. No ocurrió: con Neo4j en funcionamiento, la reproyección de la red grande tardó unos 100 ms (p95 de 124 ms), menos que la consulta de pgRouting (unos 410 ms). APOC, que no necesita reproyectar, fue la estrategia más rápida en los cambios pequeños (11 de los 20 escenarios de 0,5 km), y GDS en los de 2 y 5 km (31 de 40). pgRouting fue la más rápida en 1 de los 60 escenarios.
 
+En el Alto Suárez el resultado se invierte (@tbl-e3-alto-suarez): pgRouting obtiene el menor tiempo en todos los radios, porque su consulta sobre 9.626 aristas tarda pocos milisegundos, mientras que volver a proyectar el grafo en GDS toma unos 15 ms, más que la consulta misma. APOC, que lee los costos directamente de la base, queda cerca de pgRouting. La conveniencia de cada estrategia ante pesos dinámicos depende, por tanto, del tamaño de la red.
+
+| Estrategia | Radio 0,5 km (22 aristas) | Radio 2 km (186) | Radio 5 km (1.234) | Correctas |
+|:--|--:|--:|--:|--:|
+| pgRouting: UPDATE + consulta | 9,4 | 10,1 | 15,2 | 60 de 60 |
+| Neo4j APOC: SET + consulta sobre la base | 11,2 | 14,2 | 19,9 | 60 de 60 |
+| Neo4j GDS: SET + reproyección + consulta | 26,1 | 28,4 | 32,7 | 60 de 60 |
+| Neo4j GDS sin volver a proyectar | 10,0 | 12,6 | 19,0 | **0 de 60** |
+
+: Tiempo mediano hasta una ruta correcta en el Alto Suárez, en milisegundos medidos desde el cliente, equipo B {#tbl-e3-alto-suarez}
+
 El costo de actualizar los datos crece con el número de aristas afectadas en ambos motores: con unas 24.000 aristas, el UPDATE de PostgreSQL tardó unos 570 ms, porque escribe una nueva versión de cada fila y mantiene los índices de la tabla, y el SET de Neo4j unos 440 ms.
 
 El resultado más relevante para la segunda pregunta es la fila final: **consultar la proyección de GDS sin volver a proyectar devolvió una ruta incorrecta en los 60 escenarios, sin ninguna advertencia.** El costo informado subestimó el real entre 5 % y 48 % en congestión y hasta casi 100 % en cierres, es decir, la ruta recomendada atravesaba vías cerradas.
@@ -244,11 +317,63 @@ En los cierres de 5 km, el origen o el destino suelen quedar dentro de la zona c
 
 ### Concurrencia (E4)
 
-<!-- No ejecutado. Si no se ejecuta, retirar del informe y de la tabla de experimentos, o dejarlo como trabajo futuro. -->
+E4 se midió en el Alto Suárez con `codigo/09_concurrencia.py`: para 1, 4, 16 y 32 clientes simultáneos, cada uno en su propio hilo y con su propia conexión, se solicitan rutas (Dijkstra, peso de tiempo) de forma continua entre pares tomados al azar de una lista fija de 500, con 3 s de calentamiento y 20 s de medición, en el equipo B (20 hilos lógicos). Antes de medir se verificó que ambos motores obtuvieran el mismo costo en 30 pares (@tbl-e4, @fig-e4).
+
+| Clientes | pgRouting (consultas/s) | pgRouting p95 (ms) | Neo4j GDS (consultas/s) | Neo4j GDS p95 (ms) |
+|--:|--:|--:|--:|--:|
+| 1 | 170 | 7,9 | 489 | 2,9 |
+| 4 | 630 | 7,2 | 1.173 | 5,6 |
+| 16 | 1.642 | 12,9 | 1.550 | 19,2 |
+| 32 | 1.180 (32 errores) | 40,0 | 1.538 | 40,4 |
+
+: Consultas por segundo y latencia p95 con varios clientes simultáneos, Alto Suárez, equipo B {#tbl-e4}
+
+![Consultas por segundo y latencia con varios clientes simultáneos en el Alto Suárez.](caso_alto_suarez/figuras/e4_concurrencia.png){#fig-e4}
+
+Con pocos clientes, GDS resuelve más consultas por segundo, por la misma razón que en E1. Con 16 clientes, pgRouting lo supera: cada conexión de PostgreSQL es un proceso independiente que construye su grafo en su propio núcleo, y su rendimiento crece casi en proporción al número de clientes. GDS se estabiliza en unas 1.540 consultas por segundo desde 16 clientes, sin errores.
+
+Con 32 clientes, en las dos corridas, un proceso de PostgreSQL terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`, el servidor se reinició y 32 consultas fallaron. La misma consulta funciona de forma individual y con 1, 4 y 16 clientes, por lo que la falla apunta a pgRouting 4.0.0 con muchas consultas simultáneas. Neo4j soportó la misma carga sin errores. <!-- Pendiente: guardar el fragmento del registro de PostgreSQL y repetir la prueba en el equipo A. -->
 
 ### Precisión métrica e integridad topológica (E5)
 
-<!-- Sección del caso del Alto Suárez (red vial IGAC 1:25.000): diagnóstico de topología antes y después de ST_Node, manejo de EPSG:9377 en cada motor y comparación con Simple Features. -->
+E5 se midió con `codigo/08_precision_topologia.py` sobre la red vehicular del Alto Suárez sin corregir, cargada en un esquema aparte de PostGIS y con etiquetas aparte en Neo4j, que se eliminan al terminar.
+
+#### Integridad topológica
+
+| Revisión (red vehicular sin corregir, 2.674 líneas) | PostGIS | Neo4j |
+|:--|--:|--:|
+| Líneas inválidas (de longitud cero) | 1 | No lo puede revisar |
+| Líneas que se cruzan a sí mismas | 2 | No lo puede revisar |
+| Extremos sobre el interior de otra línea, sin nodo en el cruce | 2.606 | No lo puede revisar |
+| Componentes de la red tal como viene | 2.191 | 2.191 |
+| Extremos colgantes tal como viene | 4.494 | 4.498 |
+| Componentes después de corregir | 204 (`ST_Node`) | No tiene cómo corregir |
+
+: Integridad topológica de la red vehicular del Alto Suárez en los dos motores {#tbl-e5-topologia}
+
+![Componentes de la red vehicular del Alto Suárez tal como viene y después de partirla en los cruces.](caso_alto_suarez/figuras/e5_topologia.png){#fig-e5-topologia}
+
+Ambos motores detectan el síntoma: la red sin corregir está dividida en 2.191 componentes, que Neo4j obtiene con el algoritmo de componentes conexas de GDS; la diferencia de cuatro extremos colgantes se debe a la forma en que cada consulta cuenta los bucles. Solo PostGIS identifica la causa, porque para saber que un extremo cae sobre el interior de otro tramo hay que compararlo con la línea completa, y en Neo4j la relación no tiene geometría. Y solo PostGIS corrige la red, con `ST_Node`. <!-- Pendiente: repetir con el complemento Neo4j Spatial, que almacena geometrías de línea y tiene funciones de intersección, para establecer cuánto de esta tabla puede resolver. -->
+
+#### Precisión métrica
+
+Neo4j usa la longitud que llega en el CSV, calculada en PostGIS; por su cuenta solo podría medir la recta entre los dos nodos (`point.distance`), porque no conoce la forma de la vía (@tbl-e5-precision).
+
+| Medida | Alto Suárez | Chapinero |
+|:--|--:|--:|
+| Razón mediana entre la vía y la recta | 1,071 | 1,000 |
+| Razón en el percentil 95 | 1,668 | 1,208 |
+| Longitud que se pierde midiendo con rectas | 16,9 % | 4,9 % |
+
+: Longitud de la vía frente a la recta entre sus nodos {#tbl-e5-precision}
+
+En Chapinero, la mitad de los tramos son rectos entre cruces y medir con rectas pierde el 4,9 % de la longitud; en el Alto Suárez, las vías de montaña son curvas y se pierde el 16,9 %. Entre las sedes, las rutas medidas con rectas resultan entre 9,5 % y 13,0 % más cortas que sobre la línea (@fig-e5-precision). Las diferencias de modelo de la Tierra son menores: la esfera de `point.distance` da una mediana de 0,34 % más que la misma recta sobre el elipsoide, y el plano EPSG:9377 un 0,07 % menos, por el factor de escala de la proyección.
+
+![Ruta entre dos sedes del Alto Suárez y longitud perdida al medir con rectas, por tipo de vía.](caso_alto_suarez/figuras/e5_precision.png){#fig-e5-precision}
+
+#### Sistemas de referencia
+
+Neo4j rechaza un punto en EPSG:9377 (MAGNA-SIRGAS Origen Nacional, el sistema oficial de Colombia) con el error "Unknown coordinate reference system": sus puntos solo admiten WGS 84 y coordenadas cartesianas, en 2D y 3D. Las coordenadas en 9377 pueden guardarse como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas. En PostGIS, el contenedor del curso no incluía EPSG:9377 en `spatial_ref_sys`, y agregarlo fue una instrucción `INSERT`; en Neo4j no es posible agregar un sistema de referencia.
 
 ## Discusión
 
@@ -256,17 +381,19 @@ En los cierres de 5 km, el origen o el destino suelen quedar dentro de la zona c
 
 **Primera pregunta.** La adyacencia libre de índices de Neo4j supera a pgRouting por uno a dos órdenes de magnitud en caminos mínimos, pero la magnitud depende de dos factores que la pregunta no menciona: el tamaño de la red y la forma en que Neo4j recorre el grafo. Recorriendo el almacenamiento directamente (APOC), la ventaja es de unas 125 veces en rutas cortas, pero desaparece en rutas de más de 64 km. La ventaja sostenida, de 13 a 18 veces en la mediana, proviene de la proyección en memoria de GDS, no solo del modelo de almacenamiento. Por el lado relacional, el costo de pgRouting no se debe a índices GiST ni a consultas recursivas, sino a reconstruir el grafo completo en cada consulta, lo que explica que su tiempo crezca con el tamaño de la red y casi no dependa de la longitud de la ruta. Los resultados apoyan la primera hipótesis, con un matiz: en las consultas que pgRouting puede acotar, como las isócronas, la ventaja se invierte.
 
-**Segunda pregunta.** Dos resultados de este informe ilustran limitaciones del modelo de grafos de propiedades frente a un motor objeto-relacional. Neo4j no construye polígonos ni calcula áreas, por lo que esos pasos deben hacerse fuera del motor. Y la proyección de GDS, que es la fuente de su ventaja en rendimiento, es una copia no transaccional que puede devolver rutas incorrectas sin advertirlo. <!-- Completar con E5: integridad topológica de la red IGAC y manejo de CRS. -->
+**Segunda pregunta.** Dos resultados de este informe ilustran limitaciones del modelo de grafos de propiedades frente a un motor objeto-relacional. Neo4j no construye polígonos ni calcula áreas, por lo que esos pasos deben hacerse fuera del motor. Y la proyección de GDS, que es la fuente de su ventaja en rendimiento, es una copia no transaccional que puede devolver rutas incorrectas sin advertirlo. E5 agrega tres limitaciones más. En integridad topológica, Neo4j detecta que la red está fragmentada, pero no puede identificar por qué ni corregirla, porque sus relaciones no tienen geometría: PostGIS encontró 2.606 cruces sin nodo y los resolvió con `ST_Node`. En precisión métrica, Neo4j depende de longitudes calculadas fuera del motor; con sus propias funciones solo mediría rectas entre nodos, lo que subestima la red rural en un 17 %. Y en sistemas de referencia, no admite el sistema oficial de Colombia. Los resultados apoyan la segunda hipótesis: la corrección del grafo en Neo4j depende de una preparación previa en un motor que implemente los estándares de OGC.
 
 **Cuándo conviene cada motor.**
 
 - **Neo4j con GDS:** muchas consultas de ruta sobre una red mediana o grande que cambia poco, o cuyos cambios pueden agruparse antes de reproyectar.
 - **Neo4j con APOC:** rutas cortas sobre datos que cambian con frecuencia, cuando no conviene mantener una proyección.
-- **pgRouting:** redes pequeñas, áreas de servicio e isócronas, consultas que combinan rutas con análisis espacial en SQL, y escenarios en los que la consistencia con los datos actuales es obligatoria.
+- **pgRouting:** redes pequeñas (por debajo de unas 3.000 a 10.000 aristas), incluso con costos que cambian; áreas de servicio e isócronas; consultas que combinan rutas con análisis espacial en SQL, y escenarios en los que la consistencia con los datos actuales es obligatoria. En concurrencia escala bien con los núcleos disponibles, aunque con 32 clientes `pgr_dijkstra` provocó caídas del servidor en pgRouting 4.0.0.
+- **PostGIS antes de cualquier motor de grafos:** la validación y corrección topológica, el cálculo de longitudes sobre la geometría y el manejo de sistemas de referencia nacionales.
 
 **Amenazas a la validez.**
 
-- Un solo equipo y una sola ejecución por escala; los valores absolutos dependen del hardware.
+- Dos equipos de medición, con una sola ejecución por red; los valores absolutos dependen del hardware y no se comparan entre equipos.
+- E4 y E5 se midieron solo en la red del Alto Suárez, y el complemento Neo4j Spatial no se evaluó.
 - La latencia del servidor en Neo4j tiene resolución de 1 ms.
 - GDS se ejecutó en su edición comunitaria, que limita el paralelismo.
 - No se ajustaron parámetros de los motores, como `delta` en Delta-Stepping o el `fillfactor` de la tabla de aristas en PostgreSQL.

@@ -46,10 +46,10 @@ La comparación se hace en tres niveles:
 | Código | Experimento | Estado |
 |:--|:--|:--|
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
-| E2 | Isócronas de 10, 20 y 30 minutos | Medido en escala `l` |
-| E3 | Pesos dinámicos (cierres y congestión) | Medido en escala `l` |
-| E4 | Concurrencia (1, 4, 16, 32 clientes) | Por hacer |
-| E5 | Precisión métrica e integridad topológica frente a OGC | Por hacer |
+| E2 | Isócronas | Medido en `l` y en el Alto Suárez (desde las sedes) |
+| E3 | Pesos dinámicos (cierres y congestión) | Medido en `l` y en el Alto Suárez |
+| E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez (`09_concurrencia.py`) |
+| E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`); falta Neo4j Spatial |
 
 ## Bitácora de resultados
 
@@ -298,6 +298,19 @@ mediana en el servidor (ms):
   rápida como GDS en rutas cortas y unas 125 veces más rápida que pgRouting, pero crece
   mucho con la distancia y pierde frente a pgRouting desde unos 64 km. La proyección en
   memoria de GDS mantiene la ventaja en todo el rango. APOC acertó en los 90 pares.
+
+### 2026-11-23: integración del caso Alto Suárez
+
+- Se unió la rama `caso-alto-suarez` (red IGAC 1:25.000 con velocidades del INVIAS,
+  E1 a E5 en el Alto Suárez, taller con la mitad rural y diapositivas) y su contenido
+  se integró en el informe principal. Los resultados del caso están en
+  `caso_alto_suarez/README.md`.
+- Se retiraron del repositorio las páginas HTML compiladas; se generan con
+  `quarto render` en `_salida/`.
+- Pendientes: probar Neo4j Spatial en E5; completar los datos del equipo B en la tabla
+  de entorno; guardar el registro de PostgreSQL de la caída con 32 clientes y repetir
+  la prueba en el equipo A; quitar las imágenes duplicadas entre `figuras_clase/`,
+  `taller/figuras/` y `caso_alto_suarez/figuras/`.
 
 ## Escalas m y l
 
