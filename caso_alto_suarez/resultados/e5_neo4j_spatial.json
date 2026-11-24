@@ -1,0 +1,50 @@
+{
+  "sistemas_referencia": {
+    "procedimientos_del_complemento": 43,
+    "sistemas_de_las_capas": [
+      "WGS84(DD)"
+    ],
+    "capa_de_puntos_en_epsg_9377": "rechazada: Failed to invoke procedure `spatial.addPointLayer`: Caused by: java.lang.IllegalArgumentException: Unsupported CRS name: EPSG:9377",
+    "shapefile_igac": {
+      "importacion": "10133 geometrías",
+      "sistema_guardado_en_la_capa": "MAGNA_Colombia_Bogota",
+      "leer_la_geometria_en_cypher": "rechazada: Failed to invoke function `spatial.decodeGeometry`: Caused by: java.lang.IllegalArgumentException: Cypher type system does not support CRS: MAGNA_Colombia_Bogota",
+      "intersects_en_coordenadas_planas": "2 líneas",
+      "withinDistance_50_m_de_un_punto_a_10_m_de_una_via": "0 líneas"
+    },
+    "funciones_de_transformacion": []
+  },
+  "integridad": {
+    "lineas": 2674,
+    "carga_ms": 1496.2,
+    "lineas_aceptadas": 2674,
+    "lineas_rechazadas": [],
+    "validacion_postgis": {
+      "invalidas": 1,
+      "se_cruzan_a_si_mismas": 2
+    },
+    "funciones_para_validar": [],
+    "funciones_para_partir_o_nodar": [],
+    "extremos_postgis_ms": 39.2,
+    "extremos_neo4j_spatial_ms": 176926.0,
+    "extremos_sobre_otra_linea": {
+      "postgis": 2606,
+      "neo4j_spatial": 2606,
+      "en_los_dos": 2606,
+      "solo_postgis": [],
+      "solo_neo4j": []
+    }
+  },
+  "precision": {
+    "longitud_total_km": {
+      "postgis_st_length": 2917.768,
+      "neo4j_spatial_cypher": 2917.768
+    },
+    "maxima_diferencia_por_linea_m": 0.0,
+    "funciones_de_longitud_o_distancia": [],
+    "withinDistance_punto_a_10_m_de_la_linea_1": {
+      "lineas_a_menos_de_1_km": 0,
+      "distancia_que_reporta_km": 1111.949
+    }
+  }
+}
