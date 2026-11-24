@@ -1,0 +1,14 @@
+> 2026-11-23 07:00:33.683 UTC [166] LOG:  client backend (PID 31091) was terminated by signal 11: Segmentation fault
+> 2026-11-23 07:00:33.683 UTC [166] DETAIL:  Failed process was running: 
+  	    SELECT max(agg_cost) FROM pgr_dijkstra(
+  	        'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
+> 2026-11-23 07:00:33.694 UTC [166] LOG:  all server processes terminated; reinitializing
+  2026-11-23 07:00:33.729 UTC [31106] LOG:  database system was interrupted; last known up at 2026-11-23 06:50:29 UTC
+  2026-11-23 07:00:34.085 UTC [31106] LOG:  database system was not properly shut down; automatic recovery in progress
+> 2026-11-23 07:12:04.956 UTC [166] LOG:  client backend (PID 31176) was terminated by signal 11: Segmentation fault
+> 2026-11-23 07:12:04.956 UTC [166] DETAIL:  Failed process was running: 
+  	    SELECT max(agg_cost) FROM pgr_dijkstra(
+  	        'SELECT id, source, target, tiempo_s AS cost FROM red.aristas',
+> 2026-11-23 07:12:04.962 UTC [166] LOG:  all server processes terminated; reinitializing
+  2026-11-23 07:12:04.983 UTC [31193] LOG:  database system was interrupted; last known up at 2026-11-23 07:00:34 UTC
+  2026-11-23 07:12:05.293 UTC [31193] LOG:  database system was not properly shut down; automatic recovery in progress

@@ -1,0 +1,26 @@
+<template id="plantilla-barra-unal">
+  <div class="barra-unal">
+    <div class="izq">
+      <img src="estilos/escudo_unal.png" alt="Escudo de la Universidad Nacional de Colombia">
+      <b>UNIVERSIDAD NACIONAL DE COLOMBIA · MAESTRÍA EN GEOMÁTICA</b>
+    </div>
+    <span>BASES DE DATOS ESPACIALES · TEMA 04 · EQUIPO 04</span>
+  </div>
+</template>
+<script>
+  // Inserta la barra institucional al inicio de cada diapositiva
+  document.addEventListener("DOMContentLoaded", function () {
+    var plantilla = document.getElementById("plantilla-barra-unal");
+    document.querySelectorAll(".reveal .slides > section").forEach(function (diapositiva) {
+      var etiqueta = diapositiva.getAttribute("data-tag");
+      var titulo = diapositiva.querySelector("h2");
+      if (etiqueta && titulo) {
+        var div = document.createElement("div");
+        div.className = "tag";
+        div.textContent = etiqueta;
+        titulo.parentNode.insertBefore(div, titulo);
+      }
+      diapositiva.insertBefore(plantilla.content.cloneNode(true), diapositiva.firstChild);
+    });
+  });
+</script>
