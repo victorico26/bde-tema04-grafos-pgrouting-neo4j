@@ -7,9 +7,10 @@ Mide qué consume cada motor mientras resuelve rutas, no solo cuánto tarda.
    lista fija de pares al azar con semilla. Estrategias: pgRouting, Neo4j GDS y
    Neo4j APOC. Se registran las consultas resueltas y su latencia.
 
-2. Recursos. Mientras corre la carga se leen, aproximadamente cada segundo, las
-   estadísticas del contenedor del motor con `docker stats`: CPU (100 % equivale a
-   un núcleo completo), memoria en uso y bytes leídos y escritos en disco.
+2. Recursos. Mientras corre la carga se leen de forma repetida las estadísticas del
+   contenedor del motor con `docker stats --no-stream` (una lectura cada uno o dos
+   segundos): CPU (100 % equivale a un núcleo completo), memoria en uso y bytes
+   leídos y escritos en disco.
 
 3. Huella en memoria y en disco. Tamaño de las tablas en PostgreSQL, tamaño del
    almacén de Neo4j y memoria que ocupa la proyección de GDS.
@@ -19,7 +20,9 @@ Mide qué consume cada motor mientras resuelve rutas, no solo cuánto tarda.
    Neo4j, PROFILE de las consultas de GDS y de APOC.
 
 Con --frio, antes de cada estrategia se vacía la caché de disco de la máquina
-virtual de Docker y se reinicia el contenedor, para medir las lecturas en frío.
+virtual de Docker y se reinicia el contenedor, para medir las lecturas en frío. En
+GDS, la proyección del grafo se hace antes de la carga y su tiempo y sus lecturas de
+disco se registran aparte, como costo de preparación; APOC se mide sin proyectar.
 
 Uso, desde la carpeta del tema (con la red de la escala deseada ya cargada):
     python codigo/11_perfil_recursos.py
@@ -107,41 +110,34 @@ def interpretar_muestra(registro):
 
 
 class MuestreadorDocker:
-    """Lee en segundo plano el flujo de `docker stats` de un contenedor."""
+    """Toma lecturas repetidas de `docker stats --no-stream` en segundo plano.
+
+    El flujo continuo de `docker stats` no entrega líneas por una tubería en Windows,
+    por lo que se usan lecturas únicas sucesivas, que sí funcionan en ambos sistemas.
+    """
 
     def __init__(self, contenedor):
         self.contenedor = contenedor
         self.muestras = []
-        self.proceso = None
-        self.hilo = None
+        self.detener = threading.Event()
 
     def __enter__(self):
-        self.proceso = subprocess.Popen(
-            ["docker", "stats", "--format", "{{json .}}", self.contenedor],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
-        )
         self.inicio = time.perf_counter()
         self.hilo = threading.Thread(target=self._leer, daemon=True)
         self.hilo.start()
         return self
 
     def _leer(self):
-        for linea in self.proceso.stdout:
-            posicion = linea.find("{")  # el flujo puede traer códigos de borrado de pantalla
-            if posicion < 0:
-                continue
+        while not self.detener.is_set():
             try:
-                registro = json.loads(linea[posicion:])
-            except json.JSONDecodeError:
+                muestra = lectura_unica(self.contenedor)
+            except Exception:
                 continue
-            self.muestras.append({"t_s": time.perf_counter() - self.inicio, **interpretar_muestra(registro)})
+            self.muestras.append({"t_s": round(time.perf_counter() - self.inicio, 3), **muestra})
 
     def __exit__(self, *_):
-        self.proceso.terminate()
-        try:
-            self.proceso.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            self.proceso.kill()
+        self.detener.set()
+        self.hilo.join(timeout=10)
 
 
 def lectura_unica(contenedor):
@@ -229,6 +225,7 @@ def main():
             print(f"  {estrategia}: vaciando caché y reiniciando {contenedor}...")
             vaciar_cache_y_reiniciar(contenedor)
 
+        preparacion = {"proyeccion_s": None, "proyeccion_disco_leido_mb": None}
         if estrategia == "pgrouting":
             conexion = esperar(conectar_pg)
             cursor = conexion.cursor()
@@ -240,8 +237,18 @@ def main():
             controlador = conectar_neo()
             sesion = controlador.session()
             esperar(lambda: sesion.run("RETURN 1").consume())
-            if args.frio or estrategia == "neo4j_gds":
-                sesion.run(CYPHER_PROYECTAR).consume()  # la proyección se pierde al reiniciar
+            if estrategia == "neo4j_gds":
+                # Preparación: la proyección se pierde al reiniciar Neo4j y se mide aparte
+                antes = lectura_unica(contenedor)
+                inicio_proyeccion = time.perf_counter()
+                sesion.run(CYPHER_PROYECTAR).consume()
+                preparacion_s = time.perf_counter() - inicio_proyeccion
+                despues = lectura_unica(contenedor)
+                preparacion = {
+                    "proyeccion_s": round(preparacion_s, 2),
+                    "proyeccion_disco_leido_mb": round(
+                        (despues["disco_lectura_bytes"] - antes["disco_lectura_bytes"]) / 1e6, 2),
+                }
 
             def consulta(o, d, texto=CYPHER[estrategia]):
                 registro = sesion.run(texto, origen=o, destino=d).single(strict=False)
@@ -265,7 +272,9 @@ def main():
             time.sleep(1.5)  # una lectura más después de terminar
         final = lectura_unica(contenedor)
 
-        validas = muestreador.muestras[1:] or muestreador.muestras  # la primera lectura no trae CPU
+        validas = muestreador.muestras
+        if not validas:
+            print(f"  Aviso: no se obtuvieron lecturas de docker stats para {contenedor}.")
         cpu = [m["cpu_pct"] for m in validas]
         memoria = [m["memoria_bytes"] for m in validas]
         fila = {
@@ -280,6 +289,7 @@ def main():
             "disco_leido_mb": round((final["disco_lectura_bytes"] - inicial["disco_lectura_bytes"]) / 1e6, 2),
             "disco_escrito_mb": round((final["disco_escritura_bytes"] - inicial["disco_escritura_bytes"]) / 1e6, 2),
             "muestras": len(validas),
+            **preparacion,
         }
         fila["cpu_ms_por_consulta"] = (round(fila["cpu_media_pct"] / 100 * 1000 / fila["consultas_por_segundo"], 2)
                                        if fila["cpu_media_pct"] is not None and fila["consultas_por_segundo"] else None)
@@ -344,10 +354,11 @@ def main():
         escritor = csv.DictWriter(archivo, fieldnames=list(resumen[0]))
         escritor.writeheader()
         escritor.writerows(resumen)
-    with open(RESULTADOS / f"e6_muestras_{sufijo}.csv", "w", newline="", encoding="utf-8") as archivo:
-        escritor = csv.DictWriter(archivo, fieldnames=list(muestras_csv[0]))
-        escritor.writeheader()
-        escritor.writerows(muestras_csv)
+    if muestras_csv:
+        with open(RESULTADOS / f"e6_muestras_{sufijo}.csv", "w", newline="", encoding="utf-8") as archivo:
+            escritor = csv.DictWriter(archivo, fieldnames=list(muestras_csv[0]))
+            escritor.writeheader()
+            escritor.writerows(muestras_csv)
     (RESULTADOS / f"e6_planes_{sufijo}.json").write_text(
         json.dumps(planes, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
@@ -358,6 +369,10 @@ def main():
         print(f"{f['estrategia']:<12} {f['consultas_por_segundo']:>11} {f['latencia_p50_ms']:>8} "
               f"{str(f['cpu_media_pct']) + ' %':>10} {f['cpu_ms_por_consulta']!s:>12} "
               f"{f['memoria_media_mib']!s:>8} {f['disco_leido_mb']:>15}")
+    gds = next(f for f in resumen if f["estrategia"] == "neo4j_gds")
+    if gds["proyeccion_s"] is not None:
+        print(f"\nPreparación de GDS: proyección en {gds['proyeccion_s']} s, "
+              f"{gds['proyeccion_disco_leido_mb']} MB leídos de disco")
     pg = planes["pgrouting"]
     print(f"\nPostgreSQL: la consulta de aristas lee {pg['consulta_de_aristas']['filas']:,} filas "
           f"({pg['consulta_de_aristas']['bloques_en_cache']} bloques en caché, "
