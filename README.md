@@ -20,6 +20,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
 | `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
 | `codigo/06_isocronas.py` | E2: isócronas (nodos alcanzados, polígono y área) en ambos motores | Apoyo |
+| `codigo/11_perfil_recursos.py` | E6: CPU, memoria y disco por motor, y planes de ejecución | Apoyo |
 | `codigo/07_figuras.py` | Genera las figuras del informe a partir de `resultados/` | Apoyo |
 | `resultados/` | CSV de cada experimento y resumen de las redes (`redes.csv`) | Apoyo |
 | `figuras/` | Figuras del informe, generadas por `07_figuras.py` | Apoyo |
@@ -50,6 +51,7 @@ La comparación se hace en tres niveles:
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en `l` y en el Alto Suárez |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez (`09_concurrencia.py`) |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`) y con Neo4j Spatial (`10_neo4j_spatial.py`) |
+| E6 | Perfil de recursos (CPU, memoria, disco) y planes de ejecución | Guion listo (`11_perfil_recursos.py`); falta ejecutar |
 
 ## Bitácora de resultados
 
