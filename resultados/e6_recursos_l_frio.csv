@@ -1,0 +1,4 @@
+escala,modo,estrategia,contenedor,duracion_s,consultas,consultas_por_segundo,latencia_p50_ms,cpu_media_pct,cpu_maxima_pct,memoria_media_mib,memoria_maxima_mib,disco_leido_mb,disco_escrito_mb,muestras,proyeccion_s,proyeccion_disco_leido_mb,cpu_ms_por_consulta
+l,frio,pgrouting,contenedor_postgis_unal,20,44,2.2,440.96,106.0,123.0,414.0,446.0,234.5,0.53,11,,,481.82
+l,frio,neo4j_gds,contenedor_neo4j_tema04,20,454,22.7,40.74,109.5,170.1,2894.2,2897.9,3.0,0.03,11,2.39,49.0,48.24
+l,frio,neo4j_apoc,contenedor_neo4j_tema04,20,46,2.3,368.66,120.1,245.1,2893.8,2898.9,38.0,0.03,11,,,522.17

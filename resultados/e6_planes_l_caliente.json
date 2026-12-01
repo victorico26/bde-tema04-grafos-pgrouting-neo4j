@@ -1,0 +1,453 @@
+{
+  "escala": "l",
+  "modo": "caliente",
+  "pgrouting": {
+    "consulta_de_aristas": {
+      "nodo": "Seq Scan",
+      "filas": 297809.0,
+      "bloques_en_cache": 28288,
+      "bloques_leidos_de_disco": 0,
+      "tiempo_ms": 60.674
+    },
+    "pgr_dijkstra": {
+      "nodo": "Aggregate",
+      "bloques_en_cache": 28288,
+      "bloques_leidos_de_disco": 0,
+      "tiempo_ms": 369.666
+    },
+    "tamano_tablas_mb": {
+      "red.aristas": 318.0,
+      "red.nodos": 27.8
+    },
+    "shared_buffers": "256MB",
+    "work_mem": "16MB",
+    "plan_completo_aristas": {
+      "Plan": {
+        "Node Type": "Seq Scan",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Relation Name": "aristas",
+        "Alias": "aristas",
+        "Startup Cost": 0.0,
+        "Total Cost": 31522.89,
+        "Plan Rows": 323489,
+        "Plan Width": 32,
+        "Actual Startup Time": 0.011,
+        "Actual Total Time": 50.999,
+        "Actual Rows": 297809.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Shared Hit Blocks": 28288,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning": {
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.051,
+      "Triggers": [],
+      "Execution Time": 60.674
+    },
+    "plan_completo_dijkstra": {
+      "Plan": {
+        "Node Type": "Aggregate",
+        "Strategy": "Plain",
+        "Partial Mode": "Simple",
+        "Parallel Aware": false,
+        "Async Capable": false,
+        "Startup Cost": 150.0,
+        "Total Cost": 150.01,
+        "Plan Rows": 1,
+        "Plan Width": 8,
+        "Actual Startup Time": 369.644,
+        "Actual Total Time": 369.645,
+        "Actual Rows": 1.0,
+        "Actual Loops": 1,
+        "Disabled": false,
+        "Shared Hit Blocks": 28288,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Plans": [
+          {
+            "Node Type": "Function Scan",
+            "Parent Relationship": "Outer",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Function Name": "pgr_dijkstra",
+            "Alias": "pgr_dijkstra",
+            "Startup Cost": 25.0,
+            "Total Cost": 125.0,
+            "Plan Rows": 10000,
+            "Plan Width": 8,
+            "Actual Startup Time": 369.622,
+            "Actual Total Time": 369.628,
+            "Actual Rows": 147.0,
+            "Actual Loops": 1,
+            "Disabled": false,
+            "Shared Hit Blocks": 28288,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          }
+        ]
+      },
+      "Planning": {
+        "Shared Hit Blocks": 0,
+        "Shared Read Blocks": 0,
+        "Shared Dirtied Blocks": 0,
+        "Shared Written Blocks": 0,
+        "Local Hit Blocks": 0,
+        "Local Read Blocks": 0,
+        "Local Dirtied Blocks": 0,
+        "Local Written Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0
+      },
+      "Planning Time": 0.049,
+      "Triggers": [],
+      "Execution Time": 369.666
+    }
+  },
+  "neo4j_gds": {
+    "operadores": [
+      "ProduceResults@neo4j",
+      "Projection@neo4j",
+      "ProcedureCall@neo4j",
+      "CartesianProduct@neo4j",
+      "NodeUniqueIndexSeek@neo4j",
+      "NodeUniqueIndexSeek@neo4j"
+    ],
+    "db_hits": 4,
+    "filas": 1,
+    "aciertos_cache_paginas": 0,
+    "fallos_cache_paginas": 0,
+    "perfil_completo": {
+      "args": {
+        "GlobalMemory": 64,
+        "planner-impl": "IDP",
+        "Memory": 0,
+        "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 5.26\n\n+------------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| Operator               | Id | Details                                                                                              | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses |\n+------------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ProduceResults        |  0 | costo                                                                                                |             10 |    1 |       0 |              0 |                    0/0 |\n| |                      +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Projection            |  1 | totalCost AS costo                                                                                   |             10 |    1 |       0 |                |                    0/0 |\n| |                      +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ProcedureCall         |  2 | gds.shortestPath.dijkstra.stream($autostring_0, {sourceNode: o, targetNode: d, relationshipWeightPro |             10 |    1 |         |              0 |                    0/0 |\n| |                      |    | perty: $autostring_1}) :: (totalCost :: FLOAT)                                                       |                |      |         |                |                        |\n| |                      +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +CartesianProduct      |  3 |                                                                                                      |              1 |    1 |       0 |                |                    0/0 |\n| |\\                     +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +NodeUniqueIndexSeek |  4 | UNIQUE d:Interseccion(id) WHERE id = $destino                                                        |              1 |    1 |       2 |                |                    0/0 |\n| |                      +----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +NodeUniqueIndexSeek   |  5 | UNIQUE o:Interseccion(id) WHERE id = $origen                                                         |              1 |    1 |       2 |                |                    0/0 |\n+------------------------+----+------------------------------------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n\nTotal database accesses: 4 + ?, total allocated memory: 64\n",
+        "runtime": "SLOTTED",
+        "runtime-impl": "SLOTTED",
+        "version": "5",
+        "DbHits": 0,
+        "Details": "costo",
+        "planner-version": "5.26",
+        "runtime-version": "5.26",
+        "Id": 0,
+        "EstimatedRows": 10.000000000000002,
+        "planner": "COST",
+        "PageCacheMisses": 0,
+        "Rows": 1,
+        "PageCacheHits": 0
+      },
+      "pageCacheMisses": 0,
+      "children": [
+        {
+          "args": {
+            "Details": "totalCost AS costo",
+            "Id": 1,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 10.000000000000002,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          },
+          "pageCacheMisses": 0,
+          "children": [
+            {
+              "args": {
+                "Details": "gds.shortestPath.dijkstra.stream($autostring_0, {sourceNode: o, targetNode: d, relationshipWeightProperty: $autostring_1}) :: (totalCost :: FLOAT)",
+                "Memory": 0,
+                "Id": 2,
+                "EstimatedRows": 10.000000000000002,
+                "PageCacheMisses": 0,
+                "Rows": 1,
+                "PageCacheHits": 0
+              },
+              "children": [
+                {
+                  "args": {
+                    "Id": 3,
+                    "PageCacheMisses": 0,
+                    "EstimatedRows": 1.0000000000000002,
+                    "DbHits": 0,
+                    "Rows": 1,
+                    "PageCacheHits": 0
+                  },
+                  "pageCacheMisses": 0,
+                  "children": [
+                    {
+                      "args": {
+                        "Details": "UNIQUE o:Interseccion(id) WHERE id = $origen",
+                        "Id": 5,
+                        "PageCacheMisses": 0,
+                        "EstimatedRows": 1.0,
+                        "DbHits": 2,
+                        "Rows": 1,
+                        "PageCacheHits": 0
+                      },
+                      "pageCacheMisses": 0,
+                      "dbHits": 2,
+                      "identifiers": [
+                        "o"
+                      ],
+                      "operatorType": "NodeUniqueIndexSeek@neo4j",
+                      "rows": 1,
+                      "pageCacheHitRatio": 0.0,
+                      "pageCacheHits": 0
+                    },
+                    {
+                      "args": {
+                        "Details": "UNIQUE d:Interseccion(id) WHERE id = $destino",
+                        "Id": 4,
+                        "PageCacheMisses": 0,
+                        "EstimatedRows": 1.0,
+                        "DbHits": 2,
+                        "Rows": 1,
+                        "PageCacheHits": 0
+                      },
+                      "pageCacheMisses": 0,
+                      "dbHits": 2,
+                      "identifiers": [
+                        "d"
+                      ],
+                      "operatorType": "NodeUniqueIndexSeek@neo4j",
+                      "rows": 1,
+                      "pageCacheHitRatio": 0.0,
+                      "pageCacheHits": 0
+                    }
+                  ],
+                  "dbHits": 0,
+                  "identifiers": [
+                    "o",
+                    "d"
+                  ],
+                  "operatorType": "CartesianProduct@neo4j",
+                  "rows": 1,
+                  "pageCacheHitRatio": 0.0,
+                  "pageCacheHits": 0
+                }
+              ],
+              "identifiers": [
+                "o",
+                "d",
+                "totalCost"
+              ],
+              "operatorType": "ProcedureCall@neo4j"
+            }
+          ],
+          "dbHits": 0,
+          "identifiers": [
+            "o",
+            "d",
+            "totalCost",
+            "costo"
+          ],
+          "operatorType": "Projection@neo4j",
+          "rows": 1,
+          "pageCacheHitRatio": 0.0,
+          "pageCacheHits": 0
+        }
+      ],
+      "dbHits": 0,
+      "identifiers": [
+        "o",
+        "d",
+        "totalCost",
+        "costo"
+      ],
+      "operatorType": "ProduceResults@neo4j",
+      "rows": 1,
+      "pageCacheHitRatio": 0.0,
+      "pageCacheHits": 0
+    },
+    "memoria_proyeccion": "133 MiB",
+    "memoria_proyeccion_mb": 140.1
+  },
+  "neo4j_almacen_mb": 119.2,
+  "neo4j_apoc": {
+    "operadores": [
+      "ProduceResults@neo4j",
+      "Projection@neo4j",
+      "ProcedureCall@neo4j",
+      "CartesianProduct@neo4j",
+      "NodeUniqueIndexSeek@neo4j",
+      "NodeUniqueIndexSeek@neo4j"
+    ],
+    "db_hits": 4,
+    "filas": 1,
+    "aciertos_cache_paginas": 0,
+    "fallos_cache_paginas": 0,
+    "perfil_completo": {
+      "args": {
+        "GlobalMemory": 64,
+        "planner-impl": "IDP",
+        "Memory": 0,
+        "string-representation": "Cypher 5\n\nPlanner COST\n\nRuntime SLOTTED\n\nRuntime version 5.26\n\n+------------------------+----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| Operator               | Id | Details                                                                     | Estimated Rows | Rows | DB Hits | Memory (Bytes) | Page Cache Hits/Misses |\n+------------------------+----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ProduceResults        |  0 | costo                                                                       |             10 |    1 |       0 |              0 |                    0/0 |\n| |                      +----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +Projection            |  1 | weight AS costo                                                             |             10 |    1 |       0 |                |                    0/0 |\n| |                      +----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +ProcedureCall         |  2 | apoc.algo.dijkstra(o, d, $autostring_0, $autostring_1) :: (weight :: FLOAT) |             10 |    1 |         |              0 |                    0/0 |\n| |                      +----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +CartesianProduct      |  3 |                                                                             |              1 |    1 |       0 |                |                    0/0 |\n| |\\                     +----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| | +NodeUniqueIndexSeek |  4 | UNIQUE d:Interseccion(id) WHERE id = $destino                               |              1 |    1 |       2 |                |                    0/0 |\n| |                      +----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n| +NodeUniqueIndexSeek   |  5 | UNIQUE o:Interseccion(id) WHERE id = $origen                                |              1 |    1 |       2 |                |                    0/0 |\n+------------------------+----+-----------------------------------------------------------------------------+----------------+------+---------+----------------+------------------------+\n\nTotal database accesses: 4 + ?, total allocated memory: 64\n",
+        "runtime": "SLOTTED",
+        "runtime-impl": "SLOTTED",
+        "version": "5",
+        "DbHits": 0,
+        "Details": "costo",
+        "planner-version": "5.26",
+        "runtime-version": "5.26",
+        "Id": 0,
+        "EstimatedRows": 10.000000000000002,
+        "planner": "COST",
+        "PageCacheMisses": 0,
+        "Rows": 1,
+        "PageCacheHits": 0
+      },
+      "pageCacheMisses": 0,
+      "children": [
+        {
+          "args": {
+            "Details": "weight AS costo",
+            "Id": 1,
+            "PageCacheMisses": 0,
+            "EstimatedRows": 10.000000000000002,
+            "DbHits": 0,
+            "Rows": 1,
+            "PageCacheHits": 0
+          },
+          "pageCacheMisses": 0,
+          "children": [
+            {
+              "args": {
+                "Details": "apoc.algo.dijkstra(o, d, $autostring_0, $autostring_1) :: (weight :: FLOAT)",
+                "Memory": 0,
+                "Id": 2,
+                "EstimatedRows": 10.000000000000002,
+                "PageCacheMisses": 0,
+                "Rows": 1,
+                "PageCacheHits": 0
+              },
+              "children": [
+                {
+                  "args": {
+                    "Id": 3,
+                    "PageCacheMisses": 0,
+                    "EstimatedRows": 1.0000000000000002,
+                    "DbHits": 0,
+                    "Rows": 1,
+                    "PageCacheHits": 0
+                  },
+                  "pageCacheMisses": 0,
+                  "children": [
+                    {
+                      "args": {
+                        "Details": "UNIQUE o:Interseccion(id) WHERE id = $origen",
+                        "Id": 5,
+                        "PageCacheMisses": 0,
+                        "EstimatedRows": 1.0,
+                        "DbHits": 2,
+                        "Rows": 1,
+                        "PageCacheHits": 0
+                      },
+                      "pageCacheMisses": 0,
+                      "dbHits": 2,
+                      "identifiers": [
+                        "o"
+                      ],
+                      "operatorType": "NodeUniqueIndexSeek@neo4j",
+                      "rows": 1,
+                      "pageCacheHitRatio": 0.0,
+                      "pageCacheHits": 0
+                    },
+                    {
+                      "args": {
+                        "Details": "UNIQUE d:Interseccion(id) WHERE id = $destino",
+                        "Id": 4,
+                        "PageCacheMisses": 0,
+                        "EstimatedRows": 1.0,
+                        "DbHits": 2,
+                        "Rows": 1,
+                        "PageCacheHits": 0
+                      },
+                      "pageCacheMisses": 0,
+                      "dbHits": 2,
+                      "identifiers": [
+                        "d"
+                      ],
+                      "operatorType": "NodeUniqueIndexSeek@neo4j",
+                      "rows": 1,
+                      "pageCacheHitRatio": 0.0,
+                      "pageCacheHits": 0
+                    }
+                  ],
+                  "dbHits": 0,
+                  "identifiers": [
+                    "o",
+                    "d"
+                  ],
+                  "operatorType": "CartesianProduct@neo4j",
+                  "rows": 1,
+                  "pageCacheHitRatio": 0.0,
+                  "pageCacheHits": 0
+                }
+              ],
+              "identifiers": [
+                "o",
+                "d",
+                "weight"
+              ],
+              "operatorType": "ProcedureCall@neo4j"
+            }
+          ],
+          "dbHits": 0,
+          "identifiers": [
+            "o",
+            "d",
+            "weight",
+            "costo"
+          ],
+          "operatorType": "Projection@neo4j",
+          "rows": 1,
+          "pageCacheHitRatio": 0.0,
+          "pageCacheHits": 0
+        }
+      ],
+      "dbHits": 0,
+      "identifiers": [
+        "o",
+        "d",
+        "weight",
+        "costo"
+      ],
+      "operatorType": "ProduceResults@neo4j",
+      "rows": 1,
+      "pageCacheHitRatio": 0.0,
+      "pageCacheHits": 0
+    }
+  }
+}

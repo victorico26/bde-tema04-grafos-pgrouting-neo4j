@@ -151,7 +151,7 @@ Ambos motores se ejecutaron en contenedores Docker sobre Windows y Docker Deskto
 | PostgreSQL | 18.1 | Imagen del curso `postgis_unal:v1.12` |
 | PostGIS | 3.6.1 | GEOS 3.13.1, PROJ 9.6.0 |
 | pgRouting | 4.0.0 | |
-| Neo4j | 5.26.0 Community | Heap 1, 2 y 4 GB y caché de páginas 0,5, 1 y 2 GB en las escalas `s`, `m` y `l` |
+| Neo4j | 5.26.0 Community | Heap 1, 2 y 4 GB y caché de páginas 0,5, 1 y 2 GB en las escalas `s`, `m` y `l`; en E6, heap 2 GB y caché 0,5 GB |
 | Graph Data Science | 2.13.2 | Edición comunitaria |
 | APOC | Core, incluido en la imagen de Neo4j | |
 | Python y bibliotecas | 3.13; psycopg2 2.9.13; neo4j 6.4.1; OSMnx 2.1.2; pyosmium 4.3.2 | Cliente de medición |
@@ -171,6 +171,7 @@ El archivo de paginación de Windows se amplió desde 2 GB porque, con el valor 
 | E3 | Pesos dinámicos | Radio afectado y tipo de cambio | Tiempo hasta una ruta correcta | `l` (A); Alto Suárez (B) |
 | E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 | Alto Suárez (B) |
 | E5 | Precisión e integridad | Topología, CRS y tipo geométrico | Capacidades y errores detectados | Alto Suárez y Chapinero (B) |
+| E6 | Perfil de recursos | Motor y estado de la caché (caliente o frío) | CPU, memoria, disco y planes de ejecución | `l` (A) |
 
 : Batería de experimentos del proyecto {#tbl-experimentos}
 
@@ -382,6 +383,31 @@ Neo4j rechaza un punto en EPSG:9377 (MAGNA-SIRGAS Origen Nacional, el sistema of
 
 Neo4j Spatial tampoco admite EPSG:9377: rechaza una capa en ese sistema ("Unsupported CRS name: EPSG:9377") y todos sus tipos de capa usan WGS 84. Al importar el shapefile del IGAC guarda en la capa el sistema de su archivo `.prj` (MAGNA-SIRGAS Colombia Bogotá), pero después no permite leer esas geometrías en Cypher ("Cypher type system does not support CRS"), y no tiene funciones para transformarlas a otro sistema.
 
+### Perfil de recursos (E6)
+
+E6 mide qué consume cada motor mientras resuelve rutas, con `codigo/11_perfil_recursos.py`, en la red de Bogotá y Cundinamarca y en el equipo A. Cada estrategia resuelve caminos mínimos (Dijkstra, peso de tiempo) de forma continua durante 20 s, sobre una misma lista de pares al azar, mientras se leen las estadísticas de su contenedor con `docker stats`: CPU (100 % equivale a un núcleo completo), memoria en uso y lecturas en disco. Se midió en caliente, con los datos ya en memoria, y en frío, vaciando la caché de disco de la máquina virtual de Docker y reiniciando el contenedor antes de cada estrategia. Además se obtuvieron los planes de ejecución: `EXPLAIN (ANALYZE, BUFFERS)` en PostgreSQL y `PROFILE` en Neo4j (@tbl-e6-recursos, @fig-e6-recursos).
+
+| Medida | pgRouting | Neo4j GDS | Neo4j APOC |
+|:--|--:|--:|--:|
+| Consultas por segundo (caliente) | 2,35 | 24,2 | 2,65 |
+| Latencia mediana (caliente, ms) | 425,8 | 40,1 | 371,0 |
+| CPU por consulta (caliente, ms) | 396,6 | 46,2 | 377,4 |
+| Memoria del contenedor (MiB) | 420 | 2.931 | 2.981 |
+| Disco leído durante la carga en frío (MB) | 234,5 | 3,0 | 38,0 |
+| Preparación en frío | Ninguna | Proyección: 2,4 s y 49 MB leídos | Ninguna |
+
+: Recursos por motor durante 20 s de carga continua de rutas, red Bogotá + Cundinamarca, equipo A {#tbl-e6-recursos}
+
+![CPU por consulta y memoria en caliente, y disco leído en frío (en GDS incluye la proyección), por motor.](figuras/e6_recursos_l.png){#fig-e6-recursos}
+
+**CPU.** Cada consulta de pgRouting consume unos 400 ms de CPU, frente a 46 ms de GDS: la diferencia de latencia de E1 es trabajo de procesador, no espera. El plan de ejecución localiza ese trabajo. La consulta de aristas que pgRouting lee en cada llamada recorre las 297.809 filas de la tabla con un recorrido secuencial (*Seq Scan*), que en caliente encuentra sus 28.288 bloques (232 MB) en la memoria compartida de PostgreSQL y tarda 61 ms; la llamada completa a `pgr_dijkstra` accede a los mismos 28.288 bloques y tarda 370 ms. Leer la tabla es, por tanto, solo una sexta parte del tiempo: el resto corresponde a convertir las filas en el grafo de Boost y ejecutar el algoritmo. APOC consume tanta CPU como pgRouting, porque recorre el almacenamiento de Neo4j relación por relación, sin la estructura compacta de la proyección.
+
+**Memoria.** PostgreSQL ocupó unos 420 MiB durante la carga. Neo4j ocupó unos 2,9 GB, casi todos reservados de entrada por la configuración (2 GB de heap y 0,5 GB de caché de páginas), aunque la proyección de GDS ocupa 133 MiB y el almacén 119 MB en disco. Esa reserva tiene un costo que E6 hizo visible: en una primera medición, con 4 GB de heap y 2 GB de caché y después de varias horas sin uso, la máquina virtual de Docker (limitada a 10 GB) tenía 2,2 GB de memoria en el archivo de intercambio. GDS leyó entonces hasta 1,5 GB del disco durante la carga y resolvió entre 2 y 6 veces menos consultas por segundo, hasta que se ajustó la memoria de Neo4j al tamaño de los datos.
+
+**Disco.** En frío, pgRouting leyó 234,5 MB del disco en la primera parte de la carga, porque la tabla de aristas no estaba en memoria (el plan registró 19.230 bloques leídos de disco en una sola consulta). GDS lee el almacén una sola vez, al proyectar el grafo (49 MB en 2,4 s), y después resuelve las rutas sin tocar el disco. APOC lee las páginas del almacén a medida que las recorre (38 MB).
+
+**Planes de ejecución en Neo4j.** El `PROFILE` de las consultas de GDS y de APOC registra solo 4 accesos a la base (*db hits*), correspondientes a la búsqueda de los nodos de origen y destino en el índice: el trabajo del algoritmo ocurre dentro del procedimiento y queda fuera del perfil. A diferencia de `EXPLAIN` en PostgreSQL, el perfil de Neo4j no permite ver dónde se gasta el tiempo de una ruta.
+
 ## Discusión
 
 **Primera pregunta.** La adyacencia libre de índices de Neo4j supera a pgRouting por uno a dos órdenes de magnitud en caminos mínimos, pero la magnitud depende de dos factores que la pregunta no menciona: el tamaño de la red y la forma en que Neo4j recorre el grafo. Recorriendo el almacenamiento directamente (APOC), la ventaja es de unas 125 veces en rutas cortas, pero desaparece en rutas de más de 64 km. La ventaja sostenida, de 13 a 18 veces en la mediana, proviene de la proyección en memoria de GDS, no solo del modelo de almacenamiento. Por el lado relacional, el costo de pgRouting no se debe a índices GiST ni a consultas recursivas, sino a reconstruir el grafo completo en cada consulta, lo que explica que su tiempo crezca con el tamaño de la red y casi no dependa de la longitud de la ruta. Los resultados apoyan la primera hipótesis, con un matiz: en las consultas que pgRouting puede acotar, como las isócronas, la ventaja se invierte.
@@ -390,7 +416,7 @@ Neo4j Spatial tampoco admite EPSG:9377: rechaza una capa en ese sistema ("Unsupp
 
 **Cuándo conviene cada motor.**
 
-- **Neo4j con GDS:** muchas consultas de ruta sobre una red mediana o grande que cambia poco, o cuyos cambios pueden agruparse antes de reproyectar.
+- **Neo4j con GDS:** muchas consultas de ruta sobre una red mediana o grande que cambia poco, o cuyos cambios pueden agruparse antes de reproyectar, siempre que el equipo tenga memoria para Neo4j dimensionada al tamaño de los datos.
 - **Neo4j con APOC:** rutas cortas sobre datos que cambian con frecuencia, cuando no conviene mantener una proyección.
 - **pgRouting:** redes pequeñas (por debajo de unas 3.000 a 10.000 aristas), incluso con costos que cambian; áreas de servicio e isócronas; consultas que combinan rutas con análisis espacial en SQL, y escenarios en los que la consistencia con los datos actuales es obligatoria. En concurrencia escala bien con los núcleos disponibles, aunque con 32 clientes `pgr_dijkstra` provocó caídas del servidor en pgRouting 4.0.0.
 - **PostGIS antes de cualquier motor de grafos:** la validación y corrección topológica, el cálculo de longitudes sobre la geometría y el manejo de sistemas de referencia nacionales.
@@ -399,7 +425,8 @@ Neo4j Spatial tampoco admite EPSG:9377: rechaza una capa en ese sistema ("Unsupp
 
 - Dos equipos de medición, con una sola ejecución por red; los valores absolutos dependen del hardware y no se comparan entre equipos.
 - E4 y E5 se midieron solo en la red del Alto Suárez. Neo4j Spatial se evaluó en E5, pero no en el cálculo de rutas, en el que no interviene.
-- La latencia del servidor en Neo4j tiene resolución de 1 ms.
+- La latencia del servidor en Neo4j tiene resolución de 1 ms, y su `PROFILE` no registra el trabajo interno de los procedimientos de GDS y APOC.
+- E6 se midió con una configuración de memoria de Neo4j menor que la de E1 a E3 en la misma red, y `docker stats` toma una lectura cada uno o dos segundos.
 - GDS se ejecutó en su edición comunitaria, que limita el paralelismo.
 - No se ajustaron parámetros de los motores, como `delta` en Delta-Stepping o el `fillfactor` de la tabla de aristas en PostgreSQL.
 - La escala `l` proviene de un extracto de Geofabrik y las escalas `s` y `m` de Overpass, con una diferencia de un día en la fecha de corte.
@@ -420,7 +447,9 @@ Neo4j Spatial tampoco admite EPSG:9377: rechaza una capa en ese sistema ("Unsupp
 
 7. Frente a los estándares de OGC, Neo4j no valida ni corrige la topología de una red, no mide sobre la geometría de la vía y no admite el sistema de referencia oficial de Colombia (EPSG:9377). Sin complementos, solo detecta el síntoma de la fragmentación de la red del IGAC (2.191 componentes) y, midiendo con rectas entre nodos, pierde el 16,9% de la longitud de la red rural, frente al 4,9% en Chapinero. Con el complemento Neo4j Spatial encuentra los mismos 2.606 extremos sin nodo que PostGIS, aunque unas 4.500 veces más lento, sin poder validar ni partir las líneas, con distancias que suponen grados de WGS 84 y con una capa que queda aparte del grafo de ruteo.
 
-8. Las dos hipótesis se apoyan, y los dos motores resultan complementarios. PostGIS debe preparar, validar, corregir y medir la red antes de cargarla en cualquier motor de grafos. Neo4j con GDS conviene para muchas consultas de ruta sobre redes medianas o grandes que cambian poco, y pgRouting para redes pequeñas, isócronas y escenarios en los que la consistencia con los datos actuales es obligatoria.
+8. El costo de cada motor está en un recurso distinto. pgRouting gasta procesador: unos 400 ms de CPU por consulta en la red grande, de los que leer la tabla es una sexta parte, y ocupa unos 420 MiB de memoria. GDS gasta unos 46 ms de CPU por consulta y lee el disco una sola vez al proyectar, pero Neo4j reserva varios gigabytes de memoria; si la máquina no puede sostenerlos, el sistema los envía al archivo de intercambio y el rendimiento de GDS cae entre 2 y 6 veces.
+
+9. Las dos hipótesis se apoyan, y los dos motores resultan complementarios. PostGIS debe preparar, validar, corregir y medir la red antes de cargarla en cualquier motor de grafos. Neo4j con GDS conviene para muchas consultas de ruta sobre redes medianas o grandes que cambian poco, y pgRouting para redes pequeñas, isócronas y escenarios en los que la consistencia con los datos actuales es obligatoria.
 
 ## Reproducibilidad
 
@@ -434,6 +463,8 @@ docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /t
 python codigo/04_benchmark.py --apoc
 python codigo/05_pesos_dinamicos.py
 python codigo/06_isocronas.py
+python codigo/11_perfil_recursos.py
+python codigo/11_perfil_recursos.py --frio
 python codigo/07_figuras.py
 ```
 
