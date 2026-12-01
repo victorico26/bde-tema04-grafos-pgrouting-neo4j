@@ -169,7 +169,7 @@ El archivo de paginación de Windows se amplió desde 2 GB porque, con el valor 
 | E1 | Camino mínimo | Red, distancia y algoritmo | Latencia en el servidor y en el cliente | `s`, `m`, `l` (A); `s`, Alto Suárez (B) |
 | E2 | Isócronas | Umbral de tiempo | Tiempo hasta el polígono | `l` (A); Alto Suárez (B) |
 | E3 | Pesos dinámicos | Radio afectado y tipo de cambio | Tiempo hasta una ruta correcta | `l` (A); Alto Suárez (B) |
-| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 | Alto Suárez (B) |
+| E4 | Concurrencia | Número de clientes simultáneos | Consultas por segundo y latencia p95 | Alto Suárez (A y B) |
 | E5 | Precisión e integridad | Topología, CRS y tipo geométrico | Capacidades y errores detectados | Alto Suárez y Chapinero (B) |
 | E6 | Perfil de recursos | Motor y estado de la caché (caliente o frío) | CPU, memoria, disco y planes de ejecución | `l` (A) |
 
@@ -313,7 +313,7 @@ En los cierres de 5 km, el origen o el destino suelen quedar dentro de la zona c
 
 ### Concurrencia (E4)
 
-E4 se midió en el Alto Suárez con `codigo/09_concurrencia.py`: para 1, 4, 16 y 32 clientes simultáneos, cada uno en su propio hilo y con su propia conexión, se solicitan rutas (Dijkstra, peso de tiempo) de forma continua entre pares tomados al azar de una lista fija de 500, con 3 s de calentamiento y 20 s de medición, en el equipo B (20 hilos lógicos). Antes de medir se verificó que ambos motores obtuvieran el mismo costo en 30 pares (@tbl-e4, @fig-e4).
+E4 se midió en el Alto Suárez con `codigo/09_concurrencia.py`: para 1, 4, 16 y 32 clientes simultáneos, cada uno en su propio hilo y con su propia conexión, se solicitan rutas (Dijkstra, peso de tiempo) de forma continua entre pares tomados al azar de una lista fija de 500, con 3 s de calentamiento y 20 s de medición, en el equipo B (20 hilos lógicos) y después en el equipo A (12 hilos lógicos), en este con dos corridas completas. Antes de medir se verificó que ambos motores obtuvieran el mismo costo en 30 pares (@tbl-e4, @fig-e4, @tbl-e4-equipo-a).
 
 | Clientes | pgRouting (consultas/s) | pgRouting p95 (ms) | Neo4j GDS (consultas/s) | Neo4j GDS p95 (ms) |
 |--:|--:|--:|--:|--:|
@@ -324,7 +324,7 @@ E4 se midió en el Alto Suárez con `codigo/09_concurrencia.py`: para 1, 4, 16 y
 
 : Consultas por segundo y latencia p95 con varios clientes simultáneos, Alto Suárez, equipo B {#tbl-e4}
 
-![Consultas por segundo y latencia con varios clientes simultáneos en el Alto Suárez.](caso_alto_suarez/figuras/e4_concurrencia.png){#fig-e4}
+![Consultas por segundo y latencia con varios clientes simultáneos en el Alto Suárez, equipo B.](caso_alto_suarez/figuras/e4_concurrencia.png){#fig-e4}
 
 Con pocos clientes, GDS resuelve más consultas por segundo, por la misma razón que en E1. Con 16 clientes, pgRouting lo supera: cada conexión de PostgreSQL es un proceso independiente que construye su grafo en su propio núcleo, y su rendimiento crece casi en proporción al número de clientes. GDS se estabiliza en unas 1.540 consultas por segundo desde 16 clientes, sin errores.
 
@@ -337,7 +337,22 @@ LOG:  all server processes terminated; reinitializing
 LOG:  database system was not properly shut down; automatic recovery in progress
 ```
 
-La misma consulta funciona de forma individual y con 1, 4 y 16 clientes, por lo que la falla apunta a pgRouting 4.0.0 con muchas consultas simultáneas. Neo4j soportó la misma carga sin errores. <!-- Pendiente: repetir la prueba en el equipo A. -->
+La misma consulta funciona de forma individual y con 1, 4 y 16 clientes, por lo que la falla apunta a pgRouting 4.0.0 con muchas consultas simultáneas. Neo4j soportó la misma carga sin errores.
+
+**Repetición en el equipo A.** La prueba se repitió en el equipo A con dos corridas completas de los cuatro niveles (@tbl-e4-equipo-a), con la red cargada en una base de datos aparte.
+
+| Clientes | pgRouting (consultas/s) | pgRouting p95 (ms) | Neo4j GDS (consultas/s) | Neo4j GDS p95 (ms) |
+|--:|--:|--:|--:|--:|
+| 1 | 92 | 12,8 | 166 | 8,7 |
+| 4 | 328 | 15,7 | 399 | 15,4 |
+| 16 | 469 | 48,2 | 512 | 48,0 |
+| 32 | 464 | 110,8 | 501 | 96,7 |
+
+: Consultas por segundo y latencia p95 con varios clientes simultáneos, Alto Suárez, equipo A, promedio de dos corridas {#tbl-e4-equipo-a}
+
+En el equipo A no hubo errores. Con 32 clientes, pgRouting resolvió unas 9.300 consultas en cada corrida, y el registro de PostgreSQL no mostró fallos de segmentación ni reinicios. El fallo del equipo B, por tanto, no ocurre siempre: depende de la carga o del entorno, y dos corridas sin errores no bastan para descartarlo. En un servicio con muchos usuarios simultáneos sigue siendo un riesgo que debe probarse en el equipo de producción.
+
+El orden de los motores también cambió. En el equipo A, GDS resolvió más consultas por segundo que pgRouting en todos los niveles, aunque la ventaja se reduce al aumentar los clientes: 1,8 veces con un cliente, 1,2 con cuatro y 1,1 con 16 y 32. La ventaja de pgRouting en concurrencia depende de repartir sus procesos entre núcleos, y el equipo A tiene 12 hilos lógicos frente a los 20 del equipo B. Desde 16 clientes, los dos motores se estabilizan entre 460 y 515 consultas por segundo, y la latencia p95 se duplica al pasar de 16 a 32 clientes: el procesador está saturado, compartido entre el motor y el programa que simula a los clientes.
 
 ### Precisión métrica e integridad topológica (E5)
 
@@ -418,12 +433,13 @@ E6 mide qué consume cada motor mientras resuelve rutas, con `codigo/11_perfil_r
 
 - **Neo4j con GDS:** muchas consultas de ruta sobre una red mediana o grande que cambia poco, o cuyos cambios pueden agruparse antes de reproyectar, siempre que el equipo tenga memoria para Neo4j dimensionada al tamaño de los datos.
 - **Neo4j con APOC:** rutas cortas sobre datos que cambian con frecuencia, cuando no conviene mantener una proyección.
-- **pgRouting:** redes pequeñas (por debajo de unas 3.000 a 10.000 aristas), incluso con costos que cambian; áreas de servicio e isócronas; consultas que combinan rutas con análisis espacial en SQL, y escenarios en los que la consistencia con los datos actuales es obligatoria. En concurrencia escala bien con los núcleos disponibles, aunque con 32 clientes `pgr_dijkstra` provocó caídas del servidor en pgRouting 4.0.0.
+- **pgRouting:** redes pequeñas (por debajo de unas 3.000 a 10.000 aristas), incluso con costos que cambian; áreas de servicio e isócronas; consultas que combinan rutas con análisis espacial en SQL, y escenarios en los que la consistencia con los datos actuales es obligatoria. En concurrencia escala bien cuando el equipo tiene núcleos suficientes, aunque con 32 clientes `pgr_dijkstra` provocó caídas del servidor en pgRouting 4.0.0 en uno de los dos equipos.
 - **PostGIS antes de cualquier motor de grafos:** la validación y corrección topológica, el cálculo de longitudes sobre la geometría y el manejo de sistemas de referencia nacionales.
 
 **Amenazas a la validez.**
 
 - Dos equipos de medición, con una sola ejecución por red; los valores absolutos dependen del hardware y no se comparan entre equipos.
+- En E4, el programa que simula a los clientes corre en el mismo equipo que los motores y compite con ellos por el procesador.
 - E4 y E5 se midieron solo en la red del Alto Suárez. Neo4j Spatial se evaluó en E5, pero no en el cálculo de rutas, en el que no interviene.
 - La latencia del servidor en Neo4j tiene resolución de 1 ms, y su `PROFILE` no registra el trabajo interno de los procedimientos de GDS y APOC.
 - E6 se midió con una configuración de memoria de Neo4j menor que la de E1 a E3 en la misma red, y `docker stats` toma una lectura cada uno o dos segundos.
@@ -443,7 +459,7 @@ E6 mide qué consume cada motor mientras resuelve rutas, con `codigo/11_perfil_r
 
 5. La verificación cruzada entre motores es necesaria. `pgr_bdDijkstra` devolvió rutas más costosas que la óptima en 33 de 400 evaluaciones, debido a la forma en que pgRouting define el punto de encuentro de las dos búsquedas y el momento de detenerse, mientras que Dijkstra, A\*, GDS y APOC coincidieron en todos los casos. Este error, al igual que la desactualización de la proyección de GDS, solo se detectó porque el costo de cada ruta se comparó entre algoritmos y motores.
 
-6. En concurrencia, pgRouting aprovecha los núcleos del equipo y superó a Neo4j con 16 clientes (1.642 frente a 1.550 consultas por segundo), debido a que cada conexión de PostgreSQL es un proceso independiente. Sin embargo, con 32 clientes, pgRouting 4.0.0 provocó un fallo de segmentación que reinició PostgreSQL en las dos corridas, mientras que Neo4j se mantuvo en unas 1.540 consultas por segundo, sin errores.
+6. En concurrencia, el resultado depende de los núcleos del equipo. En el equipo B (20 hilos lógicos), pgRouting superó a Neo4j con 16 clientes (1.642 frente a 1.550 consultas por segundo), debido a que cada conexión de PostgreSQL es un proceso independiente; en el equipo A (12 hilos lógicos), GDS fue más rápido en todos los niveles, aunque desde 16 clientes con solo un 8 a 9 % de ventaja. Con 32 clientes, pgRouting 4.0.0 provocó en el equipo B un fallo de segmentación que reinició PostgreSQL en las dos corridas; en el equipo A no falló en dos corridas, por lo que el fallo es intermitente o depende del entorno. Neo4j no registró errores en ningún equipo.
 
 7. Frente a los estándares de OGC, Neo4j no valida ni corrige la topología de una red, no mide sobre la geometría de la vía y no admite el sistema de referencia oficial de Colombia (EPSG:9377). Sin complementos, solo detecta el síntoma de la fragmentación de la red del IGAC (2.191 componentes) y, midiendo con rectas entre nodos, pierde el 16,9% de la longitud de la red rural, frente al 4,9% en Chapinero. Con el complemento Neo4j Spatial encuentra los mismos 2.606 extremos sin nodo que PostGIS, aunque unas 4.500 veces más lento, sin poder validar ni partir las líneas, con distancias que suponen grados de WGS 84 y con una capa que queda aparte del grafo de ruteo.
 

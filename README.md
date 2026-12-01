@@ -49,7 +49,7 @@ La comparación se hace en tres niveles:
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
 | E2 | Isócronas | Medido en `l` y en el Alto Suárez (desde las sedes) |
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en `l` y en el Alto Suárez |
-| E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez (`09_concurrencia.py`) |
+| E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez, equipos A y B (`09_concurrencia.py`) |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`) y con Neo4j Spatial (`10_neo4j_spatial.py`) |
 | E6 | Perfil de recursos (CPU, memoria, disco) y planes de ejecución | Medido en `l`, en caliente y en frío |
 
@@ -331,6 +331,15 @@ mediana en el servidor (ms):
   46 ms; APOC 2,65 y 377 ms. Memoria: PostgreSQL ≈420 MiB, Neo4j ≈2,9 GB.
 - En frío: pgRouting lee 234,5 MB de disco; GDS 49 MB al proyectar (2,4 s) y 3 MB en la
   carga; APOC 38 MB.
+
+### 2026-11-30: E4 repetido en el equipo A
+
+- Alto Suárez cargado en la base `bde_alto_suarez` (para conservar la escala `l` en
+  `bde_tema04`) y en Neo4j; dos corridas con `--equipo a --repeticiones 2`.
+- Sin errores ni fallos `signal 11` con 32 clientes: el fallo del equipo B es intermitente
+  o depende del entorno.
+- GDS supera a pgRouting en todos los niveles (1,8 veces con 1 cliente, 1,1 desde 16);
+  ambos se estabilizan cerca de 460 a 515 consultas/s, con el procesador saturado.
 
 ## Escalas m y l
 
