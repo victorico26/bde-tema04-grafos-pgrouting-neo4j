@@ -35,23 +35,6 @@ Al finalizar, cada asistente habrá cargado las dos redes en PostgreSQL/PostGIS 
 
 6. Neo4j sin complementos no conoce la forma de la vía, y ni Neo4j ni Neo4j Spatial admiten el sistema de referencia oficial de Colombia (EPSG:9377), por lo que sus medidas propias subestiman la longitud real.
 
-| Minuto | Red | Actividad |
-|:--|:--|:--|
-| 0 a 3 | Ambas | Verificación del entorno |
-| 3 a 8 | Chapinero | Carga de la red en los dos motores |
-| 8 a 15 | Chapinero | Camino mínimo y el caso del Dijkstra bidireccional |
-| 15 a 21 | Chapinero | Isócrona de 5 minutos |
-| 21 a 29 | Chapinero | Cierre de vías y proyección obsoleta |
-| 29 a 33 | Alto Suárez | Carga de la red rural en los dos motores |
-| 33 a 37 | Alto Suárez | Ruta entre sedes en los tres motores |
-| 37 a 40 | Alto Suárez | Sistema de referencia oficial (EPSG:9377) |
-| 40 a 47 | Alto Suárez | Integridad topológica: la red sin partir y `ST_Node` |
-| 47 a 51 | Alto Suárez | Precisión métrica: la vía frente a la recta |
-| 51 a 56 | Alto Suárez | Isócronas desde las sedes |
-| 56 a 60 | Ambas | Comparación de tiempos y limpieza |
-
-: Distribución del tiempo del taller {#tbl-agenda-taller}
-
 ## Requisitos previos
 
 - El entorno del curso funcionando: Docker Desktop y el contenedor `contenedor_postgis_unal` (PostgreSQL 18 con PostGIS y pgRouting) del `docker-compose.yml` del curso.
@@ -97,7 +80,7 @@ docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j
 
 Una vez descargados la imagen y los complementos, quedan guardados en el equipo, y el mismo comando arranca los servicios en segundos el día de la sesión.
 
-## Verificación del entorno (minutos 0 a 3)
+## Verificación del entorno
 
 Se levantan los servicios con el comando de la sección anterior. Neo4j está listo cuando la última línea de su registro dice `Started.`, y la extensión pgRouting se activa en la base del curso:
 
@@ -118,7 +101,7 @@ psql -d sig_db_unal -c "SELECT pgr_version();"
 
 **Resultado esperado:** pgRouting 4.0.x. La versión de GDS se verifica al abrir Neo4j Browser.
 
-## Carga de la red de Chapinero (minutos 3 a 8)
+## Carga de la red de Chapinero
 
 ### PostgreSQL/PostGIS
 
@@ -211,7 +194,7 @@ LIMIT 60
 
 Cada círculo es una intersección y cada flecha un tramo de vía en su sentido de circulación. No hay tablas ni índices de por medio: cada nodo guarda referencias directas a sus relaciones.
 
-## Camino mínimo en Chapinero (minutos 8 a 15)
+## Camino mínimo en Chapinero
 
 La ruta de referencia va desde una intersección cercana a la Pontificia Universidad Javeriana (nodo `264352201`) hasta otra junto al Parque de la 93 (nodo `309297841`), con el tiempo de recorrido como costo.
 
@@ -293,7 +276,7 @@ FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
 
 **Resultado esperado:** 690,56 s con `pgr_dijkstra` y 713,04 s con `pgr_bdDijkstra`, una ruta un 3,3 % más larga. GDS y APOC devuelven 690,56 s para el mismo par.
 
-## Isócrona de 5 minutos en Chapinero (minutos 15 a 21)
+## Isócrona de 5 minutos en Chapinero
 
 Una isócrona es el área alcanzable desde un punto en un tiempo dado. Lo que se entrega es un polígono.
 
@@ -344,7 +327,7 @@ RETURN count(*) AS recorridos,
 
 **Resultado esperado:** 1.518 nodos recorridos para obtener los mismos 492 nodos alcanzados que en pgRouting. Neo4j no tiene una función para construir el polígono ni para calcular su área: ese paso debe hacerse fuera del motor. En la red de Bogotá y Cundinamarca, esta diferencia hizo a pgRouting entre 4 y 5,5 veces más rápido.
 
-## Cierre de vías y proyección obsoleta en Chapinero (minutos 21 a 29)
+## Cierre de vías y proyección obsoleta en Chapinero
 
 Se simula el cierre de las vías que salen de las intersecciones situadas a menos de 300 m del punto medio de la ruta de referencia (latitud 4,6540685, longitud −74,0556272). Su tiempo de recorrido se multiplica por 10.000, lo que en la práctica las excluye de cualquier ruta.
 
@@ -439,7 +422,7 @@ RETURN count(t) AS tramos_reabiertos
 
 Y se vuelve a proyectar el grafo en GDS con la consulta anterior.
 
-## Carga de la red del Alto Suárez (minutos 29 a 33)
+## Carga de la red del Alto Suárez
 
 La segunda mitad del taller se desarrolla sobre la red vial vehicular de la unidad hidrográfica del río Alto Suárez, entre Ubaté, Chiquinquirá y Ráquira. La red proviene de la base vectorial 1:25.000 del IGAC, con las vías de TIPO_VIA 1 a 6 y la velocidad de diseño del Manual de Diseño Geométrico de Carreteras del INVIAS para cada tipo, y ya viene partida en los cruces y reducida a su componente principal. Ocupa un área cincuenta veces mayor que Chapinero con cerca de tres veces sus arcos, de tal forma que sus rutas recorren decenas de kilómetros por vías de montaña.
 
@@ -508,7 +491,7 @@ LIMIT 200
 
 Al hacer clic sobre un círculo o una flecha, el panel de la derecha muestra sus propiedades: el `id` y la ubicación de la intersección, o la longitud y el tiempo del tramo.
 
-## Ruta entre sedes en los tres motores (minutos 33 a 37)
+## Ruta entre sedes en los tres motores
 
 Se calcula la ruta más rápida entre la sede de Ubaté (nodo 1682) y la de Chiquinquirá (nodo 1671), con el tiempo de recorrido como costo.
 
@@ -566,7 +549,7 @@ RETURN path
 
 La comparación de las dos figuras resume la diferencia entre los modelos: PostGIS dibuja la ruta sobre el territorio, con la forma de cada vía, mientras que Neo4j la dibuja como una secuencia de nodos y relaciones, con una disposición que no corresponde a su ubicación. En el proyecto, la mediana de la latencia desde el cliente pasó de 1,79 ms en Chapinero a 5,41 ms en el Alto Suárez con pgRouting, y de 2,62 a 4,67 ms con GDS, de tal forma que en la red rural el menor tiempo lo obtiene GDS. El cambio de ventaja ocurre entre unos 3.000 y unos 10.000 arcos, debido a que pgRouting construye el grafo completo en cada consulta.
 
-## Sistema de referencia oficial (minutos 37 a 40)
+## Sistema de referencia oficial
 
 El sistema de referencia oficial de Colombia es MAGNA-SIRGAS Origen Nacional (EPSG:9377). Antes de cargar la red sin partir, que viene en ese sistema, se verifica si PostGIS lo conoce, transformando un punto de WGS 84:
 
@@ -598,7 +581,7 @@ RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
 
 **Resultado esperado:** el error `Unknown coordinate reference system: EPSG:9377`. Neo4j solo acepta puntos en WGS 84 y cartesianos, en dos y tres dimensiones, y no permite agregar sistemas de referencia. Las coordenadas se pueden guardar como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas.
 
-## Integridad topológica (minutos 40 a 47)
+## Integridad topológica
 
 La red vial del IGAC, tal como se descarga, no permite calcular rutas. Los tramos se tocan en los cruces; sin embargo, en la mayoría de los casos el extremo de un tramo cae sobre el interior de otro, sin que este último tenga un vértice en ese punto. Para comprobarlo se cargan las 2.674 líneas vehiculares sin partir, en EPSG:9377, en un esquema aparte:
 
@@ -738,7 +721,7 @@ YIELD componentCount
 RETURN componentCount
 ```
 
-## Precisión métrica (minutos 47 a 51)
+## Precisión métrica
 
 Neo4j utiliza la longitud que llega en el archivo de arcos, calculada en PostGIS; por su cuenta, solo podría medir la recta entre los dos nodos de cada tramo con `point.distance`, ya que no conoce la forma de la vía. Para dimensionar esta limitación se toma la ruta más corta entre Chiquinquirá (nodo 1671) y Ráquira (nodo 3509) y se compara su longitud sobre la vía con la suma de las rectas entre sus nodos. En PostgreSQL:
 
@@ -782,7 +765,7 @@ RETURN round(totalCost / 1000, 2) AS km,
 
 La longitud de 43,77 km es la misma en los dos motores porque proviene del archivo de arcos, calculada en el plano de EPSG:9377, que da 0,07% menos que el elipsoide por el factor de escala de la proyección. Midiendo con rectas, que es lo único que Neo4j puede hacer sin la geometría, se pierde cerca del 13% de la ruta; en el proyecto, esa pérdida fue de 16,9% en toda la red rural, frente a 4,9% en Chapinero, debido a que las vías de montaña son curvas. Adicionalmente, la recta de Neo4j es mayor que la de PostGIS, debido a que `point.distance` mide sobre una esfera y PostGIS sobre el elipsoide.
 
-## Isócronas desde las sedes (minutos 51 a 56)
+## Isócronas desde las sedes
 
 Con las velocidades bajas y las distancias largas de la red rural, los umbrales de 5 o 10 minutos resultan cortos, por lo que se calculan las isócronas de 30 y 60 minutos desde las tres sedes en una sola consulta:
 
@@ -846,7 +829,7 @@ RETURN count(*) AS recorridos,
 
 El polígono es la envolvente cóncava de los nodos alcanzados, que cubre zonas sin vías entre ellos, por lo que el área es una aproximación del territorio alcanzable. Adicionalmente, la envolvente de un umbral mayor no siempre contiene por completo a la de uno menor: en Ubaté, la isócrona de 60 minutos deja por fuera un borde de 3,5 km² que la de 30 minutos sí cubría, debido a que el umbral con el que `ST_ConcaveHull` retira los triángulos largos depende de cada conjunto de puntos.
 
-## Comparación de tiempos (minutos 56 a 60)
+## Comparación de tiempos
 
 Cada asistente completa la tabla con los tiempos de su equipo: los de `\timing` en `psql` y los que informa Neo4j Browser bajo cada resultado.
 
