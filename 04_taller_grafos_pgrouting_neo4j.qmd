@@ -263,13 +263,42 @@ psql -d sig_db_unal -c "SELECT pgr_version();"
 
 ## De dónde salen los datos
 
-Cada red se entrega en dos archivos de texto con el mismo formato, que cargan los dos motores: `nodos.csv`, con una fila por intersección, y `aristas.csv`, con una fila por cada sentido de circulación de cada tramo de vía. Una vía de doble sentido da dos aristas y una de un solo sentido, una:
+Cada red se entrega en dos archivos de texto con el mismo formato: `nodos.csv` y `aristas.csv`. Los dos motores cargan exactamente esos mismos archivos, de tal forma que trabajan sobre el mismo grafo y cualquier diferencia en los resultados se debe al motor y no a los datos.
+
+Una red vial, vista como grafo, tiene dos elementos: los **nodos**, que son los puntos donde se cruzan dos o más vías o donde una vía termina, y las **aristas**, que son los pedazos de vía entre dos nodos. Como los carros no pueden ir en cualquier sentido, cada arista tiene dirección: va de un nodo de inicio (`source`) a un nodo de fin (`target`). Una vía de doble sentido se guarda como dos aristas, una por sentido, y una de un solo sentido como una arista. En el taller, al pedazo de vía se le llama **tramo** y a cada sentido de circulación, **arco**: `aristas.csv` tiene una fila por arco.
 
 ![De las vías al grafo y a los dos archivos CSV (valores de ejemplo)](taller/figuras/csv_concepto.png){fig-align="center" width="100%"}
 
-La red de Chapinero se descargó de OpenStreetMap con la biblioteca OSMnx (`codigo/01_descargar_red_osm.py`) y la del Alto Suárez se preparó a partir de la capa de vías 1:25.000 del IGAC (`codigo/01b_preparar_red_igac.py`). En los dos casos, el guion deja como nodos solo los cruces y los fines de vía, conserva el mayor grupo de vías conectadas y calcula el tiempo de recorrido dividiendo la longitud por la velocidad de la vía:
+| Archivo | Columna | Qué guarda |
+|:--|:--|:--|
+| `nodos.csv` | `id` | Identificador de la intersección. En Chapinero es el identificador del nodo en OpenStreetMap (por eso son números como 264352201); en el Alto Suárez es un consecutivo de 1 a 4.226 |
+| | `lon`, `lat` | Longitud y latitud, en grados (EPSG:4326) |
+| `aristas.csv` | `id` | Consecutivo del arco |
+| | `source`, `target` | Nodos donde empieza y termina el arco; los dos deben existir en `nodos.csv` |
+| | `longitud_m` | Longitud sobre la vía, en metros, calculada con la forma completa del tramo |
+| | `tiempo_s` | Tiempo de recorrido en segundos: la longitud dividida por la velocidad de la vía. Es el costo de las rutas más rápidas |
+| | `wkt` | La forma de la vía como texto (`LINESTRING (lon lat, lon lat, ...)`), con todos sus vértices. PostGIS la convierte en geometría; Neo4j no la usa |
+
+: Columnas de los archivos de la red {#tbl-columnas-csv tbl-colwidths="[16,20,64]"}
+
+Por ejemplo, la primera fila de `aristas.csv` de Chapinero es `1,253761879,9644335932,17.19,2.06,"LINESTRING (-74.0579512 4.6714483, -74.058091 4.6715153)"`: un arco de 17,19 m que se recorre en 2,06 s, del nodo 253761879 al 9644335932.
+
+El nombre de arista viene de la teoría de grafos, donde designa la conexión entre dos nodos (*edge* en inglés). pgRouting pide justamente eso: una tabla en la que cada fila tenga un `id`, un `source`, un `target` y un `cost`, que en el taller es `tiempo_s` o `longitud_m`. En Neo4j, cada fila de `aristas.csv` se convierte en una relación `:TRAMO` entre dos nodos `:Interseccion`.
+
+Cada red tiene su propio guion de preparación, y los dos escriben los mismos dos archivos. La red de Chapinero se descargó de OpenStreetMap con la biblioteca OSMnx (`codigo/01_descargar_red_osm.py`) y la del Alto Suárez se preparó a partir de la capa de vías 1:25.000 del IGAC (`codigo/01b_preparar_red_igac.py`). En los dos casos, el guion deja como nodos solo los cruces y los fines de vía, conserva el mayor grupo de vías conectadas y calcula el tiempo de recorrido dividiendo la longitud por la velocidad de la vía:
 
 ![Cómo se generan los archivos de cada red y quién los carga](taller/figuras/csv_flujo.png){fig-align="center" width="100%"}
+
+| Paso | Chapinero | Alto Suárez |
+|:--|:--|:--|
+| Fuente | OpenStreetMap, descargado con OSMnx desde el servicio Overpass, solo con las vías por las que pueden ir carros | Capa de vías 1:25.000 del IGAC, con los `TIPO_VIA` 1 a 6; el 7 (caminos y senderos) queda por fuera porque el IGAC lo clasifica como vía para peatones y animales |
+| Nodos | OSMnx deja como nodo solo los cruces y los fines de vía; los puntos intermedios pasan a ser vértices de la geometría del tramo | El extremo de una vía suele caer sobre el interior de otra sin que esta tenga un vértice ahí, por lo que el guion parte las líneas en todos los puntos donde se tocan, como `ST_Node` en PostGIS |
+| Conectividad | Se conserva el mayor grupo de vías conectadas, para que toda pareja de nodos tenga ruta | De 204 grupos de vías conectadas se conserva el principal, con 4.813 tramos |
+| Velocidad | La velocidad máxima registrada en OpenStreetMap o, si no la tiene, el promedio de las vías de su misma categoría | La velocidad de diseño del INVIAS para cada tipo de vía: 60, 40, 40, 30, 20 y 15 km/h para los tipos 1 a 6 |
+| Sentido | OpenStreetMap registra si la vía es de un solo sentido; las de doble sentido salen como dos arcos | El IGAC no registra el sentido, por lo que cada tramo sale como dos arcos |
+| Resultado | 1.530 nodos y 2.964 arcos | 4.226 nodos y 9.626 arcos |
+
+: Preparación de cada red {#tbl-preparacion-redes tbl-colwidths="[14,43,43]"}
 
 Los archivos ya generados están en `taller/datos/` (Chapinero) y `taller/datos_alto_suarez/` (Alto Suárez), por lo que en el taller no es necesario ejecutar esos guiones.
 
