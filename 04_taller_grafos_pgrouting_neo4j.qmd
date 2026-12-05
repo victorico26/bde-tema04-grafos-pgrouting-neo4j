@@ -261,6 +261,18 @@ psql -d sig_db_unal -c "SELECT pgr_version();"
 
 **Resultado esperado:** pgRouting 4.0.x.
 
+## De dónde salen los datos
+
+Cada red se entrega en dos archivos de texto con el mismo formato, que cargan los dos motores: `nodos.csv`, con una fila por intersección, y `aristas.csv`, con una fila por cada sentido de circulación de cada tramo de vía. Una vía de doble sentido da dos aristas y una de un solo sentido, una:
+
+![De las vías al grafo y a los dos archivos CSV (valores de ejemplo)](taller/figuras/csv_concepto.png){fig-align="center" width="100%"}
+
+La red de Chapinero se descargó de OpenStreetMap con la biblioteca OSMnx (`codigo/01_descargar_red_osm.py`) y la del Alto Suárez se preparó a partir de la capa de vías 1:25.000 del IGAC (`codigo/01b_preparar_red_igac.py`). En los dos casos, el guion deja como nodos solo los cruces y los fines de vía, conserva el mayor grupo de vías conectadas y calcula el tiempo de recorrido dividiendo la longitud por la velocidad de la vía:
+
+![Cómo se generan los archivos de cada red y quién los carga](taller/figuras/csv_flujo.png){fig-align="center" width="100%"}
+
+Los archivos ya generados están en `taller/datos/` (Chapinero) y `taller/datos_alto_suarez/` (Alto Suárez), por lo que en el taller no es necesario ejecutar esos guiones.
+
 ## Carga de la red de Chapinero
 
 ### PostgreSQL/PostGIS
@@ -845,7 +857,7 @@ RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
 
 ![Neo4j no acepta el sistema de referencia oficial de Colombia](taller/figuras/neo_as_9377.png){fig-align="center" width="100%"}
 
-**Resultado esperado:** el error `Unknown coordinate reference system: EPSG:9377`. Neo4j solo acepta puntos en WGS 84 y cartesianos, en dos y tres dimensiones, y no permite agregar sistemas de referencia. Las coordenadas se pueden guardar como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas.
+**Resultado esperado:** el error `Unknown coordinate reference system: EPSG:9377`. Neo4j solo acepta puntos en WGS 84 y cartesianos, en dos y tres dimensiones, y no tiene un catálogo de sistemas de referencia, como `spatial_ref_sys` en PostGIS, al que se le pueda agregar uno nuevo. Las coordenadas se pueden guardar como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas. En el proyecto también se probó el complemento Neo4j Spatial: tampoco acepta el código EPSG:9377, y aunque puede guardar en una capa el sistema que trae el archivo `.prj` de un shapefile, Cypher no lo reconoce al leer la geometría.
 
 ## Integridad topológica
 

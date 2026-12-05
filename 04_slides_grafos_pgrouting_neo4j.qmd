@@ -707,7 +707,7 @@ Neo4j obtiene las 2.191 componentes con el algoritmo de componentes conexas de G
 ::::
 
 ::: notes
-Las vías sin pavimentar y los carreteables pierden cerca de 20%. La ruta de Chiquinquirá a Ráquira mide 43,8 km sobre la vía y 38,1 km con rectas. La esfera de point.distance da 0,34% más que el elipsoide. El error de Neo4j es "Unknown coordinate reference system"; solo acepta WGS 84 y cartesiano.
+Las vías sin pavimentar y los carreteables pierden cerca de 20%. La ruta de Chiquinquirá a Ráquira mide 43,8 km sobre la vía y 38,1 km con rectas. La esfera de point.distance da 0,34% más que el elipsoide. El error de Neo4j es "Unknown coordinate reference system"; solo acepta WGS 84 y cartesiano. No tiene un catálogo de sistemas, como spatial_ref_sys, al que se le pueda agregar uno; Neo4j Spatial guarda en la capa el sistema del .prj de un shapefile, pero Cypher no lo reconoce.
 :::
 
 ## E5: con el complemento Neo4j Spatial {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
@@ -1839,7 +1839,7 @@ RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
 :::
 
 ::: {.esperado}
-**Resultado esperado:** Error: `Unknown coordinate reference system: EPSG:9377`. No se puede agregar.
+**Resultado esperado:** Error: `Unknown coordinate reference system: EPSG:9377`. Neo4j no tiene un catálogo de sistemas al que se le pueda agregar.
 :::
 
 ::: notes
