@@ -343,6 +343,34 @@ El Alto Suárez tiene **tres veces los arcos** de Chapinero en un área **cincue
 Cada arco tiene dos pesos, longitud_m y tiempo_s. En el Alto Suárez cada tramo se exporta como dos arcos, porque la capa del IGAC no registra el sentido de circulación. La red de Bogotá con Cundinamarca se tomó de Geofabrik porque Overpass no respondió una consulta de ese tamaño.
 :::
 
+## De las vías al grafo: nodos y aristas {.nostretch data-tag="Datos"}
+
+![](figuras_clase/csv_concepto.png){width="100%"}
+
+::: notes
+Nodo: cruce o fin de vía. Arista: el pedazo de vía entre dos nodos, con sentido, de source a target. Una vía de doble sentido da dos aristas y una de un solo sentido, una. En el proyecto, el pedazo de vía es el tramo y cada sentido es un arco: aristas.csv tiene una fila por arco. pgRouting pide justamente una tabla con id, source, target y cost; en Neo4j cada fila se convierte en una relación :TRAMO entre dos nodos :Interseccion. La columna wkt guarda la forma de la vía: PostGIS la usa, Neo4j no.
+:::
+
+## Cómo se preparó cada red {.nostretch data-tag="Datos"}
+
+![](figuras_clase/csv_flujo.png){width="100%"}
+
+::: {.clave}
+Los dos motores cargan **los mismos dos archivos**: cualquier diferencia medida se debe al motor y no a los datos.
+:::
+
+::: notes
+Chapinero: codigo/01_descargar_red_osm.py descarga OpenStreetMap con OSMnx (filtro drive), simplifica (nodo = cruce o fin de vía), conserva la mayor componente conexa, toma la velocidad máxima de la vía o la promedio de su categoría y calcula el tiempo. Alto Suárez: codigo/01b_preparar_red_igac.py lee el shapefile del IGAC, toma TIPO_VIA 1 a 6, parte las líneas en los cruces como ST_Node, conserva el grupo principal de 204, asigna la velocidad de diseño del INVIAS y exporta dos arcos por tramo porque el IGAC no registra sentido. Los dos escriben nodos.csv, aristas.csv y metadatos.json; para el taller ya están en taller/datos y taller/datos_alto_suarez.
+:::
+
+## Cómo se unieron las vías del IGAC {.nostretch data-tag="Preparación de la red rural"}
+
+![](figuras_clase/topo_union.png){width="100%"}
+
+::: notes
+El punto de contacto pasa a ser un nodo compartido; lo que no se toca no se une. En la capa del IGAC, en la mayoría de los cruces el extremo de una vía cae sobre el interior de la otra, sin que esta tenga un vértice ahí: visualmente se tocan, pero para el grafo no están unidas. La corrección parte las líneas en todos los puntos de contacto, como ST_Node, y después toma como el mismo nodo los extremos a menos de 0,1 m. Las vías que terminan antes de tocar la otra (panel 3, a 7 m) no se empalmaron: no se inventa una conexión que no está en la capa. Quedan en grupos aparte que se descartan al conservar el grupo principal. En el taller cada asistente construye la red completa en PostGIS con SQL: ST_Node, pgr_connectedComponents y \copy para exportar los CSV.
+:::
+
 ## La red rural: del shape del IGAC al grafo {data-tag="Preparación de la red rural"}
 
 :::: {.columns}
@@ -350,8 +378,8 @@ Cada arco tiene dos pesos, longitud_m y tiempo_s. En el Alto Suárez cada tramo 
 ::: {.column width="55%"}
 
 ::: {.cifras}
-[**7.231**componentes al descargar]{.cifra}
-[**486**con `ST_Node`]{.cifra}
+[**2.191**grupos al descargar]{.cifra}
+[**204**con `ST_Node`]{.cifra}
 :::
 
 [El extremo de un tramo cae sobre el interior de otro sin vértice en el cruce. `ST_Node` parte los tramos donde se tocan.]{.nota style="display:block"}
@@ -369,7 +397,7 @@ Cada arco tiene dos pesos, longitud_m y tiempo_s. En el Alto Suárez cada tramo 
 ::::
 
 ::: notes
-Se usan las vías TIPO_VIA 1 a 6; los caminos y senderos (tipo 7) se excluyen porque el IGAC los clasifica como vías para peatones y animales. Se eliminaron dos bucles de menos de un metro que daban geometrías inválidas.
+Cifras de la red vehicular (TIPO_VIA 1 a 6), las mismas que se obtienen en el taller. Con todas las vías del IGAC, incluidos caminos y senderos, son 7.231 y 486 componentes, como dice el informe. Los caminos y senderos (tipo 7) se excluyen porque el IGAC los clasifica como vías para peatones y animales. Se eliminaron dos bucles de menos de un metro que daban geometrías inválidas.
 :::
 
 ## Velocidad de cada tipo de vía {data-tag="Preparación de la red rural"}
@@ -824,17 +852,17 @@ Cierre del bloque 1. Agregar: probar pgRouting 4.0.0 con la concurrencia esperad
 ::: {.column width="36%"}
 
 ::: {.panel}
-[Instalación 1 a 6]{.ptitulo}
+[Instalación 1 a 7]{.ptitulo}
 Neo4j, desde cero.
 :::
 
 ::: {.panel .urbano style="margin-top:12px"}
-[Pasos 1 a 18]{.ptitulo}
+[Pasos 1 a 24]{.ptitulo}
 Chapinero.
 :::
 
 ::: {.panel .rural style="margin-top:12px"}
-[Pasos 19 a 36]{.ptitulo}
+[Pasos 25 a 49]{.ptitulo}
 Alto Suárez.
 :::
 
@@ -842,11 +870,10 @@ Alto Suárez.
 
 ::: {.column width="62%"}
 
-[Abran **dos ventanas de la terminal** en la carpeta del tema y definan en cada una la conexión:]{.nota style="display:block"}
+[En Visual Studio Code, con la carpeta `taller_tema04` abierta, abran **dos terminales** y definan en cada una la conexión:]{.nota style="display:block"}
 
 ::: {.codigo style="--tam:27px"}
 ```powershell
-cd proyectos/tema_04_grafos_pgrouting_neo4j
 $env:PGHOST = "localhost"; $env:PGPORT = "5434"
 $env:PGUSER = "profe_unal"
 $env:PGPASSWORD = "geomatica2025"
@@ -860,7 +887,7 @@ $env:PGPASSWORD = "geomatica2025"
 ::::
 
 ::: notes
-Quien no tenga Neo4j empieza por los pasos de instalación. En una ventana quedará psql abierto; la otra se usa para los comandos de la terminal. Con las variables PGHOST, PGPORT, PGUSER y PGPASSWORD, psql no pide los datos de conexión en cada comando. En bash: export PGHOST=localhost PGPORT=5434 PGUSER=profe_unal PGPASSWORD=geomatica2025.
+Quien no tenga Neo4j empieza por los pasos de instalación. El paquete del taller (taller_tema04.zip) se envía por correo antes de la sesión. En una ventana quedará psql abierto; la otra se usa para los comandos de la terminal. Con las variables PGHOST, PGPORT, PGUSER y PGPASSWORD, psql no pide los datos de conexión en cada comando. En bash: export PGHOST=localhost PGPORT=5434 PGUSER=profe_unal PGPASSWORD=geomatica2025.
 :::
 
 ## Qué se instala {.visor .nostretch data-tag="Taller · Instalación de Neo4j"}
@@ -873,14 +900,14 @@ Quien no tenga Neo4j empieza por los pasos de instalación. En una ventana queda
 Explicar qué contenedor es nuevo y qué puertos usa.
 :::
 
-## Instalación 1 · Comprobar Docker y el contenedor del curso {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 1 · Comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
 ```powershell
-docker --version
+docker start contenedor_postgis_unal
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 ```
 
@@ -894,51 +921,58 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 2 · Traer la carpeta del tema {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 2 · Copiar el paquete del taller {.taller data-tag="Taller · Instalación de Neo4j"}
+
+::: {.esperado}
+**Resultado esperado:** Se descomprime `taller_tema04.zip` (llega por correo), se abre la carpeta `taller_tema04` en Visual Studio Code (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**).
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Instalación 3 · Descargar la imagen de Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
 ```powershell
-# Desde la raíz del repositorio del curso
-git pull
+docker pull neo4j:5.26.0
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** Aparece `proyectos/tema_04_grafos_pgrouting_neo4j/`, con `docker-compose.neo4j.yml`, `codigo/` y `taller/`.
+**Resultado esperado:** `Status: Downloaded newer image for neo4j:5.26.0` (cerca de 600 MB, solo la primera vez).
 :::
 
 ::: notes
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 3 · Descargar y arrancar Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 4 · Arrancar Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal]{.donde .term}
 
-::: {.codigo style="--tam:29px"}
+::: {.codigo style="--tam:32px"}
 
 ```powershell
-# Desde la raíz del repositorio del curso
-docker compose -f docker-compose.yml `
-  -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml `
-  up -d db-postgis neo4j
+# Desde la carpeta del taller
+docker compose up -d
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** `Container contenedor_neo4j_tema04  Started`. La primera vez descarga la imagen (cerca de 600 MB).
+**Resultado esperado:** `Container contenedor_neo4j_tema04  Started`. En el primer arranque descarga el complemento GDS.
 :::
 
 ::: notes
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 4 · Esperar a que Neo4j arranque {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 5 · Esperar a que Neo4j arranque {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal]{.donde .term}
 
@@ -959,7 +993,7 @@ docker exec contenedor_neo4j_tema04 ls /plugins
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 5 · Conectarse desde Neo4j Browser {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 6 · Conectarse desde Neo4j Browser {.taller data-tag="Taller · Instalación de Neo4j"}
 
 ::: {.esperado}
 **Resultado esperado:** En el navegador, **http://localhost:7474** · URL `neo4j://localhost:7687` · usuario `neo4j` · contraseña `geomatica2025` → *Connected to Neo4j*.
@@ -991,7 +1025,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Instalación 6 · Verificar GDS y APOC {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 7 · Verificar GDS y APOC {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1039,8 +1073,6 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 ::: {.codigo style="--tam:32px"}
 
 ```powershell
-cd proyectos/tema_04_grafos_pgrouting_neo4j
-New-Item -ItemType Directory -Force data_heavy/import
 Copy-Item taller/datos/* data_heavy/import/
 ```
 
@@ -1054,7 +1086,7 @@ Copy-Item taller/datos/* data_heavy/import/
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 3 · Cargar la red en PostgreSQL {.taller data-tag="Taller · Chapinero"}
+## Paso 3 · Crear la base y abrir psql {.taller data-tag="Taller · Chapinero"}
 
 [Terminal]{.donde .term}
 
@@ -1062,13 +1094,142 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ```bash
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
-psql -d bde_tema04 -f codigo/02_cargar_postgis.sql
+```
+
+```bash
+psql -d bde_tema04
+```
+
+```sql
+\timing on
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** **1.530** nodos, **2.964** arcos, **277,6** km y **0** geometrías inválidas.
+**Resultado esperado:** `CREATE DATABASE` y el indicador de `psql` cambia a `bde_tema04=#`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 4 · Crear las tablas de la red {.taller data-tag="Taller · Chapinero"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:17px"}
+
+```sql
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pgrouting;
+CREATE SCHEMA IF NOT EXISTS red;
+DROP TABLE IF EXISTS red.aristas;
+DROP TABLE IF EXISTS red.nodos;
+CREATE TABLE red.nodos (
+  id  bigint PRIMARY KEY,
+  lon double precision NOT NULL,
+  lat double precision NOT NULL);
+CREATE TABLE red.aristas (
+  id         bigint PRIMARY KEY,
+  source     bigint NOT NULL REFERENCES red.nodos (id),
+  target     bigint NOT NULL REFERENCES red.nodos (id),
+  longitud_m double precision NOT NULL,
+  tiempo_s   double precision NOT NULL,
+  wkt        text);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `CREATE EXTENSION`, `CREATE SCHEMA` y `CREATE TABLE` (dos veces).
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 5 · Cargar los archivos CSV {.taller data-tag="Taller · Chapinero"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+\copy red.nodos FROM 'data_heavy/import/nodos.csv' CSV HEADER
+\copy red.aristas FROM 'data_heavy/import/aristas.csv' CSV HEADER
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `COPY 1530` y `COPY 2964`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 6 · Geometrías e índices {.taller data-tag="Taller · Chapinero"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:13px"}
+
+```sql
+ALTER TABLE red.nodos ADD COLUMN geom geometry(Point, 4326);
+UPDATE red.nodos SET geom = ST_SetSRID(ST_MakePoint(lon, lat), 4326);
+
+ALTER TABLE red.aristas ADD COLUMN geom geometry(LineString, 4326);
+UPDATE red.aristas SET geom = ST_GeomFromText(wkt, 4326);
+ALTER TABLE red.aristas DROP COLUMN wkt;
+
+ALTER TABLE red.aristas
+  ADD COLUMN x1 double precision, ADD COLUMN y1 double precision,
+  ADD COLUMN x2 double precision, ADD COLUMN y2 double precision;
+UPDATE red.aristas a
+SET x1 = ns.lon, y1 = ns.lat, x2 = nt.lon, y2 = nt.lat
+FROM red.nodos ns, red.nodos nt
+WHERE ns.id = a.source AND nt.id = a.target;
+
+CREATE INDEX ON red.nodos USING gist (geom);
+CREATE INDEX ON red.aristas USING gist (geom);
+CREATE INDEX ON red.aristas (source);
+CREATE INDEX ON red.aristas (target);
+ANALYZE red.nodos;
+ANALYZE red.aristas;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `UPDATE 1530`, `UPDATE 2964` (dos veces), `CREATE INDEX` y `ANALYZE`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 7 · Auditoría en PostgreSQL {.taller data-tag="Taller · Chapinero"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT
+  (SELECT count(*) FROM red.nodos) AS nodos,
+  (SELECT count(*) FROM red.aristas) AS aristas,
+  (SELECT round(sum(longitud_m)::numeric / 1000, 1)
+   FROM red.aristas) AS km,
+  (SELECT count(*) FROM red.aristas
+   WHERE NOT ST_IsValid(geom)) AS geometrias_invalidas;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **1.530** nodos, **2.964** aristas, **277,6** km y **0** geometrías inválidas.
 :::
 
 ::: notes
@@ -1087,17 +1248,104 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 4 · Cargar la red en Neo4j {.taller data-tag="Taller · Chapinero"}
+## Paso 8 · Cargar los nodos en Neo4j {.taller data-tag="Taller · Chapinero"}
 
-[Terminal]{.donde .term}
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:25px"}
+
+```cypher
+MATCH (n:Interseccion) DETACH DELETE n;
+CREATE CONSTRAINT interseccion_id IF NOT EXISTS
+FOR (n:Interseccion) REQUIRE n.id IS UNIQUE;
+LOAD CSV WITH HEADERS FROM 'file:///nodos.csv' AS fila
+CREATE (:Interseccion {
+  id: toInteger(fila.id),
+  lat: toFloat(fila.lat),
+  lon: toFloat(fila.lon),
+  ubicacion: point({latitude: toFloat(fila.lat),
+                    longitude: toFloat(fila.lon)})
+});
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Tres consultas con visto verde: limpieza, restricción y **1.530** nodos creados.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 9 · Cargar las relaciones en Neo4j {.taller data-tag="Taller · Chapinero"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:27px"}
+
+```cypher
+LOAD CSV WITH HEADERS FROM 'file:///aristas.csv' AS fila
+MATCH (origen:Interseccion {id: toInteger(fila.source)})
+MATCH (destino:Interseccion {id: toInteger(fila.target)})
+CREATE (origen)-[:TRAMO {
+  id: toInteger(fila.id),
+  longitud_m: toFloat(fila.longitud_m),
+  tiempo_s: toFloat(fila.tiempo_s)
+}]->(destino);
+CREATE POINT INDEX interseccion_ubicacion IF NOT EXISTS
+FOR (n:Interseccion) ON (n.ubicacion);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.964** relaciones creadas y el índice espacial.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 10 · Proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
+
+[Neo4j Browser]{.donde .neo}
 
 ::: {.codigo style="--tam:32px"}
 
-```powershell
-docker cp codigo/03_cargar_neo4j.cypher `
-  contenedor_neo4j_tema04:/tmp/carga.cypher
-docker exec contenedor_neo4j_tema04 cypher-shell `
-  -u neo4j -p geomatica2025 -f /tmp/carga.cypher
+```cypher
+CALL gds.graph.drop('red_vial', false) YIELD graphName
+WITH count(*) AS eliminados
+CALL gds.graph.project(
+  'red_vial', 'Interseccion', 'TRAMO',
+  {nodeProperties: ['lat', 'lon'],
+   relationshipProperties: ['longitud_m', 'tiempo_s']})
+YIELD nodeCount, relationshipCount, projectMillis
+RETURN nodeCount, relationshipCount, projectMillis
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Proyección `red_vial` con **1.530** nodos y **2.964** relaciones.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 11 · Auditoría en Neo4j {.taller data-tag="Taller · Chapinero"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```cypher
+MATCH (n:Interseccion)
+WITH count(n) AS nodos
+MATCH ()-[t:TRAMO]->()
+RETURN nodos, count(t) AS relaciones,
+       round(sum(t.longitud_m) / 1000, 1) AS km
 ```
 
 :::
@@ -1110,47 +1358,34 @@ docker exec contenedor_neo4j_tema04 cypher-shell `
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 5 · Abrir psql y comprobar la carga en Neo4j {.taller data-tag="Taller · Chapinero"}
-
-[Terminal y psql]{.donde .mix}
-
-::: {.codigo style="--tam:32px"}
-
-```powershell
-# En la terminal, desde la carpeta del tema
-psql -d bde_tema04
-```
-
-```sql
--- Ya dentro de psql
-\timing on
-```
-
-```cypher
-// En Neo4j Browser
-MATCH (n:Interseccion) RETURN count(n) AS intersecciones
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** Neo4j Browser responde con **1.530** intersecciones.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 6 · Ver la red como grafo {.taller data-tag="Taller · Chapinero"}
+## Paso 12 · Ver la red como grafo {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:32px"}
+::: {.codigo style="--tam:13px"}
 
-```cypher
-MATCH p = (n:Interseccion {id: 264352201})-[:TRAMO*1..3]->()
-RETURN p
-LIMIT 60
+```sql
+ALTER TABLE red.nodos ADD COLUMN geom geometry(Point, 4326);
+UPDATE red.nodos SET geom = ST_SetSRID(ST_MakePoint(lon, lat), 4326);
+
+ALTER TABLE red.aristas ADD COLUMN geom geometry(LineString, 4326);
+UPDATE red.aristas SET geom = ST_GeomFromText(wkt, 4326);
+ALTER TABLE red.aristas DROP COLUMN wkt;
+
+ALTER TABLE red.aristas
+  ADD COLUMN x1 double precision, ADD COLUMN y1 double precision,
+  ADD COLUMN x2 double precision, ADD COLUMN y2 double precision;
+UPDATE red.aristas a
+SET x1 = ns.lon, y1 = ns.lat, x2 = nt.lon, y2 = nt.lat
+FROM red.nodos ns, red.nodos nt
+WHERE ns.id = a.source AND nt.id = a.target;
+
+CREATE INDEX ON red.nodos USING gist (geom);
+CREATE INDEX ON red.aristas USING gist (geom);
+CREATE INDEX ON red.aristas (source);
+CREATE INDEX ON red.aristas (target);
+ANALYZE red.nodos;
+ANALYZE red.aristas;
 ```
 
 :::
@@ -1185,20 +1420,20 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 7 · Ruta más rápida con pgRouting {.taller data-tag="Taller · Chapinero"}
+## Paso 13 · Ruta más rápida con pgRouting {.taller data-tag="Taller · Chapinero"}
 
 [psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
 ```sql
-SELECT count(a.id) AS tramos,
-       round(max(r.agg_cost)::numeric, 1) AS tiempo_s,
-       round((sum(a.longitud_m) / 1000)::numeric, 2) AS km
-FROM pgr_dijkstra(
-       'SELECT id, source, target, tiempo_s AS cost
-        FROM red.aristas', 264352201, 309297841) AS r
-LEFT JOIN red.aristas a ON a.id = r.edge;
+SELECT
+  (SELECT count(*) FROM red.nodos) AS nodos,
+  (SELECT count(*) FROM red.aristas) AS aristas,
+  (SELECT round(sum(longitud_m)::numeric / 1000, 1)
+   FROM red.aristas) AS km,
+  (SELECT count(*) FROM red.aristas
+   WHERE NOT ST_IsValid(geom)) AS geometrias_invalidas;
 ```
 
 :::
@@ -1223,20 +1458,24 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 8 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 14 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:32px"}
+::: {.codigo style="--tam:25px"}
 
 ```cypher
-MATCH (o:Interseccion {id: 264352201}),
-      (d:Interseccion {id: 309297841})
-CALL gds.shortestPath.dijkstra.stream('red_vial', {
-  sourceNode: o, targetNode: d,
-  relationshipWeightProperty: 'tiempo_s'})
-YIELD totalCost, nodeIds
-RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
+MATCH (n:Interseccion) DETACH DELETE n;
+CREATE CONSTRAINT interseccion_id IF NOT EXISTS
+FOR (n:Interseccion) REQUIRE n.id IS UNIQUE;
+LOAD CSV WITH HEADERS FROM 'file:///nodos.csv' AS fila
+CREATE (:Interseccion {
+  id: toInteger(fila.id),
+  lat: toFloat(fila.lat),
+  lon: toFloat(fila.lon),
+  ubicacion: point({latitude: toFloat(fila.lat),
+                    longitude: toFloat(fila.lon)})
+});
 ```
 
 :::
@@ -1249,18 +1488,23 @@ RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 9 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Chapinero"}
+## Paso 15 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:32px"}
+::: {.codigo style="--tam:27px"}
 
 ```cypher
-MATCH (o:Interseccion {id: 264352201}),
-      (d:Interseccion {id: 309297841})
-CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
-YIELD path, weight
-RETURN round(weight, 1) AS tiempo_s, length(path) AS tramos
+LOAD CSV WITH HEADERS FROM 'file:///aristas.csv' AS fila
+MATCH (origen:Interseccion {id: toInteger(fila.source)})
+MATCH (destino:Interseccion {id: toInteger(fila.target)})
+CREATE (origen)-[:TRAMO {
+  id: toInteger(fila.id),
+  longitud_m: toFloat(fila.longitud_m),
+  tiempo_s: toFloat(fila.tiempo_s)
+}]->(destino);
+CREATE POINT INDEX interseccion_ubicacion IF NOT EXISTS
+FOR (n:Interseccion) ON (n.ubicacion);
 ```
 
 :::
@@ -1289,40 +1533,68 @@ Mostrar en vivo en la herramienta gráfica; la consulta completa está en la gu�
 
 ![](figuras_clase/tl_flujo_neo4j_mapa.jpg){.captura}
 
-[La ruta de Neo4j se lleva a pgAdmin como texto WKT: se arma en Cypher, se copia y se pega en SQL.]{.pie}
+[Neo4j escribe la ruta en un archivo de la carpeta compartida, psql lo carga y PostGIS une los nodos en una línea.]{.pie}
 
 ::: notes
 Explicar el recorrido de la ruta entre las dos herramientas.
 :::
 
-## Del grafo al mapa · las dos consultas {.taller data-tag="Taller · Chapinero"}
+## Del grafo al mapa · Neo4j escribe la ruta {.taller data-tag="Taller · Chapinero"}
 
-[Neo4j Browser y pgAdmin]{.donde .mix}
+[Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:21px"}
+::: {.codigo style="--tam:23px"}
 
 ```cypher
-MATCH (o:Interseccion {id: 264352201}),
-      (d:Interseccion {id: 309297841})
-CALL gds.shortestPath.dijkstra.stream('red_vial', {
-  sourceNode: o, targetNode: d,
-  relationshipWeightProperty: 'tiempo_s'})
-YIELD nodeIds
-WITH [i IN nodeIds | gds.util.asNode(i)] AS nodos
-RETURN 'LINESTRING(' + apoc.text.join(
-  [n IN nodos | toString(n.lon) + ' ' + toString(n.lat)], ', ')
-  + ')' AS wkt
-```
-
-```sql
--- En pgAdmin, con lo copiado (triple clic y Ctrl + C)
-SELECT ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326) AS geom;
+CALL apoc.export.csv.query(
+  "MATCH (o:Interseccion {id: 264352201}),
+         (d:Interseccion {id: 309297841})
+   CALL gds.shortestPath.dijkstra.stream('red_vial', {
+     sourceNode: o, targetNode: d,
+     relationshipWeightProperty: 'tiempo_s'})
+   YIELD nodeIds
+   UNWIND range(0, size(nodeIds) - 1) AS orden
+   RETURN orden, gds.util.asNode(nodeIds[orden]).id AS nodo",
+  'ruta_neo4j.csv', {})
+YIELD file, rows
+RETURN file, rows
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** La ruta de Neo4j aparece en el visor de pgAdmin, por la carrera 7: la misma de pgRouting.
+**Resultado esperado:** <code>ruta_neo4j.csv</code> con <b>78</b> filas, en <code>data_heavy/import</code>.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Del grafo al mapa · psql y pgAdmin {.taller data-tag="Taller · Chapinero"}
+
+[psql y pgAdmin]{.donde .mix}
+
+::: {.codigo style="--tam:27px"}
+
+```sql
+-- En psql
+DROP TABLE IF EXISTS red.ruta_neo4j;
+CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
+\copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
+```
+
+```sql
+-- En pgAdmin
+SELECT 'ruta de Neo4j GDS' AS motor,
+       ST_MakeLine(n.geom ORDER BY r.orden) AS geom
+FROM red.ruta_neo4j r
+JOIN red.nodos n ON n.id = r.nodo;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** <code>COPY 78</code> y, en el visor de pgAdmin, la ruta de Neo4j por la carrera 7.
 :::
 
 ::: notes
@@ -1341,20 +1613,21 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 10 · El caso del Dijkstra bidireccional {.taller data-tag="Taller · Chapinero"}
+## Paso 16 · El caso del Dijkstra bidireccional {.taller data-tag="Taller · Chapinero"}
 
 [psql]{.donde .psql}
 
-::: {.codigo style="--tam:31px"}
+::: {.codigo style="--tam:32px"}
 
-```sql
-SELECT 'pgr_dijkstra' AS algoritmo, round(max(agg_cost)::numeric, 2)
-FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
-  FROM red.aristas', 3428052632, 266909155)
-UNION ALL
-SELECT 'pgr_bdDijkstra', round(max(agg_cost)::numeric, 2)
-FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
-  FROM red.aristas', 3428052632, 266909155);
+```cypher
+CALL gds.graph.drop('red_vial', false) YIELD graphName
+WITH count(*) AS eliminados
+CALL gds.graph.project(
+  'red_vial', 'Interseccion', 'TRAMO',
+  {nodeProperties: ['lat', 'lon'],
+   relationshipProperties: ['longitud_m', 'tiempo_s']})
+YIELD nodeCount, relationshipCount, projectMillis
+RETURN nodeCount, relationshipCount, projectMillis
 ```
 
 :::
@@ -1367,19 +1640,18 @@ FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 11 · Isócrona de 5 minutos con pgRouting {.taller data-tag="Taller · Chapinero"}
+## Paso 17 · Isócrona de 5 minutos con pgRouting {.taller data-tag="Taller · Chapinero"}
 
 [psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
-```sql
-SELECT count(*) AS nodos,
-       round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)
-              ::geography) / 1e6)::numeric, 3) AS km2
-FROM pgr_drivingDistance('SELECT id, source, target,
-       tiempo_s AS cost FROM red.aristas', 264352201, 300) AS d
-JOIN red.nodos n ON n.id = d.node;
+```cypher
+MATCH (n:Interseccion)
+WITH count(n) AS nodos
+MATCH ()-[t:TRAMO]->()
+RETURN nodos, count(t) AS relaciones,
+       round(sum(t.longitud_m) / 1000, 1) AS km
 ```
 
 :::
@@ -1404,19 +1676,16 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 12 · Isócrona de 5 minutos con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 18 · Isócrona de 5 minutos con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:30px"}
+::: {.codigo style="--tam:32px"}
 
 ```cypher
-MATCH (o:Interseccion {id: 264352201})
-CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
-  sourceNode: o, relationshipWeightProperty: 'tiempo_s'})
-YIELD totalCost
-RETURN count(*) AS recorridos,
-       sum(CASE WHEN totalCost <= 300 THEN 1 ELSE 0 END) AS alcanzados
+MATCH p = (n:Interseccion {id: 264352201})-[:TRAMO*1..3]->()
+RETURN p
+LIMIT 60
 ```
 
 :::
@@ -1429,18 +1698,20 @@ RETURN count(*) AS recorridos,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 13 · Cerrar vías en PostgreSQL {.taller data-tag="Taller · Chapinero"}
+## Paso 19 · Cerrar vías en PostgreSQL {.taller data-tag="Taller · Chapinero"}
 
 [psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
 ```sql
-UPDATE red.aristas a SET tiempo_s = a.tiempo_s * 10000
-FROM red.nodos n
-WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
-  ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
-  ::geography, 300);
+SELECT count(a.id) AS tramos,
+       round(max(r.agg_cost)::numeric, 1) AS tiempo_s,
+       round((sum(a.longitud_m) / 1000)::numeric, 2) AS km
+FROM pgr_dijkstra(
+       'SELECT id, source, target, tiempo_s AS cost
+        FROM red.aristas', 264352201, 309297841) AS r
+LEFT JOIN red.aristas a ON a.id = r.edge;
 ```
 
 :::
@@ -1465,18 +1736,20 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 14 · Cerrar las mismas vías en Neo4j {.taller data-tag="Taller · Chapinero"}
+## Paso 20 · Cerrar las mismas vías en Neo4j {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
 ::: {.codigo style="--tam:32px"}
 
 ```cypher
-MATCH (n:Interseccion)-[t:TRAMO]->()
-WHERE point.distance(n.ubicacion,
-  point({latitude: 4.6540685, longitude: -74.0556272})) < 300
-SET t.tiempo_s = t.tiempo_s * 10000
-RETURN count(t) AS tramos_cerrados
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {
+  sourceNode: o, targetNode: d,
+  relationshipWeightProperty: 'tiempo_s'})
+YIELD totalCost, nodeIds
+RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
 ```
 
 :::
@@ -1489,7 +1762,7 @@ RETURN count(t) AS tramos_cerrados
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 15 · Volver a calcular la ruta en los tres motores {.taller data-tag="Taller · Chapinero"}
+## Paso 21 · Volver a calcular la ruta en los tres motores {.taller data-tag="Taller · Chapinero"}
 
 | Motor | Antes del cierre | Después del cierre |
 |:--|--:|--:|
@@ -1498,7 +1771,33 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 | Neo4j GDS | 672,6 s | [672,6 s]{.mal} |
 
 ::: {.esperado}
-**Resultado esperado:** Se repiten los pasos 7, 8 y 9 sin cambiar nada.
+**Resultado esperado:** Se repiten los pasos 13, 14 y 15 sin cambiar nada.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## La ruta vieja de GDS · en el mapa {.taller data-tag="Taller · Chapinero"}
+
+[psql y pgAdmin]{.donde .mix}
+
+::: {.codigo style="--tam:31px"}
+
+```sql
+-- En pgAdmin, después de exportar de nuevo y repetir el \copy
+SELECT 'zona cerrada' AS capa,
+  ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
+    ::geography, 300)::geometry AS geom
+UNION ALL
+SELECT 'ruta de GDS', ST_MakeLine(n.geom ORDER BY r.orden)
+FROM red.ruta_neo4j r JOIN red.nodos n ON n.id = r.nodo;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** La ruta de GDS, sin volver a proyectar, junto al círculo de 300 m de las vías cerradas.
 :::
 
 ::: notes
@@ -1527,46 +1826,44 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica.
 :::
 
-## Paso 16 · Volver a proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 22 · Volver a proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:30px"}
+::: {.codigo style="--tam:32px"}
 
 ```cypher
-CALL gds.graph.drop('red_vial', false) YIELD graphName
-WITH count(*) AS eliminados
-CALL gds.graph.project(
-    'red_vial', 'Interseccion', 'TRAMO',
-    {nodeProperties: ['lat', 'lon'],
-     relationshipProperties: ['longitud_m', 'tiempo_s']}
-)
-YIELD relationshipCount, projectMillis
-RETURN relationshipCount, projectMillis
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
+YIELD path, weight
+RETURN round(weight, 1) AS tiempo_s, length(path) AS tramos
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** Después de proyectar, la consulta del paso 8 devuelve **910,7 s**.
+**Resultado esperado:** Después de proyectar, la consulta del paso 14 devuelve **910,7 s**.
 :::
 
 ::: notes
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 17 · Reabrir las vías {.taller data-tag="Taller · Chapinero"}
+## Paso 23 · Reabrir las vías {.taller data-tag="Taller · Chapinero"}
 
 [psql]{.donde .psql}
 
-::: {.codigo style="--tam:32px"}
+::: {.codigo style="--tam:31px"}
 
 ```sql
-UPDATE red.aristas a SET tiempo_s = a.tiempo_s / 10000
-FROM red.nodos n
-WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
-  ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
-  ::geography, 300);
+SELECT 'pgr_dijkstra' AS algoritmo, round(max(agg_cost)::numeric, 2)
+FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
+  FROM red.aristas', 3428052632, 266909155)
+UNION ALL
+SELECT 'pgr_bdDijkstra', round(max(agg_cost)::numeric, 2)
+FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
+  FROM red.aristas', 3428052632, 266909155);
 ```
 
 :::
@@ -1579,77 +1876,496 @@ WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 18 · Reabrir las vías en Neo4j y volver a proyectar {.taller data-tag="Taller · Chapinero"}
+## Paso 24 · Reabrir las vías en Neo4j y volver a proyectar {.taller data-tag="Taller · Chapinero"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT count(*) AS nodos,
+       round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)
+              ::geography) / 1e6)::numeric, 3) AS km2
+FROM pgr_drivingDistance('SELECT id, source, target,
+       tiempo_s AS cost FROM red.aristas', 264352201, 300) AS d
+JOIN red.nodos n ON n.id = d.node;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **100** tramos reabiertos. Después se repite el paso 22.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 25 · Crear la base de la red rural {.taller data-tag="Taller · Alto Suárez"}
+
+[Terminal (la otra ventana)]{.donde .term2}
+
+::: {.codigo style="--tam:26px"}
+
+```bash
+psql -d sig_db_unal -c "CREATE DATABASE bde_tema04_as;"
+psql -d bde_tema04_as -c "CREATE EXTENSION postgis; CREATE EXTENSION pgrouting;"
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `CREATE DATABASE` y `CREATE EXTENSION`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 26 · Cambiar psql a la nueva base {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+\c bde_tema04_as
+\timing on
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** El indicador de `psql` cambia a `bde_tema04_as=#`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 27 · EPSG:9377 en PostGIS {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
+  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Error: `Cannot find SRID (9377) in spatial_ref_sys`. El contenedor del curso no lo trae.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 28 · Agregar EPSG:9377 a PostGIS {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:27px"}
+
+```sql
+INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
+SELECT 9377, 'EPSG', 9377,
+  '+proj=tmerc +lat_0=4 +lon_0=-73 +k=0.9992 +x_0=5000000 '
+  || '+y_0=2000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 '
+  || '+units=m +no_defs'
+WHERE NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = 9377);
+```
+
+```sql
+-- Repetir la transformación del paso anterior
+SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
+  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `INSERT 0 1` y ahora la transformación da `POINT(4911419.75 2165799.51)`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 29 · EPSG:9377 en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+
+[Neo4j Browser]{.donde .neo}
+
+::: {.codigo style="--tam:31px"}
+
+```cypher
+RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Error: `Unknown coordinate reference system: EPSG:9377`. Neo4j no tiene un catálogo de sistemas al que se le pueda agregar.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 30 · Cargar las líneas del IGAC {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:27px"}
+
+```sql
+CREATE SCHEMA IF NOT EXISTS topo;
+DROP TABLE IF EXISTS topo.vias_sin_partir;
+CREATE TABLE topo.vias_sin_partir (
+  id integer PRIMARY KEY, tipo_via integer, wkt text);
+\copy topo.vias_sin_partir FROM 'taller/datos_alto_suarez/vias.csv' CSV HEADER
+ALTER TABLE topo.vias_sin_partir ADD COLUMN geom geometry;
+UPDATE topo.vias_sin_partir SET geom = ST_GeomFromText(wkt, 9377);
+CREATE INDEX ON topo.vias_sin_partir USING gist (geom);
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `COPY 2674`: las 2.674 líneas vehiculares del IGAC, en EPSG:9377.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 31 · Revisar la validez de las líneas {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:31px"}
+
+```sql
+SELECT count(*) AS lineas,
+       count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS invalidas,
+       count(*) FILTER (WHERE NOT ST_IsSimple(geom)) AS no_simples
+FROM topo.vias_sin_partir;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.674** líneas, **1** inválida (aviso `Too few points`) y **2** que se cruzan a sí mismas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 32 · Extremos que caen sobre otra línea {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:30px"}
+
+```sql
+WITH e AS (
+  SELECT id, ST_StartPoint(geom) AS p FROM topo.vias_sin_partir
+  UNION ALL
+  SELECT id, ST_EndPoint(geom) FROM topo.vias_sin_partir)
+SELECT count(*) AS extremos_sobre_otra_linea FROM e
+WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
+  WHERE l.id <> e.id AND ST_DWithin(l.geom, e.p, 0.1)
+    AND NOT ST_DWithin(ST_StartPoint(l.geom), e.p, 0.1)
+    AND NOT ST_DWithin(ST_EndPoint(l.geom), e.p, 0.1));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.606** extremos: dos vías se tocan, pero no comparten un nodo.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## En pgAdmin · extremos sin nodo en Ubaté {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+
+[pgAdmin]{.donde .pga}
+
+![](figuras_clase/tl_pga_extremos_ubate.jpg){.captura}
+
+[Cada círculo es un extremo que cae en el interior de otra vía: dos vías se tocan sin un nodo que las una.]{.pie}
+
+::: notes
+Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
+:::
+
+## Paso 33 · Grupos de vías antes de corregir {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+-- Después de crear la función topo.componentes
+SELECT * FROM topo.componentes('topo.vias_sin_partir');
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **2.674** tramos, **4.841** nodos y **2.191** grupos; el mayor tiene **23** nodos.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 34 · Partir las líneas con ST_Node {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+DROP TABLE IF EXISTS topo.tramos;
+CREATE TABLE topo.tramos AS
+SELECT row_number() OVER () AS id, d.geom
+FROM (SELECT (ST_Dump(ST_Node(ST_Collect(geom)))).geom
+      FROM topo.vias_sin_partir) AS d;
+
+SELECT * FROM topo.componentes('topo.tramos');
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **5.242** tramos y **204** grupos; el principal tiene **4.226** nodos.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 35 · El tipo de vía de cada tramo {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:29px"}
+
+```sql
+ALTER TABLE topo.tramos ADD COLUMN tipo_via integer;
+UPDATE topo.tramos t SET tipo_via = (
+  SELECT min(v.tipo_via) FROM topo.vias_sin_partir v
+  WHERE ST_DWithin(v.geom, ST_LineInterpolatePoint(t.geom, 0.5), 0.01));
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `UPDATE 5242`: cada tramo toma el tipo de la línea que pasa por su punto medio.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 36 · Los nodos de la red {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:13px"}
+
+```sql
+ALTER TABLE topo.tramos
+  ADD COLUMN x1 numeric, ADD COLUMN y1 numeric,
+  ADD COLUMN x2 numeric, ADD COLUMN y2 numeric;
+UPDATE topo.tramos SET
+  x1 = round(ST_X(ST_StartPoint(geom))::numeric, 1),
+  y1 = round(ST_Y(ST_StartPoint(geom))::numeric, 1),
+  x2 = round(ST_X(ST_EndPoint(geom))::numeric, 1),
+  y2 = round(ST_Y(ST_EndPoint(geom))::numeric, 1);
+
+DROP TABLE IF EXISTS topo.nodos;
+CREATE TABLE topo.nodos AS
+SELECT row_number() OVER (ORDER BY x, y) AS id, x, y
+FROM (SELECT x1 AS x, y1 AS y FROM topo.tramos
+      UNION SELECT x2, y2 FROM topo.tramos) AS u;
+
+ALTER TABLE topo.tramos ADD COLUMN source bigint, ADD COLUMN target bigint;
+UPDATE topo.tramos t SET source = n.id
+FROM topo.nodos n WHERE n.x = t.x1 AND n.y = t.y1;
+UPDATE topo.tramos t SET target = n.id
+FROM topo.nodos n WHERE n.x = t.x2 AND n.y = t.y2;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `SELECT 4842` nodos y `UPDATE 5242` al asignar `source` y `target`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 37 · El grupo principal {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:16px"}
+
+```sql
+DROP TABLE IF EXISTS topo.grupo;
+CREATE TABLE topo.grupo AS
+SELECT node, component FROM pgr_connectedComponents(
+  'SELECT id, source, target, 1 AS cost, 1 AS reverse_cost
+   FROM topo.tramos');
+
+DROP TABLE IF EXISTS topo.tramos_red;
+CREATE TABLE topo.tramos_red AS
+SELECT t.* FROM topo.tramos t
+JOIN topo.grupo g ON g.node = t.source
+WHERE g.component = (SELECT component FROM topo.grupo
+                     GROUP BY component ORDER BY count(*) DESC LIMIT 1)
+  AND NOT (t.source = t.target AND ST_Length(t.geom) < 1);
+
+SELECT count(*) AS tramos,
+       round((sum(ST_Length(geom)) / 1000)::numeric, 1) AS km
+FROM topo.tramos_red;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **4.813** tramos y **2.657,6** km, el 91% de la red vehicular.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 38 · Nodos y aristas finales {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:8px"}
+
+```sql
+DROP TABLE IF EXISTS topo.nodos_red;
+CREATE TABLE topo.nodos_red AS
+SELECT row_number() OVER (ORDER BY x, y) AS id, x, y,
+       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 9377), 4326) AS geom
+FROM (SELECT x1 AS x, y1 AS y FROM topo.tramos_red
+      UNION SELECT x2, y2 FROM topo.tramos_red) AS u;
+
+DROP TABLE IF EXISTS topo.aristas_red;
+CREATE TABLE topo.aristas_red AS
+WITH t AS (
+  SELECT r.id AS tramo, a.id AS inicio, b.id AS fin, r.geom,
+         ST_Length(r.geom) AS longitud_m,
+         CASE r.tipo_via WHEN 1 THEN 60 WHEN 2 THEN 40 WHEN 3 THEN 40
+                         WHEN 4 THEN 30 WHEN 5 THEN 20 WHEN 6 THEN 15
+         END AS km_h
+  FROM topo.tramos_red r
+  JOIN topo.nodos_red a ON a.x = r.x1 AND a.y = r.y1
+  JOIN topo.nodos_red b ON b.x = r.x2 AND b.y = r.y2)
+SELECT row_number() OVER (ORDER BY tramo, source) AS id,
+       source, target,
+       round(longitud_m::numeric, 2) AS longitud_m,
+       round((longitud_m / (km_h / 3.6))::numeric, 2) AS tiempo_s,
+       ST_Transform(geom, 4326) AS geom
+FROM (SELECT tramo, inicio AS source, fin AS target,
+             longitud_m, km_h, geom FROM t
+      UNION ALL
+      SELECT tramo, fin, inicio, longitud_m, km_h, ST_Reverse(geom)
+      FROM t) AS u;
+
+SELECT (SELECT count(*) FROM topo.nodos_red) AS nodos,
+       (SELECT count(*) FROM topo.aristas_red) AS aristas;
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **4.226** nodos y **9.626** aristas: dos por tramo, una por sentido.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 39 · Exportar nodos.csv y aristas.csv {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:25px"}
+
+```sql
+CREATE OR REPLACE VIEW topo.nodos_csv AS
+SELECT id, round(ST_X(geom)::numeric, 7) AS lon,
+       round(ST_Y(geom)::numeric, 7) AS lat
+FROM topo.nodos_red ORDER BY id;
+CREATE OR REPLACE VIEW topo.aristas_csv AS
+SELECT id, source, target, longitud_m, tiempo_s,
+       ST_AsText(geom, 7) AS wkt
+FROM topo.aristas_red ORDER BY id;
+\copy (SELECT * FROM topo.nodos_csv) TO 'data_heavy/import/nodos.csv' CSV HEADER
+\copy (SELECT * FROM topo.aristas_csv) TO 'data_heavy/import/aristas.csv' CSV HEADER
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** `COPY 4226` y `COPY 9626` en `data_heavy/import`.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 40 · Cargar la red en PostgreSQL {.taller data-tag="Taller · Alto Suárez"}
+
+[psql]{.donde .psql}
+
+::: {.codigo style="--tam:32px"}
+
+```sql
+-- Los cuatro bloques de los pasos 4 a 7, juntos:
+-- tablas, \copy de los CSV, geometrías e índices
+-- y auditoría
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** **4.226** nodos, **9.626** arcos, **5.315,2** km y **0** inválidas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Paso 41 · Cargar la red en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
 ::: {.codigo style="--tam:32px"}
 
 ```cypher
-MATCH (n:Interseccion)-[t:TRAMO]->()
-WHERE point.distance(n.ubicacion,
-  point({latitude: 4.6540685, longitude: -74.0556272})) < 300
-SET t.tiempo_s = t.tiempo_s / 10000
-RETURN count(t) AS tramos_reabiertos
+// Los bloques de los pasos 8 a 11:
+// nodos y relaciones, proyección en GDS y auditoría
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** **100** tramos reabiertos. Después se repite el paso 16.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 19 · Copiar los datos y cargar PostgreSQL {.taller data-tag="Taller · Alto Suárez"}
-
-[Terminal (la otra ventana)]{.donde .term2}
-
-::: {.codigo style="--tam:32px"}
-
-```powershell
-Copy-Item taller/datos_alto_suarez/* data_heavy/import/
-```
-
-```bash
-psql -d sig_db_unal -c "CREATE DATABASE bde_tema04_as;"
-psql -d bde_tema04_as -f codigo/02_cargar_postgis.sql
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** **4.226** nodos, **9.626** arcos, **5.315,2** km (dos arcos por tramo) y **0** inválidas.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 20 · Cambiar de base y cargar Neo4j {.taller data-tag="Taller · Alto Suárez"}
-
-[Terminal y psql]{.donde .mix}
-
-::: {.codigo style="--tam:32px"}
-
-```sql
--- En psql
-\c bde_tema04_as
-\timing on
-```
-
-```powershell
-# En la otra ventana de la terminal
-docker exec contenedor_neo4j_tema04 cypher-shell `
-  -u neo4j -p geomatica2025 -f /tmp/carga.cypher
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** Neo4j: **4.226** nodos, **9.626** relaciones y **5.315,2** km.
+**Resultado esperado:** **4.226** nodos, **9.626** relaciones y **5.315,2** km: lo mismo que en PostgreSQL.
 :::
 
 ::: notes
@@ -1678,7 +2394,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 21 · Ruta de Ubaté a Chiquinquirá con pgRouting {.taller data-tag="Taller · Alto Suárez"}
+## Paso 42 · Ruta de Ubaté a Chiquinquirá con pgRouting {.taller data-tag="Taller · Alto Suárez"}
 
 [psql]{.donde .psql}
 
@@ -1704,7 +2420,7 @@ LEFT JOIN red.aristas a ON a.id = r.edge;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 22 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Alto Suárez"}
+## Paso 43 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1729,7 +2445,7 @@ RETURN round(totalCost / 60, 1) AS minutos, size(nodeIds) AS nodos
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 23 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Alto Suárez"}
+## Paso 44 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1774,216 +2490,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 24 · EPSG:9377 en PostGIS {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:32px"}
-
-```sql
-SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
-  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** Error: `Cannot find SRID (9377) in spatial_ref_sys`. El contenedor del curso no lo trae.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 25 · Agregar EPSG:9377 a PostGIS {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:27px"}
-
-```sql
-INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
-SELECT 9377, 'EPSG', 9377,
-  '+proj=tmerc +lat_0=4 +lon_0=-73 +k=0.9992 +x_0=5000000 '
-  || '+y_0=2000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 '
-  || '+units=m +no_defs'
-WHERE NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = 9377);
-```
-
-```sql
--- Repetir la transformación del paso 24
-SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
-  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** `INSERT 0 1` y ahora la transformación da `POINT(4911419.75 2165799.51)`.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 26 · EPSG:9377 en Neo4j {.taller data-tag="Taller · Alto Suárez"}
-
-[Neo4j Browser]{.donde .neo}
-
-::: {.codigo style="--tam:31px"}
-
-```cypher
-RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** Error: `Unknown coordinate reference system: EPSG:9377`. Neo4j no tiene un catálogo de sistemas al que se le pueda agregar.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 27 · Cargar las vías sin partir {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:27px"}
-
-```sql
-CREATE SCHEMA IF NOT EXISTS topo;
-DROP TABLE IF EXISTS topo.vias_sin_partir;
-CREATE TABLE topo.vias_sin_partir (
-  id integer PRIMARY KEY, tipo_via integer, wkt text);
-\copy topo.vias_sin_partir FROM 'taller/datos_alto_suarez/vias.csv' CSV HEADER
-ALTER TABLE topo.vias_sin_partir ADD COLUMN geom geometry;
-UPDATE topo.vias_sin_partir SET geom = ST_GeomFromText(wkt, 9377);
-CREATE INDEX ON topo.vias_sin_partir USING gist (geom);
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** `COPY 2674`: las 2.674 líneas vehiculares del IGAC, en EPSG:9377.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 28 · Revisar la validez de las líneas {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:31px"}
-
-```sql
-SELECT count(*) AS lineas,
-       count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS invalidas,
-       count(*) FILTER (WHERE NOT ST_IsSimple(geom)) AS no_simples
-FROM topo.vias_sin_partir;
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** **2.674** líneas, **1** inválida (aviso `Too few points`) y **2** que se cruzan a sí mismas.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 29 · Extremos que caen sobre otra línea {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:30px"}
-
-```sql
-WITH e AS (
-  SELECT id, ST_StartPoint(geom) AS p FROM topo.vias_sin_partir
-  UNION ALL
-  SELECT id, ST_EndPoint(geom) FROM topo.vias_sin_partir)
-SELECT count(*) AS extremos_sobre_otra_linea FROM e
-WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
-  WHERE l.id <> e.id AND ST_DWithin(l.geom, e.p, 0.1)
-    AND NOT ST_DWithin(ST_StartPoint(l.geom), e.p, 0.1)
-    AND NOT ST_DWithin(ST_EndPoint(l.geom), e.p, 0.1));
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** **2.606** extremos: dos vías se tocan, pero el grafo no tiene nodo ahí.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## En pgAdmin · extremos sin nodo en Ubaté {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
-
-[pgAdmin]{.donde .pga}
-
-![](figuras_clase/tl_pga_extremos_ubate.jpg){.captura}
-
-[Cada círculo es un extremo que cae en el interior de otra vía: dos vías se tocan sin un nodo que las una.]{.pie}
-
-::: notes
-Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
-:::
-
-## Paso 30 · Contar componentes de la red sin partir {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:32px"}
-
-```sql
-\i taller/sql/funcion_componentes.sql
-SELECT * FROM topo.componentes('topo.vias_sin_partir');
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** **2.674** tramos, **4.841** nodos y **2.191** componentes; la mayor tiene **23** nodos.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 31 · Partir las vías con ST_Node {.taller data-tag="Taller · Alto Suárez"}
-
-[psql]{.donde .psql}
-
-::: {.codigo style="--tam:32px"}
-
-```sql
-DROP TABLE IF EXISTS topo.vias_partidas;
-CREATE TABLE topo.vias_partidas AS
-SELECT row_number() OVER () AS id, d.geom
-FROM (SELECT (ST_Dump(ST_Node(ST_Collect(geom)))).geom
-      FROM topo.vias_sin_partir) AS d;
-
-SELECT * FROM topo.componentes('topo.vias_partidas');
-```
-
-:::
-
-::: {.esperado}
-**Resultado esperado:** **5.242** tramos y **204** componentes; la principal tiene **4.226** nodos.
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
-## Paso 32 · Componentes en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+## Paso 45 · Grupos de vías en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2005,7 +2512,7 @@ RETURN componentCount
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 33 · La vía frente a la recta en PostGIS {.taller data-tag="Taller · Alto Suárez"}
+## Paso 46 · La vía frente a la recta en PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
 [psql]{.donde .psql}
 
@@ -2033,7 +2540,7 @@ JOIN red.aristas a ON a.id = r.edge;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 34 · La recta en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+## Paso 47 · La recta en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2061,28 +2568,66 @@ RETURN round(totalCost / 1000, 2) AS km,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## La vía frente a las rectas · en el mapa {.taller data-tag="Taller · Alto Suárez"}
+## La vía frente a las rectas · Neo4j escribe la ruta {.taller data-tag="Taller · Alto Suárez"}
 
-[Neo4j Browser y pgAdmin]{.donde .mix}
+[Neo4j Browser]{.donde .neo}
 
-::: {.codigo style="--tam:27px"}
+::: {.codigo style="--tam:23px"}
+
+```cypher
+CALL apoc.export.csv.query(
+  "MATCH (o:Interseccion {id: 1671}),
+         (d:Interseccion {id: 3509})
+   CALL gds.shortestPath.dijkstra.stream('red_vial', {
+     sourceNode: o, targetNode: d,
+     relationshipWeightProperty: 'longitud_m'})
+   YIELD nodeIds
+   UNWIND range(0, size(nodeIds) - 1) AS orden
+   RETURN orden, gds.util.asNode(nodeIds[orden]).id AS nodo",
+  'ruta_neo4j.csv', {})
+YIELD file, rows
+RETURN file, rows
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** <code>ruta_neo4j.csv</code> con <b>63</b> filas.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## La vía frente a las rectas · psql y pgAdmin {.taller data-tag="Taller · Alto Suárez"}
+
+[psql y pgAdmin]{.donde .mix}
+
+::: {.codigo style="--tam:19px"}
 
 ```sql
--- En Neo4j: la consulta del WKT con 1671, 3509 y 'longitud_m'
--- En pgAdmin (bde_tema04_as):
+-- En psql
+DROP TABLE IF EXISTS red.ruta_neo4j;
+CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
+\copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
+```
+
+```sql
+-- En pgAdmin (bde_tema04_as)
 SELECT 'vía (pgRouting)' AS capa,
   ST_Buffer(ST_Collect(a.geom)::geography, 25)::geometry AS geom
 FROM pgr_dijkstra('SELECT id, source, target, longitud_m AS cost
   FROM red.aristas', 1671, 3509) AS r
 JOIN red.aristas a ON a.id = r.edge
 UNION ALL
-SELECT 'rectas (Neo4j)', ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326);
+SELECT 'rectas (Neo4j)', ST_MakeLine(n.geom ORDER BY r.orden)
+FROM red.ruta_neo4j r JOIN red.nodos n ON n.id = r.nodo;
 ```
 
 :::
 
 ::: {.esperado}
-**Resultado esperado:** La vía de pgRouting como una franja de 50 m y la ruta de Neo4j como una línea.
+**Resultado esperado:** <code>COPY 63</code>; la vía de pgRouting como una franja de 50 m y la ruta de Neo4j como una línea.
 :::
 
 ::: notes
@@ -2111,7 +2656,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica.
 :::
 
-## Paso 35 · Isócronas de 30 y 60 minutos desde las sedes {.taller data-tag="Taller · Alto Suárez"}
+## Paso 48 · Isócronas de 30 y 60 minutos desde las sedes {.taller data-tag="Taller · Alto Suárez"}
 
 [psql]{.donde .psql}
 
@@ -2152,7 +2697,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 36 · La misma cuenta en GDS desde Ubaté {.taller data-tag="Taller · Alto Suárez"}
+## Paso 49 · La misma cuenta en GDS desde Ubaté {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 

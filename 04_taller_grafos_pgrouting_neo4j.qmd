@@ -42,11 +42,12 @@ Cada asistente ya tiene, desde las sesiones anteriores del curso, lo necesario p
 - Docker Desktop y el contenedor `contenedor_postgis_unal` (PostgreSQL 18 con PostGIS y pgRouting) del `docker-compose.yml` del curso.
 - El cliente `psql` en el equipo anfitrión.
 - pgAdmin 4, el mismo del curso, con el servidor del contenedor registrado (`127.0.0.1`, puerto `5434`, usuario `profe_unal`). Con él se revisa el contenido de las tablas y se ven las geometrías sobre un mapa.
-- El repositorio del curso clonado en el equipo.
+- Visual Studio Code, para abrir la carpeta del taller y usar su terminal.
+- El paquete del taller, `taller_tema04.zip`, que se envía por correo a cada asistente. Trae los datos de las dos redes, los guiones de carga y el archivo que describe el contenedor de Neo4j. La imagen de Neo4j y sus complementos se descargan con los comandos de la sección siguiente.
 
-Neo4j **no** hace falta tenerlo de antemano: se instala en la sección siguiente como un contenedor más, sin instalar programas en Windows.
+Neo4j **no** hace falta tenerlo de antemano: se instala en la sección siguiente como un contenedor más, sin instalar programas en Windows. Tampoco se necesita Python: todo el código del taller es SQL, que se ejecuta en `psql` o en pgAdmin, Cypher, que se ejecuta en Neo4j Browser, y comandos de la terminal de Visual Studio Code. Cada bloque de código tiene un botón para copiarlo, y se pega tal cual, sin modificar nada.
 
-Los comandos de `docker compose` se ejecutan desde la raíz del repositorio del curso; los demás, desde la carpeta del tema. Los datos de conexión a PostgreSQL se definen una vez en cada ventana de la terminal, de tal forma que `psql` los toma sin escribirlos en cada comando:
+Todos los comandos de la terminal se ejecutan desde la carpeta del taller. Los datos de conexión a PostgreSQL se definen una vez en cada ventana de la terminal, de tal forma que `psql` los toma sin escribirlos en cada comando:
 
 ```powershell
 $env:PGHOST = "localhost"; $env:PGPORT = "5434"
@@ -79,7 +80,7 @@ Neo4j Browser no tiene un visor de mapa: muestra tablas y grafos. Por eso, cuand
 
 Neo4j es una base de datos orientada a grafos. En lugar de guardar la información en tablas, como PostgreSQL, la guarda como nodos unidos por relaciones. En este taller, cada intersección de la red vial se guarda como un nodo y cada tramo de vía entre dos intersecciones se guarda como una relación entre esos dos nodos.
 
-Neo4j se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`, que se suma al entorno del curso sin modificarlo:
+Neo4j se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`, que funciona junto al contenedor de PostgreSQL del curso sin modificarlo:
 
 ![El entorno del taller: el contenedor de PostgreSQL que ya existe y el contenedor de Neo4j que se instala](taller/figuras/inst_diagrama.png){#fig-inst-diagrama fig-align="center" width="100%"}
 
@@ -89,58 +90,60 @@ Neo4j se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`
 | Graph Data Science (GDS) | Complemento con algoritmos de grafos que trabajan sobre una copia de la red en memoria, llamada proyección | Rutas, isócronas y componentes conexas |
 | APOC | Complemento con procedimientos de uso general, entre ellos un Dijkstra que trabaja directamente sobre la base | La misma ruta, sin proyección |
 | Neo4j Browser | Interfaz web servida por el mismo contenedor | Escribir consultas Cypher y ver sus resultados |
-| `cypher-shell` | Cliente de terminal incluido en el contenedor | Ejecutar el guion de carga de la red |
 
 : Lo que trae el contenedor de Neo4j {#tbl-inst-componentes}
 
-La primera instalación descarga la imagen (cerca de 600 MB) y los complementos, lo que puede tardar varios minutos según la conexión. Por esta razón se recomienda hacerla antes de la sesión; después todo queda guardado en el equipo y el contenedor arranca en segundos.
+La imagen de Neo4j (cerca de 600 MB) y el complemento GDS se descargan de internet la primera vez, lo que puede tardar varios minutos según la conexión. Por esta razón, la instalación se hace antes de la sesión; después todo queda guardado en el equipo y el contenedor arranca en segundos.
 
-### Comprobar Docker y el entorno del curso
+### Comprobar Docker y arrancar PostgreSQL
 
-Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en una terminal:
+Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en una terminal, se arranca el contenedor de PostgreSQL del curso y se listan los contenedores en ejecución:
 
 ```{.bash}
-docker --version
+docker start contenedor_postgis_unal
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 ```
 
-**Resultado esperado:** la versión de Docker y, en la lista de contenedores, el de PostgreSQL del curso (el de Neo4j todavía no existe):
+**Resultado esperado:** en la lista aparece el contenedor de PostgreSQL del curso (el de Neo4j todavía no existe):
 
 ```text
 NAMES                     STATUS          PORTS
-contenedor_postgis_unal   Up 2 minutes    127.0.0.1:5434->5432/tcp
+contenedor_postgis_unal   Up 5 seconds    127.0.0.1:5434->5432/tcp
 ```
 
-Si `contenedor_postgis_unal` no aparece, se arranca más adelante con el mismo comando que arranca Neo4j.
+### Copiar el paquete del taller
 
-### Actualizar el repositorio del curso
-
-La carpeta del tema llega con el repositorio del curso. Desde su raíz (la carpeta donde está `docker-compose.yml`) se traen los cambios:
-
-```{.bash}
-git pull
-```
-
-**Resultado esperado:** dentro de `proyectos/` queda la carpeta del tema, con estos archivos, entre otros:
+Se descarga del correo y se descomprime `taller_tema04.zip` en una carpeta del equipo, por ejemplo en `Documentos`. Queda la carpeta `taller_tema04`, con este contenido:
 
 ```text
-repositorio del curso/
-├── docker-compose.yml                  (servicios del curso)
-└── proyectos/
-    └── tema_04_grafos_pgrouting_neo4j/
-        ├── docker-compose.neo4j.yml    (servicio de Neo4j)
-        ├── codigo/                     (guiones de carga)
-        └── taller/
-            ├── datos/                  (red de Chapinero)
-            ├── datos_alto_suarez/      (red del Alto Suárez)
-            └── sql/
+taller_tema04/
+├── docker-compose.yml                       (servicio de Neo4j)
+├── 04_taller_grafos_pgrouting_neo4j.html    (esta guía)
+├── data_heavy/
+│   └── import/                              (carpeta que Neo4j ve como /import)
+└── taller/
+    ├── datos/                               (red de Chapinero)
+    └── datos_alto_suarez/                   (líneas de vías del IGAC)
 ```
 
-### El archivo `docker-compose.neo4j.yml`
+En Visual Studio Code se abre esa carpeta (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller, desde donde se ejecutan todos los comandos que siguen.
 
-Este archivo describe el contenedor de Neo4j. No reemplaza el `docker-compose.yml` del curso, sino que se combina con él, de tal forma que Neo4j queda en la misma red interna que el contenedor de PostgreSQL. Sus partes principales son:
+### Descargar la imagen de Neo4j
+
+Se descarga la imagen oficial de Neo4j, en la versión 5.26.0:
+
+```{.bash}
+docker pull neo4j:5.26.0
+```
+
+**Resultado esperado:** al terminar la descarga, `Status: Downloaded newer image for neo4j:5.26.0`.
+
+### El archivo `docker-compose.yml`
+
+Este archivo, que viene en el paquete, describe el contenedor de Neo4j. Es independiente del `docker-compose.yml` del curso, que no se modifica:
 
 ```yaml
+name: taller_tema04
 services:
   neo4j:
     image: neo4j:5.26.0
@@ -148,47 +151,51 @@ services:
     environment:
       - NEO4J_AUTH=neo4j/geomatica2025
       - NEO4J_PLUGINS=["apoc", "graph-data-science"]
+      - NEO4J_dbms_security_procedures_unrestricted=gds.*,apoc.*
+      - NEO4J_apoc_export_file_enabled=true
     ports:
       - "127.0.0.1:7474:7474"
       - "127.0.0.1:7687:7687"
     volumes:
       - neo4j_data_tema04:/data
-      - ./proyectos/tema_04_grafos_pgrouting_neo4j/data_heavy/import:/import
+      - ./data_heavy/import:/import
+volumes:
+  neo4j_data_tema04:
 ```
 
 | Línea | Qué hace |
 |:--|:--|
-| `image: neo4j:5.26.0` | Usa la imagen oficial de Neo4j en la versión 5.26.0, para la que existen los complementos del proyecto |
+| `image: neo4j:5.26.0` | Usa la imagen de Neo4j 5.26.0 que se acaba de descargar |
 | `container_name` | Nombre con el que se llama al contenedor en los comandos de `docker` |
 | `NEO4J_AUTH` | Usuario `neo4j` y contraseña `geomatica2025` |
-| `NEO4J_PLUGINS` | Pide al contenedor que descargue e instale APOC y GDS en su primer arranque, en la versión compatible |
+| `NEO4J_PLUGINS` | Pide al contenedor que instale APOC, que viene dentro de la imagen, y que descargue GDS en su primer arranque |
+| `procedures_unrestricted` | Permite que GDS y APOC se ejecuten con todos sus permisos |
+| `apoc_export_file_enabled` | Permite que APOC escriba archivos en `/import`; con eso, en el taller, una ruta calculada en Neo4j se lleva al mapa de pgAdmin |
 | `7474` | Puerto de Neo4j Browser (HTTP) |
 | `7687` | Puerto del protocolo Bolt, por el que viajan las consultas Cypher |
 | `neo4j_data_tema04:/data` | Volumen donde quedan guardados los datos aunque el contenedor se detenga |
-| `data_heavy/import:/import` | Carpeta del equipo que Neo4j ve como `/import`, desde donde lee los CSV de la red |
+| `./data_heavy/import:/import` | Carpeta del equipo que Neo4j ve como `/import`: ahí lee los CSV de la red y escribe los archivos que exporta |
 
-: Partes de docker-compose.neo4j.yml {#tbl-inst-compose}
+: Partes de docker-compose.yml {#tbl-inst-compose}
 
-### Descargar y arrancar Neo4j
-
-Desde la raíz del repositorio del curso se combinan los dos archivos y se arrancan los dos servicios, el de PostgreSQL y el de Neo4j:
+### Arrancar Neo4j
 
 ```{bash}
 #| label: docker-levantar-servicios
 
-docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d db-postgis neo4j
+docker compose up -d
 ```
 
-**Resultado esperado:** la primera vez aparecen antes las líneas de la descarga de la imagen (`Pulling`, `Pulled`) y la creación del volumen. Al final, los dos contenedores quedan en ejecución:
+**Resultado esperado:** se crea el volumen y el contenedor queda en ejecución:
 
 ```text
- ✔ Container contenedor_postgis_unal  Running
- ✔ Container contenedor_neo4j_tema04  Started
+ ✔ Volume "taller_tema04_neo4j_data_tema04"  Created
+ ✔ Container contenedor_neo4j_tema04         Started
 ```
 
 ### Esperar a que Neo4j arranque
 
-Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en el primer arranque todavía tiene que descargar e instalar los complementos. Se revisan las últimas líneas de su registro, repitiendo el comando cada pocos segundos:
+Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en el primer arranque todavía tiene que descargar GDS, instalar los complementos y crear la base. Se revisan las últimas líneas de su registro, repitiendo el comando cada pocos segundos:
 
 ```{bash}
 #| label: docker-verificar-neo4j
@@ -239,11 +246,12 @@ RETURN gds.version() AS gds, apoc.version() AS apoc
 | Síntoma | Causa probable | Solución |
 |:--|:--|:--|
 | `docker` no se reconoce o aparece `error during connect` | Docker Desktop está cerrado | Abrir Docker Desktop y esperar a *Engine running* |
-| `no such file or directory` al leer `docker-compose.neo4j.yml` | El comando no se ejecutó desde la raíz del repositorio del curso, o falta el `git pull` | Ir a la carpeta donde está `docker-compose.yml` y actualizar el repositorio |
-| `port is already allocated` para 7474 o 7687 | Otro Neo4j (por ejemplo, Neo4j Desktop) ocupa el puerto | Detener ese Neo4j y repetir el comando de arranque |
-| `The container name "/contenedor_neo4j_tema04" is already in use` | Quedó un contenedor anterior con el mismo nombre | `docker rm -f contenedor_neo4j_tema04` y repetir el comando de arranque |
-| El registro no llega a `Started.` y muestra un error al descargar un complemento | El contenedor no tiene acceso a internet | Revisar la conexión y repetir el comando de arranque |
-| Neo4j Browser responde `authentication failure` | El volumen se creó antes con otra contraseña | Borrar el contenedor y el volumen que termina en `neo4j_data_tema04` (`docker volume ls` muestra su nombre) y repetir |
+| `no configuration file provided` o `no such file or directory` | La terminal no está en la carpeta del taller | Abrir en Visual Studio Code la carpeta `taller_tema04` y abrir de nuevo la terminal |
+| `port is already allocated` para 7474 o 7687 | Otro Neo4j (por ejemplo, Neo4j Desktop) ocupa el puerto | Detener ese Neo4j y repetir `docker compose up -d` |
+| `The container name "/contenedor_neo4j_tema04" is already in use` | Quedó un contenedor anterior con el mismo nombre | `docker rm -f contenedor_neo4j_tema04` y repetir `docker compose up -d` |
+| En `/plugins` falta `graph-data-science.jar` y `gds.version()` no existe | El contenedor no pudo descargar GDS por falta de conexión | Revisar la conexión y ejecutar `docker compose up -d --force-recreate` |
+| Neo4j Browser responde `authentication failure` | El volumen se creó antes con otra contraseña | `docker compose down -v` y repetir `docker compose up -d` |
+| `Export to files not enabled` al exportar una ruta | El contenedor se creó sin la variable `NEO4J_apoc_export_file_enabled` | `docker compose up -d --force-recreate` desde la carpeta del taller |
 | El contenedor aparece como `Exited (137)` | No alcanzó la memoria | Cerrar programas y repetir; Neo4j necesita cerca de 2 GB libres |
 
 : Problemas frecuentes al instalar Neo4j {#tbl-inst-problemas}
@@ -285,14 +293,14 @@ Por ejemplo, la primera fila de `aristas.csv` de Chapinero es `1,253761879,96443
 
 El nombre de arista viene de la teoría de grafos, donde designa la conexión entre dos nodos (*edge* en inglés). pgRouting pide justamente eso: una tabla en la que cada fila tenga un `id`, un `source`, un `target` y un `cost`, que en el taller es `tiempo_s` o `longitud_m`. En Neo4j, cada fila de `aristas.csv` se convierte en una relación `:TRAMO` entre dos nodos `:Interseccion`.
 
-Cada red tiene su propio guion de preparación, y los dos escriben los mismos dos archivos. La red de Chapinero se descargó de OpenStreetMap con la biblioteca OSMnx (`codigo/01_descargar_red_osm.py`) y la del Alto Suárez se preparó a partir de la capa de vías 1:25.000 del IGAC (`codigo/01b_preparar_red_igac.py`). En los dos casos, el guion deja como nodos solo los cruces y los fines de vía, conserva el mayor grupo de vías conectadas y calcula el tiempo de recorrido dividiendo la longitud por la velocidad de la vía:
+La red de Chapinero se descargó de OpenStreetMap con la biblioteca OSMnx de Python (`codigo/01_descargar_red_osm.py`), por lo que sus dos archivos se entregan ya generados. La del Alto Suárez se construye en el taller, en PostGIS, a partir de las líneas de la capa de vías 1:25.000 del IGAC. En los dos casos se dejan como nodos solo los cruces y los fines de vía, se conserva el mayor grupo de vías conectadas y se calcula el tiempo de recorrido dividiendo la longitud por la velocidad de la vía:
 
 ![Cómo se generan los archivos de cada red y quién los carga](taller/figuras/csv_flujo.png){fig-align="center" width="100%"}
 
 | Paso | Chapinero | Alto Suárez |
 |:--|:--|:--|
 | Fuente | OpenStreetMap, descargado con OSMnx desde el servicio Overpass, solo con las vías por las que pueden ir carros | Capa de vías 1:25.000 del IGAC, con los `TIPO_VIA` 1 a 6; el 7 (caminos y senderos) queda por fuera porque el IGAC lo clasifica como vía para peatones y animales |
-| Nodos | OSMnx deja como nodo solo los cruces y los fines de vía; los puntos intermedios pasan a ser vértices de la geometría del tramo | El extremo de una vía suele caer sobre el interior de otra sin que esta tenga un vértice ahí, por lo que el guion parte las líneas en todos los puntos donde se tocan, como `ST_Node` en PostGIS |
+| Nodos | OSMnx deja como nodo solo los cruces y los fines de vía; los puntos intermedios pasan a ser vértices de la geometría del tramo | El extremo de una vía suele caer sobre el interior de otra sin que esta tenga un vértice ahí, por lo que se parten las líneas en todos los puntos donde se tocan, con `ST_Node` de PostGIS |
 | Conectividad | Se conserva el mayor grupo de vías conectadas, para que toda pareja de nodos tenga ruta | De 204 grupos de vías conectadas se conserva el principal, con 4.813 tramos |
 | Velocidad | La velocidad máxima registrada en OpenStreetMap o, si no la tiene, el promedio de las vías de su misma categoría | La velocidad de diseño del INVIAS para cada tipo de vía: 60, 40, 40, 30, 20 y 15 km/h para los tipos 1 a 6 |
 | Sentido | OpenStreetMap registra si la vía es de un solo sentido; las de doble sentido salen como dos arcos | El IGAC no registra el sentido, por lo que cada tramo sale como dos arcos |
@@ -300,46 +308,60 @@ Cada red tiene su propio guion de preparación, y los dos escriben los mismos do
 
 : Preparación de cada red {#tbl-preparacion-redes tbl-colwidths="[14,43,43]"}
 
-Los archivos ya generados están en `taller/datos/` (Chapinero) y `taller/datos_alto_suarez/` (Alto Suárez), por lo que en el taller no es necesario ejecutar esos guiones.
+### Cómo se unieron las vías del IGAC
+
+La capa de vías del IGAC no se puede usar como grafo tal como se descarga. Cada vía es una línea, y para que dos vías queden conectadas tienen que compartir un nodo, es decir, un extremo en el mismo punto. En la capa del IGAC, en la mayoría de los cruces el extremo de una vía cae sobre el interior de la otra, pero la otra no tiene un vértice en ese punto. Visualmente las vías se tocan; para el grafo no están unidas.
+
+La corrección consiste en partir cada línea en todos los puntos donde toca o cruza a otra, que es lo que hace la función `ST_Node` de PostGIS. Al partirla, el punto de contacto pasa a ser el extremo de los dos pedazos y, por lo tanto, un nodo compartido:
+
+![Unión de las vías del IGAC en un cruce real de la red: antes y después de partir las líneas, y una vía que no alcanza a tocar la otra](taller/figuras/topo_union.png){fig-align="center" width="100%"}
+
+Después de partir las líneas, los extremos que quedan a menos de 0,1 m entre sí se toman como el mismo nodo. Las vías que terminan antes de tocar la otra, como la del tercer panel, no se unieron: no se inventó un empalme que no está en la capa. Esas vías quedan en grupos aparte, que se descartan al conservar el grupo principal:
+
+![Grupos de vías conectadas entre sí antes y después de partir las líneas](taller/figuras/topo_componentes.png){fig-align="center" width="100%"}
+
+| Estado de la red | Grupos de vías conectadas | Nodos del grupo mayor |
+|:--|--:|--:|
+| Tal como se descarga (2.674 líneas) | 2.191 | 23 |
+| Después de partir las líneas en los cruces (5.241 tramos) | 204 | 4.226 |
+| Red final: solo el grupo principal (4.813 tramos, 91% de los kilómetros) | 1 | 4.226 |
+
+: Grupos de vías conectadas en la red vehicular del IGAC {#tbl-union-vias}
+
+En la construcción de la red del Alto Suárez, cada asistente hace esta misma corrección en PostGIS con `ST_Node`, sobre las 2.674 líneas originales, y comprueba en su equipo que se pasa de 2.191 a 204 grupos.
+
+### Los archivos que se entregan
+
+Los archivos de datos vienen en el paquete del taller:
+
+| Carpeta | Archivos | Contenido |
+|:--|:--|:--|
+| `taller/datos/` | `nodos.csv`, `aristas.csv`, `metadatos.json` | Red de Chapinero, ya generada: 1.530 nodos y 2.964 arcos |
+| `taller/datos_alto_suarez/` | `vias.csv` | Las 2.674 líneas vehiculares de la capa de vías del IGAC, sin partir, con su tipo de vía y su geometría en EPSG:9377. A partir de ellas se construye en el taller la red del Alto Suárez |
+
+: Archivos de datos del paquete {#tbl-archivos-paquete}
 
 ## Carga de la red de Chapinero
 
 ### PostgreSQL/PostGIS
 
-Los guiones de carga leen los datos de `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. Desde la carpeta del tema, se copian ahí los datos del taller:
+Los guiones de carga leen los datos de `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. Desde la carpeta del taller, se copian ahí los datos de Chapinero:
 
 ```powershell
-cd proyectos/tema_04_grafos_pgrouting_neo4j
-New-Item -ItemType Directory -Force data_heavy/import
 Copy-Item taller/datos/* data_heavy/import/
 ```
 
 ```bash
-cd proyectos/tema_04_grafos_pgrouting_neo4j
-mkdir -p data_heavy/import
 cp taller/datos/* data_heavy/import/
 ```
 
-Se crea una base de datos para el taller y se ejecuta el guion de carga, que crea las tablas `red.nodos` y `red.aristas`, importa los CSV, construye las geometrías en EPSG:4326 y los índices:
+Se crea la base de datos del taller y se abre en ella una sesión interactiva de `psql`, que queda abierta para el resto del taller, con la medición de tiempos activada:
 
 ```{bash}
 #| label: ddl-crear-base-datos
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
-psql -d bde_tema04 -f codigo/02_cargar_postgis.sql
 ```
-
-**Resultado esperado:** la auditoría final muestra 1.530 nodos, 2.964 aristas, 277,6 km y 0 geometrías inválidas.
-
-Para revisar las tablas que se acaban de crear, en pgAdmin se despliega `bde_tema04 > Schemas > red > Tables` (si la base no aparece, clic derecho sobre **Databases** y luego **Refresh**). Con clic derecho sobre `aristas` se abre **View/Edit Data > First 100 Rows**:
-
-![Menú de la tabla red.aristas en pgAdmin: View/Edit Data para ver su contenido y Query Tool para escribir consultas](taller/figuras/pga_menu_tabla.png){fig-align="center" width="100%"}
-
-![Primeras filas de red.aristas: identificador, nodos de inicio y fin, longitud, tiempo de recorrido y geometría](taller/figuras/pga_ver_datos.png){fig-align="center" width="100%"}
-
-Cada fila es un tramo de vía en un sentido de circulación: `source` y `target` son las intersecciones de inicio y fin, y `tiempo_s` es el costo que usarán los algoritmos de ruteo.
-
-Para el resto del taller se deja abierta, desde la carpeta del tema, una sesión interactiva de `psql` con la medición de tiempos activada:
 
 ```{bash}
 #| label: setup-sesion-psql
@@ -353,28 +375,158 @@ psql -d bde_tema04
 \timing on
 ```
 
+La carga se hace en cuatro bloques, que se pegan en `psql`. El primero activa PostGIS y pgRouting en la base, crea el esquema `red` (un esquema es como una carpeta de tablas dentro de la base) y las dos tablas de la red. Las llaves foráneas (`REFERENCES`) exigen que el `source` y el `target` de cada arista existan en `red.nodos`:
+
+```{sql}
+--| label: ddl-tablas-red
+
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pgrouting;
+CREATE SCHEMA IF NOT EXISTS red;
+DROP TABLE IF EXISTS red.aristas;
+DROP TABLE IF EXISTS red.nodos;
+CREATE TABLE red.nodos (
+  id  bigint PRIMARY KEY,
+  lon double precision NOT NULL,
+  lat double precision NOT NULL);
+CREATE TABLE red.aristas (
+  id         bigint PRIMARY KEY,
+  source     bigint NOT NULL REFERENCES red.nodos (id),
+  target     bigint NOT NULL REFERENCES red.nodos (id),
+  longitud_m double precision NOT NULL,
+  tiempo_s   double precision NOT NULL,
+  wkt        text);
+```
+
+El segundo lee los dos archivos con `\copy`, la versión de `psql` de la instrucción `COPY`, que lee un archivo del equipo y lo inserta de una sola vez:
+
+```{sql}
+--| label: dml-copy-red
+
+\copy red.nodos FROM 'data_heavy/import/nodos.csv' CSV HEADER
+\copy red.aristas FROM 'data_heavy/import/aristas.csv' CSV HEADER
+```
+
+**Resultado esperado:** `COPY 1530` y `COPY 2964`.
+
+El tercero construye las geometrías en EPSG:4326: un punto por nodo a partir de `lon` y `lat`, y la línea de cada arista a partir de su texto `wkt`. También copia a cada arista las coordenadas de sus dos extremos (`x1`, `y1`, `x2`, `y2`), que `pgr_aStar` necesita para su estimación, y crea los índices: GiST sobre las geometrías, para las consultas espaciales, y B-tree sobre `source` y `target`:
+
+```{sql}
+--| label: ddl-geometrias-indices
+
+ALTER TABLE red.nodos ADD COLUMN geom geometry(Point, 4326);
+UPDATE red.nodos SET geom = ST_SetSRID(ST_MakePoint(lon, lat), 4326);
+
+ALTER TABLE red.aristas ADD COLUMN geom geometry(LineString, 4326);
+UPDATE red.aristas SET geom = ST_GeomFromText(wkt, 4326);
+ALTER TABLE red.aristas DROP COLUMN wkt;
+
+ALTER TABLE red.aristas
+  ADD COLUMN x1 double precision, ADD COLUMN y1 double precision,
+  ADD COLUMN x2 double precision, ADD COLUMN y2 double precision;
+UPDATE red.aristas a
+SET x1 = ns.lon, y1 = ns.lat, x2 = nt.lon, y2 = nt.lat
+FROM red.nodos ns, red.nodos nt
+WHERE ns.id = a.source AND nt.id = a.target;
+
+CREATE INDEX ON red.nodos USING gist (geom);
+CREATE INDEX ON red.aristas USING gist (geom);
+CREATE INDEX ON red.aristas (source);
+CREATE INDEX ON red.aristas (target);
+ANALYZE red.nodos;
+ANALYZE red.aristas;
+```
+
+El cuarto es una auditoría, cuyos valores deben coincidir después con los de Neo4j:
+
+```{sql}
+--| label: audit-red-postgis
+
+SELECT
+  (SELECT count(*) FROM red.nodos) AS nodos,
+  (SELECT count(*) FROM red.aristas) AS aristas,
+  (SELECT round(sum(longitud_m)::numeric / 1000, 1)
+   FROM red.aristas) AS km,
+  (SELECT count(*) FROM red.aristas
+   WHERE NOT ST_IsValid(geom)) AS geometrias_invalidas;
+```
+
+**Resultado esperado:** 1.530 nodos, 2.964 aristas, 277,6 km y 0 geometrías inválidas.
+
+Para revisar las tablas que se acaban de crear, en pgAdmin se despliega `bde_tema04 > Schemas > red > Tables` (si la base no aparece, clic derecho sobre **Databases** y luego **Refresh**). Con clic derecho sobre `aristas` se abre **View/Edit Data > First 100 Rows**:
+
+![Menú de la tabla red.aristas en pgAdmin: View/Edit Data para ver su contenido y Query Tool para escribir consultas](taller/figuras/pga_menu_tabla.png){fig-align="center" width="100%"}
+
+![Primeras filas de red.aristas: identificador, nodos de inicio y fin, longitud, tiempo de recorrido y geometría](taller/figuras/pga_ver_datos.png){fig-align="center" width="100%"}
+
+Cada fila es un tramo de vía en un sentido de circulación: `source` y `target` son las intersecciones de inicio y fin, y `tiempo_s` es el costo que usarán los algoritmos de ruteo.
+
 ### Neo4j
 
-Los mismos archivos se importan como nodos `Interseccion` y relaciones dirigidas `TRAMO`, con los mismos pesos. El guion termina proyectando el grafo en memoria para GDS con el nombre `red_vial`:
+Los mismos archivos se importan en Neo4j con `LOAD CSV`, que lee un archivo de la carpeta `/import` fila por fila. Cada fila de `nodos.csv` se convierte en un nodo `Interseccion` y cada fila de `aristas.csv` en una relación dirigida `TRAMO`, con los mismos pesos. Las consultas se pegan en Neo4j Browser, conectado como en la instalación. Cuando un bloque trae varias consultas separadas por punto y coma, Neo4j Browser las ejecuta una tras otra y marca cada una con un visto verde.
 
-```{bash}
-#| label: dml-cargar-red-neo4j
-
-docker cp codigo/03_cargar_neo4j.cypher contenedor_neo4j_tema04:/tmp/carga.cypher
-docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/carga.cypher
-```
-
-**Resultado esperado:** la proyección y la auditoría muestran 1.530 nodos, 2.964 relaciones y 277,6 km, los mismos valores que en PostgreSQL.
-
-En Neo4j Browser, conectado como en la instalación, se comprueba que la red quedó cargada:
+El primer bloque borra una carga anterior, si la hay, crea una restricción de unicidad sobre `id` (que además crea el índice con el que se buscan los nodos por su número) y carga los nodos, con su latitud, su longitud y un punto nativo de Neo4j (`ubicacion`):
 
 ```cypher
-MATCH (n:Interseccion) RETURN count(n) AS intersecciones
+MATCH (n:Interseccion) DETACH DELETE n;
+CREATE CONSTRAINT interseccion_id IF NOT EXISTS
+FOR (n:Interseccion) REQUIRE n.id IS UNIQUE;
+LOAD CSV WITH HEADERS FROM 'file:///nodos.csv' AS fila
+CREATE (:Interseccion {
+  id: toInteger(fila.id),
+  lat: toFloat(fila.lat),
+  lon: toFloat(fila.lon),
+  ubicacion: point({latitude: toFloat(fila.lat),
+                    longitude: toFloat(fila.lon)})
+});
 ```
 
-**Resultado esperado:** 1.530 intersecciones.
+![Neo4j Browser ejecuta las tres consultas del bloque y marca cada una con un visto verde](taller/figuras/neo_carga_nodos.png){fig-align="center" width="100%"}
 
-![Conteo de intersecciones de Chapinero en Neo4j Browser](taller/figuras/neo_ch_conteo.png){fig-align="center" width="100%"}
+El segundo carga las relaciones: para cada fila busca los dos nodos por su `id` y crea entre ellos la relación con su longitud y su tiempo. Termina creando un índice espacial sobre los puntos:
+
+```cypher
+LOAD CSV WITH HEADERS FROM 'file:///aristas.csv' AS fila
+MATCH (origen:Interseccion {id: toInteger(fila.source)})
+MATCH (destino:Interseccion {id: toInteger(fila.target)})
+CREATE (origen)-[:TRAMO {
+  id: toInteger(fila.id),
+  longitud_m: toFloat(fila.longitud_m),
+  tiempo_s: toFloat(fila.tiempo_s)
+}]->(destino);
+CREATE POINT INDEX interseccion_ubicacion IF NOT EXISTS
+FOR (n:Interseccion) ON (n.ubicacion);
+```
+
+El tercero crea la proyección en memoria que usa GDS, con el nombre `red_vial`:
+
+```cypher
+CALL gds.graph.drop('red_vial', false) YIELD graphName
+WITH count(*) AS eliminados
+CALL gds.graph.project(
+  'red_vial', 'Interseccion', 'TRAMO',
+  {nodeProperties: ['lat', 'lon'],
+   relationshipProperties: ['longitud_m', 'tiempo_s']})
+YIELD nodeCount, relationshipCount, projectMillis
+RETURN nodeCount, relationshipCount, projectMillis
+```
+
+**Resultado esperado:** 1.530 nodos y 2.964 relaciones en la proyección.
+
+El cuarto es la auditoría, que debe dar los mismos valores de PostgreSQL:
+
+```cypher
+MATCH (n:Interseccion)
+WITH count(n) AS nodos
+MATCH ()-[t:TRAMO]->()
+RETURN nodos, count(t) AS relaciones,
+       round(sum(t.longitud_m) / 1000, 1) AS km
+```
+
+**Resultado esperado:** 1.530 nodos, 2.964 relaciones y 277,6 km.
+
+![Auditoría de la carga de Chapinero en Neo4j Browser](taller/figuras/neo_carga_aud.png){fig-align="center" width="100%"}
+
 
 Para ver cómo se guarda la red como grafo, se dibuja la vecindad del origen que se usará en el resto del taller:
 
@@ -479,40 +631,55 @@ El panel derecho confirma los 78 nodos y los 77 tramos de la ruta, pero el dibuj
 
 #### Ver en el mapa la ruta de Neo4j
 
-GDS devuelve la ruta como la lista de sus nodos (`nodeIds`). Con el `lon` y el `lat` de cada uno se arma en Cypher una línea en formato WKT (*Well-Known Text*), el mismo texto que PostGIS lee con `ST_GeomFromText`. El paso de una herramienta a la otra se hace copiando ese texto:
+GDS devuelve la ruta como la lista ordenada de sus nodos (`nodeIds`). Para verla en el mapa, Neo4j escribe esa lista en un archivo, `ruta_neo4j.csv`, en su carpeta de importación, que es la misma carpeta `data_heavy/import` del equipo. Desde ahí la lee `psql`, y PostGIS une las intersecciones en el orden de la ruta para formar una línea que pgAdmin dibuja:
 
-![De la ruta de Neo4j al mapa de pgAdmin](taller/figuras/flujo_neo4j_mapa.png){fig-align="center" width="100%"}
+![De la ruta de Neo4j al mapa de pgAdmin, sin copiar resultados a mano](taller/figuras/flujo_neo4j_mapa.png){fig-align="center" width="100%"}
 
-En Neo4j Browser se arma la línea de la ruta:
+En Neo4j Browser se escribe la ruta en el archivo. `apoc.export.csv.query` ejecuta la consulta que va entre comillas dobles y guarda su resultado como CSV: una fila por nodo de la ruta, con su posición (`orden`) y su identificador (`nodo`):
 
 ```{.cypher}
-MATCH (o:Interseccion {id: 264352201}),
-      (d:Interseccion {id: 309297841})
-CALL gds.shortestPath.dijkstra.stream('red_vial', {
-  sourceNode: o, targetNode: d,
-  relationshipWeightProperty: 'tiempo_s'})
-YIELD nodeIds
-WITH [i IN nodeIds | gds.util.asNode(i)] AS nodos
-RETURN 'LINESTRING(' + apoc.text.join(
-  [n IN nodos | toString(n.lon) + ' ' + toString(n.lat)], ', ')
-  + ')' AS wkt
+CALL apoc.export.csv.query(
+  "MATCH (o:Interseccion {id: 264352201}),
+         (d:Interseccion {id: 309297841})
+   CALL gds.shortestPath.dijkstra.stream('red_vial', {
+     sourceNode: o, targetNode: d,
+     relationshipWeightProperty: 'tiempo_s'})
+   YIELD nodeIds
+   UNWIND range(0, size(nodeIds) - 1) AS orden
+   RETURN orden, gds.util.asNode(nodeIds[orden]).id AS nodo",
+  'ruta_neo4j.csv', {})
+YIELD file, rows
+RETURN file, rows
 ```
 
-`gds.util.asNode` convierte cada identificador interno de GDS en el nodo de la base, y `apoc.text.join` une las coordenadas separadas por comas. El resultado es una sola celda con un texto largo:
+**Resultado esperado:** `ruta_neo4j.csv` con 78 filas, una por cada nodo de la ruta.
 
-![La ruta de GDS como texto WKT en Neo4j Browser](taller/figuras/neo_ch_wkt.png){fig-align="center" width="100%"}
+![Neo4j Browser escribe la ruta de GDS en ruta_neo4j.csv](taller/figuras/neo_ch_export.png){fig-align="center" width="100%"}
 
-Se hace triple clic sobre la celda, para seleccionar el texto completo, y se copia con `Ctrl + C`. En el Query Tool de `bde_tema04` en pgAdmin se pega el texto entre los dos `$$` de esta consulta, en lugar de `PEGAR_AQUÍ`:
+En la sesión de `psql`, que se abrió desde la carpeta del taller, se carga el archivo en una tabla:
 
 ```sql
-SELECT ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326) AS geom;
+DROP TABLE IF EXISTS red.ruta_neo4j;
+CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
+\copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
 ```
 
-En PostgreSQL, `$$...$$` es otra forma de escribir un texto, que no se rompe si lo pegado trae comillas. `btrim` le quita las comillas dobles con las que Neo4j Browser muestra los textos, y `ST_GeomFromText` lo convierte en una línea en EPSG:4326. Con el botón del mapa de la columna `geom` se ve la ruta de Neo4j sobre el territorio:
+**Resultado esperado:** `COPY 78`.
+
+En el Query Tool de `bde_tema04` en pgAdmin, `ST_MakeLine` une los puntos de las intersecciones en el orden de la ruta:
+
+```sql
+SELECT 'ruta de Neo4j GDS' AS motor,
+       ST_MakeLine(n.geom ORDER BY r.orden) AS geom
+FROM red.ruta_neo4j r
+JOIN red.nodos n ON n.id = r.nodo;
+```
+
+Con el botón del mapa de la columna `geom` se ve la ruta de Neo4j sobre el territorio:
 
 ![La ruta calculada con GDS en Neo4j, dibujada en el visor de geometrías de pgAdmin](taller/figuras/pga_mapa_ruta_neo4j_chapinero.jpg){fig-align="center" width="100%"}
 
-Es la misma ruta que pgRouting dibujó en la sección anterior, por la carrera 7. La diferencia es que la línea de Neo4j une las intersecciones con rectas, porque en Neo4j la relación `TRAMO` no guarda la forma de la vía; en Chapinero casi no se nota, pero en las vías de montaña del Alto Suárez sí.
+Es la misma ruta que pgRouting dibujó en la sección anterior, por la carrera 7. La diferencia es que la línea de Neo4j une las intersecciones con rectas, porque en Neo4j la relación `TRAMO` no guarda la forma de la vía y solo se conocen los puntos de los nodos; en Chapinero casi no se nota, pero en las vías de montaña del Alto Suárez sí.
 
 En el proyecto, con esta misma red, pgRouting resolvió el camino mínimo en unos 2 ms y GDS en unos 4 ms. En la red de Bogotá, 50 veces más grande, la relación se invierte: unos 161 ms frente a 12 ms. pgRouting construye el grafo completo en cada consulta, y GDS lo tiene ya en memoria.
 
@@ -652,14 +819,43 @@ Se repiten las consultas de camino mínimo de la sección anterior en pgRouting,
 
 pgRouting y APOC leen los datos actuales en cada consulta y encuentran el desvío. **GDS devuelve la ruta vieja, que atraviesa las vías cerradas, sin ninguna advertencia**: su proyección es una copia de la base tomada en el momento de proyectar.
 
-Para verlo en el mapa, se ejecuta de nuevo en Neo4j Browser la consulta que arma la línea WKT de la ruta de GDS (sin volver a proyectar), se copia el resultado y se pega en esta consulta de pgAdmin, que dibuja también la zona cerrada, un círculo de 300 m alrededor del punto medio:
+Para verlo en el mapa, se repite la exportación de la ruta de GDS, sin volver a proyectar. En Neo4j Browser:
+
+```{.cypher}
+CALL apoc.export.csv.query(
+  "MATCH (o:Interseccion {id: 264352201}),
+         (d:Interseccion {id: 309297841})
+   CALL gds.shortestPath.dijkstra.stream('red_vial', {
+     sourceNode: o, targetNode: d,
+     relationshipWeightProperty: 'tiempo_s'})
+   YIELD nodeIds
+   UNWIND range(0, size(nodeIds) - 1) AS orden
+   RETURN orden, gds.util.asNode(nodeIds[orden]).id AS nodo",
+  'ruta_neo4j.csv', {})
+YIELD file, rows
+RETURN file, rows
+```
+
+En `psql`, se vuelve a cargar el archivo:
+
+```sql
+DROP TABLE IF EXISTS red.ruta_neo4j;
+CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
+\copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
+```
+
+**Resultado esperado:** `COPY 78`: los mismos 78 nodos de antes del cierre.
+
+En pgAdmin se dibuja la ruta de GDS junto con la zona cerrada, un círculo de 300 m alrededor del punto medio:
 
 ```sql
 SELECT 'zona cerrada' AS capa,
   ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
     ::geography, 300)::geometry AS geom
 UNION ALL
-SELECT 'ruta de GDS', ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326);
+SELECT 'ruta de GDS', ST_MakeLine(n.geom ORDER BY r.orden)
+FROM red.ruta_neo4j r
+JOIN red.nodos n ON n.id = r.nodo;
 ```
 
 Y la ruta que encuentra pgRouting con las vías cerradas:
@@ -699,7 +895,7 @@ RETURN relationshipCount, projectMillis
 
 ![GDS después de volver a proyectar](taller/figuras/neo_ch_gds_nueva.png){fig-align="center" width="100%"}
 
-Después de volver a proyectar, la consulta de GDS devuelve 910,7 s, y su línea WKT, pegada en pgAdmin, ya rodea la zona cerrada. En el proyecto, con la red de Bogotá y Cundinamarca, la proyección tardó unos 100 ms, y aun pagando ese costo GDS fue más rápido que pgRouting en 59 de 60 escenarios de cierre y congestión. En los 60 escenarios, la consulta sin volver a proyectar devolvió una ruta incorrecta.
+Después de volver a proyectar, la consulta de GDS devuelve 910,7 s. Si se repite la exportación, la carga en `psql` y la consulta de pgAdmin, la ruta de GDS ya rodea la zona cerrada. En el proyecto, con la red de Bogotá y Cundinamarca, la proyección tardó unos 100 ms, y aun pagando ese costo GDS fue más rápido que pgRouting en 59 de 60 escenarios de cierre y congestión. En los 60 escenarios, la consulta sin volver a proyectar devolvió una ruta incorrecta.
 
 ### Reabrir las vías
 
@@ -723,30 +919,24 @@ RETURN count(t) AS tramos_reabiertos
 
 Y se vuelve a proyectar el grafo en GDS con la consulta anterior.
 
-## Carga de la red del Alto Suárez
+## Construcción de la red del Alto Suárez en PostGIS
 
-La segunda mitad del taller se desarrolla sobre la red vial vehicular de la unidad hidrográfica del río Alto Suárez, entre Ubaté, Chiquinquirá y Ráquira. La red proviene de la base vectorial 1:25.000 del IGAC, con las vías de TIPO_VIA 1 a 6 y la velocidad de diseño del Manual de Diseño Geométrico de Carreteras del INVIAS para cada tipo, y ya viene partida en los cruces y reducida a su componente principal. Ocupa un área cincuenta veces mayor que Chapinero con cerca de tres veces sus arcos, de tal forma que sus rutas recorren decenas de kilómetros por vías de montaña.
+La segunda mitad del taller se desarrolla sobre la red vial vehicular de la unidad hidrográfica del río Alto Suárez, entre Ubaté, Chiquinquirá y Ráquira. Ocupa un área cincuenta veces mayor que Chapinero con cerca de tres veces sus arcos, de tal forma que sus rutas recorren decenas de kilómetros por vías de montaña.
 
-Se copian los archivos de la red rural a la carpeta de importación, reemplazando los de Chapinero:
+A diferencia de Chapinero, esta red no se entrega lista: se construye en el taller, en PostGIS, a partir de las líneas de la capa de vías 1:25.000 del IGAC. En esta sección se corrige la unión de las vías explicada en la sección 5, se arman los nodos y las aristas, y se exportan `nodos.csv` y `aristas.csv`, los mismos archivos que luego cargan los dos motores.
 
-```powershell
-Copy-Item taller/datos_alto_suarez/* data_heavy/import/
-```
+### Base de datos de la red rural
 
-```bash
-cp taller/datos_alto_suarez/* data_heavy/import/
-```
-
-En PostgreSQL la red rural se carga en una base de datos aparte, con el mismo guion de carga, con el fin de conservar la de Chapinero:
+La red rural se construye en una base de datos aparte, con el fin de conservar la de Chapinero. En la terminal se crea la base y se activan PostGIS y pgRouting:
 
 ```{bash}
 #| label: ddl-crear-base-rural
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04_as;"
-psql -d bde_tema04_as -f codigo/02_cargar_postgis.sql
+psql -d bde_tema04_as -c "CREATE EXTENSION postgis; CREATE EXTENSION pgrouting;"
 ```
 
-**Resultado esperado:** 4.226 nodos, 9.626 arcos, 5.315,2 km y 0 geometrías inválidas. La longitud duplica la de la red, que es de 2.657,6 km, debido a que la capa del IGAC no registra el sentido de circulación y cada tramo se exporta como dos arcos, uno por sentido.
+**Resultado esperado:** `CREATE DATABASE` y `CREATE EXTENSION`.
 
 En la sesión de `psql` que quedó abierta se cambia a la nueva base de datos:
 
@@ -757,12 +947,420 @@ En la sesión de `psql` que quedó abierta se cambia a la nueva base de datos:
 \timing on
 ```
 
-En Neo4j se ejecuta el mismo guion de carga, copiado al contenedor en la primera mitad, que elimina la red de Chapinero y carga la del Alto Suárez:
+### Sistema de referencia oficial
 
-```{bash}
-#| label: dml-cargar-red-rural-neo4j
+El sistema de referencia oficial de Colombia es MAGNA-SIRGAS Origen Nacional (EPSG:9377). Las líneas del IGAC vienen en ese sistema, por lo que antes de cargarlas se verifica si PostGIS lo conoce, transformando un punto de WGS 84:
 
-docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /tmp/carga.cypher
+```{sql}
+--| label: audit-epsg-9377
+
+SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
+  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
+```
+
+**Resultado esperado:** el error `Cannot find SRID (9377) in spatial_ref_sys`, teniendo en cuenta que la instalación de PostGIS del contenedor del curso no incluye este sistema. En PostGIS, agregarlo corresponde a una instrucción `INSERT` con su definición:
+
+```{sql}
+--| label: ddl-agregar-epsg-9377
+
+INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
+SELECT 9377, 'EPSG', 9377,
+  '+proj=tmerc +lat_0=4 +lon_0=-73 +k=0.9992 +x_0=5000000 '
+  || '+y_0=2000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 '
+  || '+units=m +no_defs'
+WHERE NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = 9377);
+```
+
+Al repetir la transformación se obtiene `POINT(4911419.75 2165799.51)`. En Neo4j Browser se intenta crear el mismo tipo de punto:
+
+```cypher
+RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
+```
+
+![Neo4j no acepta el sistema de referencia oficial de Colombia](taller/figuras/neo_as_9377.png){fig-align="center" width="100%"}
+
+**Resultado esperado:** el error `Unknown coordinate reference system: EPSG:9377`. Neo4j solo acepta puntos en WGS 84 y cartesianos, en dos y tres dimensiones, y no tiene un catálogo de sistemas de referencia, como `spatial_ref_sys` en PostGIS, al que se le pueda agregar uno nuevo. Las coordenadas se pueden guardar como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas. En el proyecto también se probó el complemento Neo4j Spatial: tampoco acepta el código EPSG:9377, y aunque puede guardar en una capa el sistema que trae el archivo `.prj` de un shapefile, Cypher no lo reconoce al leer la geometría.
+
+
+### Las líneas de la capa del IGAC
+
+pgAdmin 4 no trae una herramienta para importar shapefiles, por lo que las 2.674 líneas vehiculares de la capa de vías del IGAC (`TIPO_VIA` 1 a 6) vienen en el archivo `taller/datos_alto_suarez/vias.csv`, con su tipo de vía y su geometría en texto WKT, en EPSG:9377. Se cargan en un esquema aparte, `topo`:
+
+```{sql}
+--| label: dml-cargar-vias-sin-partir
+
+CREATE SCHEMA IF NOT EXISTS topo;
+DROP TABLE IF EXISTS topo.vias_sin_partir;
+CREATE TABLE topo.vias_sin_partir (
+  id integer PRIMARY KEY, tipo_via integer, wkt text);
+\copy topo.vias_sin_partir FROM 'taller/datos_alto_suarez/vias.csv' CSV HEADER
+ALTER TABLE topo.vias_sin_partir ADD COLUMN geom geometry;
+UPDATE topo.vias_sin_partir SET geom = ST_GeomFromText(wkt, 9377);
+CREATE INDEX ON topo.vias_sin_partir USING gist (geom);
+```
+
+La ruta del `\copy` es relativa a la carpeta desde la que se abrió `psql`, que debe ser la carpeta del taller. La tabla tiene las mismas tres columnas del archivo y en el mismo orden, por lo que no es necesario listarlas. Primero se revisa la validez de cada línea, como lo establece Simple Features:
+
+```{sql}
+--| label: audit-validez-lineas
+
+SELECT count(*) AS lineas,
+       count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS invalidas,
+       count(*) FILTER (WHERE NOT ST_IsSimple(geom)) AS no_simples
+FROM topo.vias_sin_partir;
+```
+
+**Resultado esperado:** 2.674 líneas, 1 inválida (una línea de largo cero, que PostGIS reporta con el aviso `Too few points`) y 2 que se cruzan a sí mismas. Después se buscan los extremos que caen sobre el interior de otra línea, a menos de 0,1 m, sin coincidir con ninguno de sus extremos:
+
+```{sql}
+--| label: audit-extremos-sin-nodo
+
+WITH e AS (
+  SELECT id, ST_StartPoint(geom) AS p FROM topo.vias_sin_partir
+  UNION ALL
+  SELECT id, ST_EndPoint(geom) FROM topo.vias_sin_partir)
+SELECT count(*) AS extremos_sobre_otra_linea FROM e
+WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
+  WHERE l.id <> e.id AND ST_DWithin(l.geom, e.p, 0.1)
+    AND NOT ST_DWithin(ST_StartPoint(l.geom), e.p, 0.1)
+    AND NOT ST_DWithin(ST_EndPoint(l.geom), e.p, 0.1));
+```
+
+**Resultado esperado:** 2.606 extremos. En cada uno de esos puntos dos vías se tocan, pero el grafo no tiene un nodo que las una.
+
+Para verlos en pgAdmin, se toma una zona de 700 m alrededor de la sede de Ubaté, se recortan las vías a esa zona y se marcan los extremos que caen sobre otra línea. Como las vías están en EPSG:9377, se transforman a EPSG:4326 para que aparezca el mapa base:
+
+```sql
+WITH zona AS (
+  SELECT ST_Buffer(ST_Transform(ST_SetSRID(
+    ST_MakePoint(-73.8149314, 5.304988), 4326), 9377), 700) AS g),
+l AS (SELECT v.* FROM topo.vias_sin_partir v, zona
+      WHERE ST_Intersects(v.geom, zona.g)),
+e AS (
+  SELECT id, ST_StartPoint(geom) AS p FROM l
+  UNION ALL
+  SELECT id, ST_EndPoint(geom) FROM l)
+SELECT 'vía sin partir' AS capa,
+  ST_Transform(ST_Intersection(l.geom, zona.g), 4326) AS geom
+FROM l, zona
+UNION ALL
+SELECT 'extremo sin nodo', ST_Transform(e.p, 4326) FROM e
+WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir v
+  WHERE v.id <> e.id AND ST_DWithin(v.geom, e.p, 0.1)
+    AND NOT ST_DWithin(ST_StartPoint(v.geom), e.p, 0.1)
+    AND NOT ST_DWithin(ST_EndPoint(v.geom), e.p, 0.1));
+```
+
+![Vías sin partir en Ubaté: cada círculo es un extremo que cae en el interior de otra vía sin que exista un nodo en ese punto](taller/figuras/pga_mapa_extremos_ubate.jpg){fig-align="center" width="100%"}
+
+### Grupos de vías conectadas antes de corregir
+
+Para medir el efecto se crea una función, `topo.componentes`, que arma el grafo uniendo las líneas solo por sus extremos y cuenta sus componentes conexas con `pgr_connectedComponents`. Se usa dos veces: ahora, con las líneas tal como vienen, y después de corregirlas:
+
+```{sql}
+--| label: ddl-funcion-componentes
+
+CREATE OR REPLACE FUNCTION topo.componentes(lineas regclass)
+RETURNS TABLE (tramos bigint, nodos bigint, componentes bigint, nodos_componente_principal bigint)
+LANGUAGE plpgsql AS $$
+BEGIN
+    -- Extremos de cada línea, redondeados a 0,1 m
+    DROP TABLE IF EXISTS extremos, nodos_grafo, arcos_grafo;
+    EXECUTE format('
+        CREATE TEMP TABLE extremos AS
+        SELECT row_number() OVER () AS id,
+               round(ST_X(ST_StartPoint(geom))::numeric, 1) AS x1, round(ST_Y(ST_StartPoint(geom))::numeric, 1) AS y1,
+               round(ST_X(ST_EndPoint(geom))::numeric, 1)   AS x2, round(ST_Y(ST_EndPoint(geom))::numeric, 1)   AS y2
+        FROM %s', lineas);
+    -- Un nodo por cada coordenada distinta de extremo
+    CREATE TEMP TABLE nodos_grafo AS
+    SELECT row_number() OVER () AS id, x, y
+    FROM (SELECT x1 AS x, y1 AS y FROM extremos UNION SELECT x2, y2 FROM extremos) AS u;
+    -- Cada línea une el nodo de su inicio con el de su final
+    CREATE TEMP TABLE arcos_grafo AS
+    SELECT e.id, a.id AS source, b.id AS target
+    FROM extremos e
+    JOIN nodos_grafo a ON a.x = e.x1 AND a.y = e.y1
+    JOIN nodos_grafo b ON b.x = e.x2 AND b.y = e.y2;
+    RETURN QUERY
+    WITH c AS (
+        SELECT * FROM pgr_connectedComponents(
+            'SELECT id, source, target, 1 AS cost, 1 AS reverse_cost FROM arcos_grafo'))
+    SELECT (SELECT count(*) FROM arcos_grafo),
+           (SELECT count(*) FROM nodos_grafo),
+           (SELECT count(DISTINCT component) FROM c),
+           (SELECT max(k) FROM (SELECT count(*) AS k FROM c GROUP BY component) AS s);
+END $$;
+```
+
+**Resultado esperado:** `CREATE FUNCTION`. Se cuentan los grupos de las líneas sin partir:
+
+```{sql}
+--| label: query-componentes-sin-partir
+
+SELECT * FROM topo.componentes('topo.vias_sin_partir');
+```
+
+**Resultado esperado:** 2.674 tramos, 4.841 nodos y 2.191 componentes, la más grande con solo 23 nodos. Con esta red no es posible ir de una sede a otra.
+
+### Partir las líneas en los cruces
+
+La corrección consiste en partir las líneas en todos los puntos donde se tocan o se cruzan, operación que en PostGIS realiza `ST_Node`. `ST_Collect` junta las 2.674 líneas en una sola geometría, `ST_Node` la parte en cada punto de contacto y `ST_Dump` separa el resultado en un tramo por fila. Después se cuentan de nuevo los grupos:
+
+```{sql}
+--| label: dml-partir-con-st-node
+
+DROP TABLE IF EXISTS topo.tramos;
+CREATE TABLE topo.tramos AS
+SELECT row_number() OVER () AS id, d.geom
+FROM (SELECT (ST_Dump(ST_Node(ST_Collect(geom)))).geom
+      FROM topo.vias_sin_partir) AS d;
+
+SELECT * FROM topo.componentes('topo.tramos');
+```
+
+**Resultado esperado:** 5.242 tramos, 4.842 nodos y 204 componentes, con una componente principal de 4.226 nodos. El número de nodos casi no cambia, debido a que cada cruce ya existía como extremo de alguno de los tramos; lo que faltaba era cortar el tramo atravesado en ese punto.
+
+Al partir las líneas se pierde su tipo de vía, que se necesita para la velocidad. Cada tramo toma el tipo de la línea original que pasa por su punto medio (si pasan dos, el de mejor tipo, es decir, el número menor):
+
+```{sql}
+--| label: dml-tipo-via-tramos
+
+ALTER TABLE topo.tramos ADD COLUMN tipo_via integer;
+UPDATE topo.tramos t SET tipo_via = (
+  SELECT min(v.tipo_via) FROM topo.vias_sin_partir v
+  WHERE ST_DWithin(v.geom, ST_LineInterpolatePoint(t.geom, 0.5), 0.01));
+```
+
+**Resultado esperado:** `UPDATE 5242`.
+
+### Los nodos de la red
+
+Cada extremo de tramo es un nodo. Los extremos se redondean a 0,1 m, de tal forma que dos extremos a menos de esa distancia quedan como el mismo nodo, y cada coordenada distinta recibe un número. Luego cada tramo toma el número del nodo donde empieza (`source`) y el del nodo donde termina (`target`):
+
+```{sql}
+--| label: dml-nodos-tramos
+
+ALTER TABLE topo.tramos
+  ADD COLUMN x1 numeric, ADD COLUMN y1 numeric,
+  ADD COLUMN x2 numeric, ADD COLUMN y2 numeric;
+UPDATE topo.tramos SET
+  x1 = round(ST_X(ST_StartPoint(geom))::numeric, 1),
+  y1 = round(ST_Y(ST_StartPoint(geom))::numeric, 1),
+  x2 = round(ST_X(ST_EndPoint(geom))::numeric, 1),
+  y2 = round(ST_Y(ST_EndPoint(geom))::numeric, 1);
+
+DROP TABLE IF EXISTS topo.nodos;
+CREATE TABLE topo.nodos AS
+SELECT row_number() OVER (ORDER BY x, y) AS id, x, y
+FROM (SELECT x1 AS x, y1 AS y FROM topo.tramos
+      UNION SELECT x2, y2 FROM topo.tramos) AS u;
+
+ALTER TABLE topo.tramos ADD COLUMN source bigint, ADD COLUMN target bigint;
+UPDATE topo.tramos t SET source = n.id
+FROM topo.nodos n WHERE n.x = t.x1 AND n.y = t.y1;
+UPDATE topo.tramos t SET target = n.id
+FROM topo.nodos n WHERE n.x = t.x2 AND n.y = t.y2;
+```
+
+**Resultado esperado:** `SELECT 4842` al crear los nodos y `UPDATE 5242` en cada actualización.
+
+### El grupo principal
+
+`pgr_connectedComponents` asigna a cada nodo el número de su grupo. Se conservan solo los tramos del grupo con más nodos, para que entre cualquier pareja de nodos exista una ruta, y se descartan los pedazos de menos de 1 m que empiezan y terminan en el mismo nodo, que no aportan a la red:
+
+```{sql}
+--| label: dml-grupo-principal
+
+DROP TABLE IF EXISTS topo.grupo;
+CREATE TABLE topo.grupo AS
+SELECT node, component FROM pgr_connectedComponents(
+  'SELECT id, source, target, 1 AS cost, 1 AS reverse_cost
+   FROM topo.tramos');
+
+DROP TABLE IF EXISTS topo.tramos_red;
+CREATE TABLE topo.tramos_red AS
+SELECT t.* FROM topo.tramos t
+JOIN topo.grupo g ON g.node = t.source
+WHERE g.component = (SELECT component FROM topo.grupo
+                     GROUP BY component ORDER BY count(*) DESC LIMIT 1)
+  AND NOT (t.source = t.target AND ST_Length(t.geom) < 1);
+
+SELECT count(*) AS tramos,
+       round((sum(ST_Length(geom)) / 1000)::numeric, 1) AS km
+FROM topo.tramos_red;
+```
+
+**Resultado esperado:** 4.813 tramos y 2.657,6 km, el 91% de los kilómetros de la red vehicular. Los 203 grupos restantes son vías que no alcanzan a tocar la red principal, como la del tercer panel de la figura de la sección 5.
+
+### Nodos y aristas finales
+
+Se numeran de nuevo los nodos, ahora solo los de la red principal, y se pasan a EPSG:4326, el mismo sistema de Chapinero. Cada tramo da dos aristas, una por sentido, porque la capa del IGAC no registra el sentido de circulación. La longitud se mide en metros en EPSG:9377 y el tiempo se calcula con la velocidad de diseño del INVIAS para cada tipo de vía:
+
+```{sql}
+--| label: dml-nodos-aristas-finales
+
+DROP TABLE IF EXISTS topo.nodos_red;
+CREATE TABLE topo.nodos_red AS
+SELECT row_number() OVER (ORDER BY x, y) AS id, x, y,
+       ST_Transform(ST_SetSRID(ST_MakePoint(x, y), 9377), 4326) AS geom
+FROM (SELECT x1 AS x, y1 AS y FROM topo.tramos_red
+      UNION SELECT x2, y2 FROM topo.tramos_red) AS u;
+
+DROP TABLE IF EXISTS topo.aristas_red;
+CREATE TABLE topo.aristas_red AS
+WITH t AS (
+  SELECT r.id AS tramo, a.id AS inicio, b.id AS fin, r.geom,
+         ST_Length(r.geom) AS longitud_m,
+         CASE r.tipo_via WHEN 1 THEN 60 WHEN 2 THEN 40 WHEN 3 THEN 40
+                         WHEN 4 THEN 30 WHEN 5 THEN 20 WHEN 6 THEN 15
+         END AS km_h
+  FROM topo.tramos_red r
+  JOIN topo.nodos_red a ON a.x = r.x1 AND a.y = r.y1
+  JOIN topo.nodos_red b ON b.x = r.x2 AND b.y = r.y2)
+SELECT row_number() OVER (ORDER BY tramo, source) AS id,
+       source, target,
+       round(longitud_m::numeric, 2) AS longitud_m,
+       round((longitud_m / (km_h / 3.6))::numeric, 2) AS tiempo_s,
+       ST_Transform(geom, 4326) AS geom
+FROM (SELECT tramo, inicio AS source, fin AS target,
+             longitud_m, km_h, geom FROM t
+      UNION ALL
+      SELECT tramo, fin, inicio, longitud_m, km_h, ST_Reverse(geom)
+      FROM t) AS u;
+
+SELECT (SELECT count(*) FROM topo.nodos_red) AS nodos,
+       (SELECT count(*) FROM topo.aristas_red) AS aristas;
+```
+
+**Resultado esperado:** 4.226 nodos y 9.626 aristas.
+
+### Exportar los archivos de la red
+
+Se escriben los dos archivos en `data_heavy/import`, con el mismo formato de los de Chapinero, a los que reemplazan. Primero se arman dos vistas con las columnas de cada archivo, y luego `\copy` las escribe:
+
+```{sql}
+--| label: dml-exportar-red-rural
+
+CREATE OR REPLACE VIEW topo.nodos_csv AS
+SELECT id, round(ST_X(geom)::numeric, 7) AS lon,
+       round(ST_Y(geom)::numeric, 7) AS lat
+FROM topo.nodos_red ORDER BY id;
+CREATE OR REPLACE VIEW topo.aristas_csv AS
+SELECT id, source, target, longitud_m, tiempo_s,
+       ST_AsText(geom, 7) AS wkt
+FROM topo.aristas_red ORDER BY id;
+\copy (SELECT * FROM topo.nodos_csv) TO 'data_heavy/import/nodos.csv' CSV HEADER
+\copy (SELECT * FROM topo.aristas_csv) TO 'data_heavy/import/aristas.csv' CSV HEADER
+```
+
+**Resultado esperado:** `COPY 4226` y `COPY 9626`. En el proyecto, esta misma red se preparó con un guion de Python (`codigo/01b_preparar_red_igac.py`), y los archivos que se acaban de exportar tienen los mismos nodos, con los mismos números, y las mismas aristas: por ejemplo, las sedes de Ubaté, Chiquinquirá y Ráquira quedan en los nodos 1682, 1671 y 3509.
+
+## Carga de la red del Alto Suárez
+
+Con los dos archivos en `data_heavy/import`, la red rural se carga en los dos motores con el mismo código de la carga de Chapinero. En la sesión de `psql`, conectada a `bde_tema04_as`, se pegan los cuatro bloques de PostgreSQL, aquí juntos en uno solo:
+
+```{sql}
+--| label: dml-cargar-red-rural-postgis
+
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pgrouting;
+CREATE SCHEMA IF NOT EXISTS red;
+DROP TABLE IF EXISTS red.aristas;
+DROP TABLE IF EXISTS red.nodos;
+CREATE TABLE red.nodos (
+  id  bigint PRIMARY KEY,
+  lon double precision NOT NULL,
+  lat double precision NOT NULL);
+CREATE TABLE red.aristas (
+  id         bigint PRIMARY KEY,
+  source     bigint NOT NULL REFERENCES red.nodos (id),
+  target     bigint NOT NULL REFERENCES red.nodos (id),
+  longitud_m double precision NOT NULL,
+  tiempo_s   double precision NOT NULL,
+  wkt        text);
+
+\copy red.nodos FROM 'data_heavy/import/nodos.csv' CSV HEADER
+\copy red.aristas FROM 'data_heavy/import/aristas.csv' CSV HEADER
+
+ALTER TABLE red.nodos ADD COLUMN geom geometry(Point, 4326);
+UPDATE red.nodos SET geom = ST_SetSRID(ST_MakePoint(lon, lat), 4326);
+
+ALTER TABLE red.aristas ADD COLUMN geom geometry(LineString, 4326);
+UPDATE red.aristas SET geom = ST_GeomFromText(wkt, 4326);
+ALTER TABLE red.aristas DROP COLUMN wkt;
+
+ALTER TABLE red.aristas
+  ADD COLUMN x1 double precision, ADD COLUMN y1 double precision,
+  ADD COLUMN x2 double precision, ADD COLUMN y2 double precision;
+UPDATE red.aristas a
+SET x1 = ns.lon, y1 = ns.lat, x2 = nt.lon, y2 = nt.lat
+FROM red.nodos ns, red.nodos nt
+WHERE ns.id = a.source AND nt.id = a.target;
+
+CREATE INDEX ON red.nodos USING gist (geom);
+CREATE INDEX ON red.aristas USING gist (geom);
+CREATE INDEX ON red.aristas (source);
+CREATE INDEX ON red.aristas (target);
+ANALYZE red.nodos;
+ANALYZE red.aristas;
+
+SELECT
+  (SELECT count(*) FROM red.nodos) AS nodos,
+  (SELECT count(*) FROM red.aristas) AS aristas,
+  (SELECT round(sum(longitud_m)::numeric / 1000, 1)
+   FROM red.aristas) AS km,
+  (SELECT count(*) FROM red.aristas
+   WHERE NOT ST_IsValid(geom)) AS geometrias_invalidas;
+```
+
+**Resultado esperado:** 4.226 nodos, 9.626 arcos, 5.315,2 km y 0 geometrías inválidas. La longitud duplica la de la red, que es de 2.657,6 km, debido a que cada tramo quedó como dos arcos, uno por sentido.
+
+En Neo4j Browser se pegan los mismos bloques de Chapinero. El primero, que ahora junta los nodos y las relaciones, borra la red de Chapinero y carga la del Alto Suárez:
+
+```cypher
+MATCH (n:Interseccion) DETACH DELETE n;
+CREATE CONSTRAINT interseccion_id IF NOT EXISTS
+FOR (n:Interseccion) REQUIRE n.id IS UNIQUE;
+LOAD CSV WITH HEADERS FROM 'file:///nodos.csv' AS fila
+CREATE (:Interseccion {
+  id: toInteger(fila.id),
+  lat: toFloat(fila.lat),
+  lon: toFloat(fila.lon),
+  ubicacion: point({latitude: toFloat(fila.lat),
+                    longitude: toFloat(fila.lon)})
+});
+LOAD CSV WITH HEADERS FROM 'file:///aristas.csv' AS fila
+MATCH (origen:Interseccion {id: toInteger(fila.source)})
+MATCH (destino:Interseccion {id: toInteger(fila.target)})
+CREATE (origen)-[:TRAMO {
+  id: toInteger(fila.id),
+  longitud_m: toFloat(fila.longitud_m),
+  tiempo_s: toFloat(fila.tiempo_s)
+}]->(destino);
+CREATE POINT INDEX interseccion_ubicacion IF NOT EXISTS
+FOR (n:Interseccion) ON (n.ubicacion);
+```
+
+Luego se vuelve a crear la proyección de GDS, que todavía tenía la red de Chapinero, y se audita la carga:
+
+```cypher
+CALL gds.graph.drop('red_vial', false) YIELD graphName
+WITH count(*) AS eliminados
+CALL gds.graph.project(
+  'red_vial', 'Interseccion', 'TRAMO',
+  {nodeProperties: ['lat', 'lon'],
+   relationshipProperties: ['longitud_m', 'tiempo_s']})
+YIELD nodeCount, relationshipCount, projectMillis
+RETURN nodeCount, relationshipCount, projectMillis
+```
+
+```cypher
+MATCH (n:Interseccion)
+WITH count(n) AS nodos
+MATCH ()-[t:TRAMO]->()
+RETURN nodos, count(t) AS relaciones,
+       round(sum(t.longitud_m) / 1000, 1) AS km
 ```
 
 **Resultado esperado:** 4.226 nodos, 9.626 relaciones y 5.315,2 km, los mismos valores que en PostgreSQL.
@@ -791,6 +1389,7 @@ LIMIT 200
 ![Vecindad de la sede de Ubaté en Neo4j Browser: cada círculo es una intersección, con su id, y cada flecha un tramo](taller/figuras/neo_vecindad.png){fig-align="center" width="100%"}
 
 Si los círculos muestran `point({srid...` en lugar del número, se vuelve a escoger `id` en **Caption**, como en Chapinero. Cada tramo aparece con dos flechas, una por sentido, porque la capa del IGAC no registra el sentido de circulación.
+
 
 ## Ruta entre sedes en los tres motores
 
@@ -854,173 +1453,9 @@ RETURN path
 
 La comparación de las dos figuras resume la diferencia entre los modelos: PostGIS dibuja la ruta sobre el territorio, con la forma de cada vía, mientras que Neo4j la dibuja como una secuencia de nodos y relaciones, con una disposición que no corresponde a su ubicación. En el proyecto, la mediana de la latencia desde el cliente pasó de 1,79 ms en Chapinero a 5,41 ms en el Alto Suárez con pgRouting, y de 2,62 a 4,67 ms con GDS, de tal forma que en la red rural el menor tiempo lo obtiene GDS. El cambio de ventaja ocurre entre unos 3.000 y unos 10.000 arcos, debido a que pgRouting construye el grafo completo en cada consulta.
 
-## Sistema de referencia oficial
+## La corrección vista desde Neo4j
 
-El sistema de referencia oficial de Colombia es MAGNA-SIRGAS Origen Nacional (EPSG:9377). Antes de cargar la red sin partir, que viene en ese sistema, se verifica si PostGIS lo conoce, transformando un punto de WGS 84:
-
-```{sql}
---| label: audit-epsg-9377
-
-SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
-  ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
-```
-
-**Resultado esperado:** el error `Cannot find SRID (9377) in spatial_ref_sys`, teniendo en cuenta que la instalación de PostGIS del contenedor del curso no incluye este sistema. En PostGIS, agregarlo corresponde a una instrucción `INSERT` con su definición:
-
-```{sql}
---| label: ddl-agregar-epsg-9377
-
-INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
-SELECT 9377, 'EPSG', 9377,
-  '+proj=tmerc +lat_0=4 +lon_0=-73 +k=0.9992 +x_0=5000000 '
-  || '+y_0=2000000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 '
-  || '+units=m +no_defs'
-WHERE NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = 9377);
-```
-
-Al repetir la transformación se obtiene `POINT(4911419.75 2165799.51)`. En Neo4j Browser se intenta crear el mismo tipo de punto:
-
-```cypher
-RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
-```
-
-![Neo4j no acepta el sistema de referencia oficial de Colombia](taller/figuras/neo_as_9377.png){fig-align="center" width="100%"}
-
-**Resultado esperado:** el error `Unknown coordinate reference system: EPSG:9377`. Neo4j solo acepta puntos en WGS 84 y cartesianos, en dos y tres dimensiones, y no tiene un catálogo de sistemas de referencia, como `spatial_ref_sys` en PostGIS, al que se le pueda agregar uno nuevo. Las coordenadas se pueden guardar como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas. En el proyecto también se probó el complemento Neo4j Spatial: tampoco acepta el código EPSG:9377, y aunque puede guardar en una capa el sistema que trae el archivo `.prj` de un shapefile, Cypher no lo reconoce al leer la geometría.
-
-## Integridad topológica
-
-La red vial del IGAC, tal como se descarga, no permite calcular rutas. Los tramos se tocan en los cruces; sin embargo, en la mayoría de los casos el extremo de un tramo cae sobre el interior de otro, sin que este último tenga un vértice en ese punto. Para comprobarlo se cargan las 2.674 líneas vehiculares sin partir, en EPSG:9377, en un esquema aparte:
-
-```{sql}
---| label: dml-cargar-vias-sin-partir
-
-CREATE SCHEMA IF NOT EXISTS topo;
-DROP TABLE IF EXISTS topo.vias_sin_partir;
-CREATE TABLE topo.vias_sin_partir (
-  id integer PRIMARY KEY, tipo_via integer, wkt text);
-\copy topo.vias_sin_partir FROM 'taller/datos_alto_suarez/vias.csv' CSV HEADER
-ALTER TABLE topo.vias_sin_partir ADD COLUMN geom geometry;
-UPDATE topo.vias_sin_partir SET geom = ST_GeomFromText(wkt, 9377);
-CREATE INDEX ON topo.vias_sin_partir USING gist (geom);
-```
-
-La ruta del `\copy` es relativa a la carpeta desde la que se abrió `psql`, que debe ser la carpeta del tema. La tabla tiene las mismas tres columnas del archivo y en el mismo orden, por lo que no es necesario listarlas. Primero se revisa la validez de cada línea, como lo establece Simple Features:
-
-```{sql}
---| label: audit-validez-lineas
-
-SELECT count(*) AS lineas,
-       count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS invalidas,
-       count(*) FILTER (WHERE NOT ST_IsSimple(geom)) AS no_simples
-FROM topo.vias_sin_partir;
-```
-
-**Resultado esperado:** 2.674 líneas, 1 inválida (una línea de largo cero, que PostGIS reporta con el aviso `Too few points`) y 2 que se cruzan a sí mismas. Después se buscan los extremos que caen sobre el interior de otra línea, a menos de 0,1 m, sin coincidir con ninguno de sus extremos:
-
-```{sql}
---| label: audit-extremos-sin-nodo
-
-WITH e AS (
-  SELECT id, ST_StartPoint(geom) AS p FROM topo.vias_sin_partir
-  UNION ALL
-  SELECT id, ST_EndPoint(geom) FROM topo.vias_sin_partir)
-SELECT count(*) AS extremos_sobre_otra_linea FROM e
-WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
-  WHERE l.id <> e.id AND ST_DWithin(l.geom, e.p, 0.1)
-    AND NOT ST_DWithin(ST_StartPoint(l.geom), e.p, 0.1)
-    AND NOT ST_DWithin(ST_EndPoint(l.geom), e.p, 0.1));
-```
-
-**Resultado esperado:** 2.606 extremos. En cada uno de esos puntos dos vías se tocan, pero el grafo no tiene un nodo que las una.
-
-Para verlos en pgAdmin, se toma una zona de 700 m alrededor de la sede de Ubaté, se recortan las vías a esa zona y se marcan los extremos que caen sobre otra línea. Como las vías están en EPSG:9377, se transforman a EPSG:4326 para que aparezca el mapa base:
-
-```sql
-WITH zona AS (
-  SELECT ST_Buffer(ST_Transform(geom, 9377), 700) AS g
-  FROM red.nodos WHERE id = 1682),
-l AS (SELECT v.* FROM topo.vias_sin_partir v, zona
-      WHERE ST_Intersects(v.geom, zona.g)),
-e AS (
-  SELECT id, ST_StartPoint(geom) AS p FROM l
-  UNION ALL
-  SELECT id, ST_EndPoint(geom) FROM l)
-SELECT 'vía sin partir' AS capa,
-  ST_Transform(ST_Intersection(l.geom, zona.g), 4326) AS geom
-FROM l, zona
-UNION ALL
-SELECT 'extremo sin nodo', ST_Transform(e.p, 4326) FROM e
-WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir v
-  WHERE v.id <> e.id AND ST_DWithin(v.geom, e.p, 0.1)
-    AND NOT ST_DWithin(ST_StartPoint(v.geom), e.p, 0.1)
-    AND NOT ST_DWithin(ST_EndPoint(v.geom), e.p, 0.1));
-```
-
-![Vías sin partir en Ubaté: cada círculo es un extremo que cae en el interior de otra vía sin que exista un nodo en ese punto](taller/figuras/pga_mapa_extremos_ubate.jpg){fig-align="center" width="100%"}
-
-Para medir el efecto se carga una función, guardada en `taller/sql/funcion_componentes.sql`, que arma el grafo uniendo las líneas solo por sus extremos y cuenta sus componentes conexas con `pgr_connectedComponents`:
-
-```{sql}
---| label: ddl-funcion-componentes
-
-\i taller/sql/funcion_componentes.sql
-SELECT * FROM topo.componentes('topo.vias_sin_partir');
-```
-
-El archivo `taller/sql/funcion_componentes.sql` contiene la función:
-
-```sql
-CREATE OR REPLACE FUNCTION topo.componentes(lineas regclass)
-RETURNS TABLE (tramos bigint, nodos bigint, componentes bigint, nodos_componente_principal bigint)
-LANGUAGE plpgsql AS $$
-BEGIN
-    -- Extremos de cada línea, redondeados a 0,1 m
-    DROP TABLE IF EXISTS extremos, nodos_grafo, arcos_grafo;
-    EXECUTE format('
-        CREATE TEMP TABLE extremos AS
-        SELECT row_number() OVER () AS id,
-               round(ST_X(ST_StartPoint(geom))::numeric, 1) AS x1, round(ST_Y(ST_StartPoint(geom))::numeric, 1) AS y1,
-               round(ST_X(ST_EndPoint(geom))::numeric, 1)   AS x2, round(ST_Y(ST_EndPoint(geom))::numeric, 1)   AS y2
-        FROM %s', lineas);
-    -- Un nodo por cada coordenada distinta de extremo
-    CREATE TEMP TABLE nodos_grafo AS
-    SELECT row_number() OVER () AS id, x, y
-    FROM (SELECT x1 AS x, y1 AS y FROM extremos UNION SELECT x2, y2 FROM extremos) AS u;
-    -- Cada línea une el nodo de su inicio con el de su final
-    CREATE TEMP TABLE arcos_grafo AS
-    SELECT e.id, a.id AS source, b.id AS target
-    FROM extremos e
-    JOIN nodos_grafo a ON a.x = e.x1 AND a.y = e.y1
-    JOIN nodos_grafo b ON b.x = e.x2 AND b.y = e.y2;
-    RETURN QUERY
-    WITH c AS (
-        SELECT * FROM pgr_connectedComponents(
-            'SELECT id, source, target, 1 AS cost, 1 AS reverse_cost FROM arcos_grafo'))
-    SELECT (SELECT count(*) FROM arcos_grafo),
-           (SELECT count(*) FROM nodos_grafo),
-           (SELECT count(DISTINCT component) FROM c),
-           (SELECT max(k) FROM (SELECT count(*) AS k FROM c GROUP BY component) AS s);
-END $$;
-```
-
-**Resultado esperado:** 2.674 tramos, 4.841 nodos y 2.191 componentes, la más grande con solo 23 nodos. Con esta red no es posible ir de una sede a otra. La corrección consiste en partir las líneas en todos los puntos donde se tocan, operación que en PostGIS realiza `ST_Node`:
-
-```{sql}
---| label: dml-partir-con-st-node
-
-DROP TABLE IF EXISTS topo.vias_partidas;
-CREATE TABLE topo.vias_partidas AS
-SELECT row_number() OVER () AS id, d.geom
-FROM (SELECT (ST_Dump(ST_Node(ST_Collect(geom)))).geom
-      FROM topo.vias_sin_partir) AS d;
-
-SELECT * FROM topo.componentes('topo.vias_partidas');
-```
-
-**Resultado esperado:** 5.242 tramos, 4.842 nodos y 204 componentes, con una componente principal de 4.226 nodos, que es la red cargada al inicio de esta sección. El número de nodos casi no cambia, debido a que cada cruce ya existía como extremo de alguno de los tramos; lo que faltaba era cortar el tramo atravesado en ese punto. Los 203 fragmentos restantes quedan aislados de la componente principal, por lo que no se exportaron a la red de ruteo.
-
-En el proyecto, la misma red sin partir cargada en Neo4j también apareció dividida en 2.191 componentes con el algoritmo de componentes conexas de GDS, de tal forma que el síntoma se puede ver en los dos motores. Sin embargo, sin complementos solo PostGIS identifica la causa, ya que para saber que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. En el proyecto también se probó el complemento Neo4j Spatial, que guarda las líneas como geometrías: encuentra los mismos 2.606 extremos, unas 4.500 veces más lento que PostGIS. De igual forma, ni Neo4j ni el complemento tienen una función equivalente a `ST_Node` para corregirla. Sobre la red ya corregida, GDS confirma una sola componente:
+Neo4j recibió la red ya corregida en PostGIS. En el proyecto, la misma red sin partir cargada en Neo4j también apareció dividida en 2.191 componentes con el algoritmo de componentes conexas de GDS, de tal forma que el síntoma se puede ver en los dos motores. Sin embargo, sin complementos solo PostGIS identifica la causa, ya que para saber que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. En el proyecto también se probó el complemento Neo4j Spatial, que guarda las líneas como geometrías: encuentra los mismos 2.606 extremos, unas 4.500 veces más lento que PostGIS. De igual forma, ni Neo4j ni el complemento tienen una función equivalente a `ST_Node` para corregirla. Sobre la red ya corregida, GDS confirma una sola componente:
 
 ```cypher
 CALL gds.wcc.stats('red_vial')
@@ -1078,22 +1513,36 @@ La longitud de 43,77 km es la misma en los dos motores porque proviene del archi
 
 #### La vía frente a las rectas, en el mapa
 
-La diferencia se ve llevando la ruta de Neo4j a pgAdmin, de la misma forma que en Chapinero. En Neo4j Browser se arma la línea de la ruta, ahora con la longitud como costo:
+La diferencia se ve llevando la ruta de Neo4j a pgAdmin, de la misma forma que en Chapinero, ahora con la longitud como costo. En Neo4j Browser:
 
 ```{.cypher}
-MATCH (o:Interseccion {id: 1671}), (d:Interseccion {id: 3509})
-CALL gds.shortestPath.dijkstra.stream('red_vial', {sourceNode: o,
-  targetNode: d, relationshipWeightProperty: 'longitud_m'})
-YIELD nodeIds
-WITH [i IN nodeIds | gds.util.asNode(i)] AS nodos
-RETURN 'LINESTRING(' + apoc.text.join(
-  [n IN nodos | toString(n.lon) + ' ' + toString(n.lat)], ', ')
-  + ')' AS wkt
+CALL apoc.export.csv.query(
+  "MATCH (o:Interseccion {id: 1671}),
+         (d:Interseccion {id: 3509})
+   CALL gds.shortestPath.dijkstra.stream('red_vial', {
+     sourceNode: o, targetNode: d,
+     relationshipWeightProperty: 'longitud_m'})
+   YIELD nodeIds
+   UNWIND range(0, size(nodeIds) - 1) AS orden
+   RETURN orden, gds.util.asNode(nodeIds[orden]).id AS nodo",
+  'ruta_neo4j.csv', {})
+YIELD file, rows
+RETURN file, rows
 ```
 
-![La ruta de Chiquinquirá a Ráquira como texto WKT en Neo4j Browser](taller/figuras/neo_as_wkt.png){fig-align="center" width="100%"}
+**Resultado esperado:** `ruta_neo4j.csv` con 63 filas.
 
-Se copia la celda con triple clic y `Ctrl + C`, y se pega en esta consulta del Query Tool de `bde_tema04_as`, que dibuja también la ruta de pgRouting. Como el visor pinta todas las geometrías del mismo color, la vía de pgRouting se dibuja como una franja de 50 m de ancho (`ST_Buffer` de 25 m), y la de Neo4j como una línea:
+En `psql`, que en esta parte está conectado a `bde_tema04_as`:
+
+```sql
+DROP TABLE IF EXISTS red.ruta_neo4j;
+CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
+\copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
+```
+
+**Resultado esperado:** `COPY 63`.
+
+En el Query Tool de `bde_tema04_as` en pgAdmin se dibujan juntas las dos rutas. Como el visor pinta todas las geometrías del mismo color, la vía de pgRouting se dibuja como una franja de 50 m de ancho (`ST_Buffer` de 25 m), y la de Neo4j como una línea:
 
 ```sql
 SELECT 'vía (pgRouting)' AS capa,
@@ -1102,7 +1551,9 @@ FROM pgr_dijkstra('SELECT id, source, target, longitud_m AS cost
   FROM red.aristas', 1671, 3509) AS r
 JOIN red.aristas a ON a.id = r.edge
 UNION ALL
-SELECT 'rectas (Neo4j)', ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326);
+SELECT 'rectas (Neo4j)', ST_MakeLine(n.geom ORDER BY r.orden)
+FROM red.ruta_neo4j r
+JOIN red.nodos n ON n.id = r.nodo;
 ```
 
 ![Ruta de Chiquinquirá a Ráquira: la vía de pgRouting (franja) y las rectas de Neo4j (línea)](taller/figuras/pga_mapa_via_rectas.jpg){fig-align="center" width="100%"}
