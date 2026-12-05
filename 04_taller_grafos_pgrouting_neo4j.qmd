@@ -77,7 +77,9 @@ Neo4j Browser no tiene un visor de mapa: muestra tablas y grafos. Por eso, cuand
 
 ### Qué se instala
 
-Neo4j es una base de datos orientada a grafos: guarda la información como nodos (aquí, las intersecciones) unidos por relaciones (aquí, los tramos de vía). Se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`, que se suma al entorno del curso sin modificarlo:
+Neo4j es una base de datos orientada a grafos. En lugar de guardar la información en tablas, como PostgreSQL, la guarda como nodos unidos por relaciones. En este taller, cada intersección de la red vial se guarda como un nodo y cada tramo de vía entre dos intersecciones se guarda como una relación entre esos dos nodos.
+
+Neo4j se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`, que se suma al entorno del curso sin modificarlo:
 
 ![El entorno del taller: el contenedor de PostgreSQL que ya existe y el contenedor de Neo4j que se instala](taller/figuras/inst_diagrama.png){#fig-inst-diagrama fig-align="center" width="100%"}
 
