@@ -37,11 +37,14 @@ Al finalizar, cada asistente habrá cargado las dos redes en PostgreSQL/PostGIS 
 
 ## Requisitos previos
 
-- El entorno del curso funcionando: Docker Desktop y el contenedor `contenedor_postgis_unal` (PostgreSQL 18 con PostGIS y pgRouting) del `docker-compose.yml` del curso.
+Cada asistente ya tiene, desde las sesiones anteriores del curso, lo necesario para la parte de PostgreSQL:
+
+- Docker Desktop y el contenedor `contenedor_postgis_unal` (PostgreSQL 18 con PostGIS y pgRouting) del `docker-compose.yml` del curso.
 - El cliente `psql` en el equipo anfitrión.
 - pgAdmin 4, el mismo del curso, con el servidor del contenedor registrado (`127.0.0.1`, puerto `5434`, usuario `profe_unal`). Con él se revisa el contenido de las tablas y se ven las geometrías sobre un mapa.
-- Un navegador web, para Neo4j Browser. No se instala nada adicional: Neo4j Browser lo sirve el mismo contenedor de Neo4j.
-- La carpeta del tema en `proyectos/tema_04_grafos_pgrouting_neo4j/`, con `docker-compose.neo4j.yml`, los guiones de `codigo/`, los datos de Chapinero en `taller/datos/` y los del Alto Suárez en `taller/datos_alto_suarez/`.
+- El repositorio del curso clonado en el equipo.
+
+Neo4j **no** hace falta tenerlo de antemano: se instala en la sección siguiente como un contenedor más, sin instalar programas en Windows.
 
 Los comandos de `docker compose` se ejecutan desde la raíz del repositorio del curso; los demás, desde la carpeta del tema. Los datos de conexión a PostgreSQL se definen una vez en cada ventana de la terminal, de tal forma que `psql` los toma sin escribirlos en cada comando:
 
@@ -68,9 +71,105 @@ Cada motor tiene una herramienta gráfica, que se usa a lo largo del taller para
 
 En pgAdmin, cada consulta se escribe en el **Query Tool**: clic derecho sobre la base de datos (o sobre una tabla) y luego **Query Tool**, o la combinación `Alt + Shift + Q`. Se ejecuta con `F5`. Cuando el resultado tiene una columna de geometría, en su encabezado aparece un botón con un mapa; al presionarlo se abre la pestaña **Geometry Viewer** con las geometrías dibujadas. El mapa base se descarga de OpenStreetMap, por lo que requiere conexión a internet, y solo aparece si las geometrías están en EPSG:4326, por lo que las del sistema oficial (EPSG:9377) se transforman con `ST_Transform` antes de verlas.
 
-### Preparación antes de la sesión
+Neo4j Browser no tiene un visor de mapa: muestra tablas y grafos. Por eso, cuando se quiere ver sobre el territorio una ruta calculada en Neo4j, se arma su línea en Cypher y se dibuja en pgAdmin, como se hace más adelante en el taller.
 
-El servicio de Neo4j se suma al entorno del curso combinando dos archivos de orquestación. En el primer arranque, la imagen de Neo4j (cerca de 600 MB) se descarga y el contenedor descarga a su vez los complementos Graph Data Science (GDS) y APOC, lo que puede tardar varios minutos según la conexión. Por esta razón, el despliegue se realiza antes de la sesión, con el fin de que los 60 minutos del taller se dediquen a las consultas:
+## Instalación de Neo4j
+
+### Qué se instala
+
+Neo4j es una base de datos orientada a grafos: guarda la información como nodos (aquí, las intersecciones) unidos por relaciones (aquí, los tramos de vía). Se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`, que se suma al entorno del curso sin modificarlo:
+
+![El entorno del taller: el contenedor de PostgreSQL que ya existe y el contenedor de Neo4j que se instala](taller/figuras/inst_diagrama.png){#fig-inst-diagrama fig-align="center" width="100%"}
+
+| Componente | Qué es | Para qué se usa en el taller |
+|:--|:--|:--|
+| Neo4j 5.26.0 | El motor de base de datos, en la imagen oficial `neo4j:5.26.0` | Guardar la red como intersecciones y tramos |
+| Graph Data Science (GDS) | Complemento con algoritmos de grafos que trabajan sobre una copia de la red en memoria, llamada proyección | Rutas, isócronas y componentes conexas |
+| APOC | Complemento con procedimientos de uso general, entre ellos un Dijkstra que trabaja directamente sobre la base | La misma ruta, sin proyección |
+| Neo4j Browser | Interfaz web servida por el mismo contenedor | Escribir consultas Cypher y ver sus resultados |
+| `cypher-shell` | Cliente de terminal incluido en el contenedor | Ejecutar el guion de carga de la red |
+
+: Lo que trae el contenedor de Neo4j {#tbl-inst-componentes}
+
+La primera instalación descarga la imagen (cerca de 600 MB) y los complementos, lo que puede tardar varios minutos según la conexión. Por esta razón se recomienda hacerla antes de la sesión; después todo queda guardado en el equipo y el contenedor arranca en segundos.
+
+### Comprobar Docker y el entorno del curso
+
+Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en una terminal:
+
+```{.bash}
+docker --version
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+```
+
+**Resultado esperado:** la versión de Docker y, en la lista de contenedores, el de PostgreSQL del curso (el de Neo4j todavía no existe):
+
+```text
+NAMES                     STATUS          PORTS
+contenedor_postgis_unal   Up 2 minutes    127.0.0.1:5434->5432/tcp
+```
+
+Si `contenedor_postgis_unal` no aparece, se arranca más adelante con el mismo comando que arranca Neo4j.
+
+### Actualizar el repositorio del curso
+
+La carpeta del tema llega con el repositorio del curso. Desde su raíz (la carpeta donde está `docker-compose.yml`) se traen los cambios:
+
+```{.bash}
+git pull
+```
+
+**Resultado esperado:** dentro de `proyectos/` queda la carpeta del tema, con estos archivos, entre otros:
+
+```text
+repositorio del curso/
+├── docker-compose.yml                  (servicios del curso)
+└── proyectos/
+    └── tema_04_grafos_pgrouting_neo4j/
+        ├── docker-compose.neo4j.yml    (servicio de Neo4j)
+        ├── codigo/                     (guiones de carga)
+        └── taller/
+            ├── datos/                  (red de Chapinero)
+            ├── datos_alto_suarez/      (red del Alto Suárez)
+            └── sql/
+```
+
+### El archivo `docker-compose.neo4j.yml`
+
+Este archivo describe el contenedor de Neo4j. No reemplaza el `docker-compose.yml` del curso, sino que se combina con él, de tal forma que Neo4j queda en la misma red interna que el contenedor de PostgreSQL. Sus partes principales son:
+
+```yaml
+services:
+  neo4j:
+    image: neo4j:5.26.0
+    container_name: contenedor_neo4j_tema04
+    environment:
+      - NEO4J_AUTH=neo4j/geomatica2025
+      - NEO4J_PLUGINS=["apoc", "graph-data-science"]
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j_data_tema04:/data
+      - ./proyectos/tema_04_grafos_pgrouting_neo4j/data_heavy/import:/import
+```
+
+| Línea | Qué hace |
+|:--|:--|
+| `image: neo4j:5.26.0` | Usa la imagen oficial de Neo4j en la versión 5.26.0, para la que existen los complementos del proyecto |
+| `container_name` | Nombre con el que se llama al contenedor en los comandos de `docker` |
+| `NEO4J_AUTH` | Usuario `neo4j` y contraseña `geomatica2025` |
+| `NEO4J_PLUGINS` | Pide al contenedor que descargue e instale APOC y GDS en su primer arranque, en la versión compatible |
+| `7474` | Puerto de Neo4j Browser (HTTP) |
+| `7687` | Puerto del protocolo Bolt, por el que viajan las consultas Cypher |
+| `neo4j_data_tema04:/data` | Volumen donde quedan guardados los datos aunque el contenedor se detenga |
+| `data_heavy/import:/import` | Carpeta del equipo que Neo4j ve como `/import`, desde donde lee los CSV de la red |
+
+: Partes de docker-compose.neo4j.yml {#tbl-inst-compose}
+
+### Descargar y arrancar Neo4j
+
+Desde la raíz del repositorio del curso se combinan los dos archivos y se arrancan los dos servicios, el de PostgreSQL y el de Neo4j:
 
 ```{bash}
 #| label: docker-levantar-servicios
@@ -78,11 +177,16 @@ El servicio de Neo4j se suma al entorno del curso combinando dos archivos de orq
 docker compose -f docker-compose.yml -f proyectos/tema_04_grafos_pgrouting_neo4j/docker-compose.neo4j.yml up -d db-postgis neo4j
 ```
 
-Una vez descargados la imagen y los complementos, quedan guardados en el equipo, y el mismo comando arranca los servicios en segundos el día de la sesión.
+**Resultado esperado:** la primera vez aparecen antes las líneas de la descarga de la imagen (`Pulling`, `Pulled`) y la creación del volumen. Al final, los dos contenedores quedan en ejecución:
 
-## Verificación del entorno
+```text
+ ✔ Container contenedor_postgis_unal  Running
+ ✔ Container contenedor_neo4j_tema04  Started
+```
 
-Se levantan los servicios con el comando de la sección anterior. Neo4j está listo cuando la última línea de su registro dice `Started.`, y la extensión pgRouting se activa en la base del curso:
+### Esperar a que Neo4j arranque
+
+Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en el primer arranque todavía tiene que descargar e instalar los complementos. Se revisan las últimas líneas de su registro, repitiendo el comando cada pocos segundos:
 
 ```{bash}
 #| label: docker-verificar-neo4j
@@ -90,7 +194,61 @@ Se levantan los servicios con el comando de la sección anterior. Neo4j está li
 docker logs contenedor_neo4j_tema04 --tail 3
 ```
 
-Se verifica también la versión de pgRouting:
+**Resultado esperado:** Neo4j está listo cuando la última línea dice `Started.`:
+
+```text
+2026-12-07 13:02:41.915+0000 INFO  name: system
+2026-12-07 13:02:41.915+0000 INFO  creationDate: 2026-12-07T13:02:39.842Z
+2026-12-07 13:02:41.915+0000 INFO  Started.
+```
+
+Se comprueba también que los dos complementos quedaron instalados en la carpeta de complementos del contenedor:
+
+```{.bash}
+docker exec contenedor_neo4j_tema04 ls /plugins
+```
+
+**Resultado esperado:** `apoc.jar` y `graph-data-science.jar`.
+
+### Abrir Neo4j Browser y conectarse
+
+Se abre en el navegador la dirección <http://localhost:7474> y se llenan los datos de conexión: URL `neo4j://localhost:7687`, usuario `neo4j` y contraseña `geomatica2025`. La base de datos se deja vacía y se presiona **Connect**.
+
+![Pantalla de conexión de Neo4j Browser en http://localhost:7474](taller/figuras/neo_conexion.png){#fig-neo-conexion fig-align="center" width="100%"}
+
+Una vez conectado, aparece el mensaje *Connected to Neo4j* (2) y la barra superior cambia a `neo4j$` (1). En esa barra se escriben las consultas, que se ejecutan con el botón azul o con `Ctrl + Enter`; cada resultado aparece en un recuadro debajo, con el tiempo de respuesta en la parte inferior.
+
+![Neo4j Browser conectado: (1) barra de consultas y (2) confirmación de la conexión](taller/figuras/neo_conectado.png){#fig-neo-conectado fig-align="center" width="100%"}
+
+### Verificar GDS y APOC
+
+En la barra de consultas se pide la versión de los dos complementos:
+
+```{.cypher}
+RETURN gds.version() AS gds, apoc.version() AS apoc
+```
+
+**Resultado esperado:** GDS 2.13.x y APOC 5.26.x. Si alguna de las dos funciones no existe, el complemento no quedó instalado (ver la tabla siguiente).
+
+![Versiones de GDS y APOC en Neo4j Browser](taller/figuras/neo_version.png){fig-align="center" width="100%"}
+
+### Problemas frecuentes
+
+| Síntoma | Causa probable | Solución |
+|:--|:--|:--|
+| `docker` no se reconoce o aparece `error during connect` | Docker Desktop está cerrado | Abrir Docker Desktop y esperar a *Engine running* |
+| `no such file or directory` al leer `docker-compose.neo4j.yml` | El comando no se ejecutó desde la raíz del repositorio del curso, o falta el `git pull` | Ir a la carpeta donde está `docker-compose.yml` y actualizar el repositorio |
+| `port is already allocated` para 7474 o 7687 | Otro Neo4j (por ejemplo, Neo4j Desktop) ocupa el puerto | Detener ese Neo4j y repetir el comando de arranque |
+| `The container name "/contenedor_neo4j_tema04" is already in use` | Quedó un contenedor anterior con el mismo nombre | `docker rm -f contenedor_neo4j_tema04` y repetir el comando de arranque |
+| El registro no llega a `Started.` y muestra un error al descargar un complemento | El contenedor no tiene acceso a internet | Revisar la conexión y repetir el comando de arranque |
+| Neo4j Browser responde `authentication failure` | El volumen se creó antes con otra contraseña | Borrar el contenedor y el volumen que termina en `neo4j_data_tema04` (`docker volume ls` muestra su nombre) y repetir |
+| El contenedor aparece como `Exited (137)` | No alcanzó la memoria | Cerrar programas y repetir; Neo4j necesita cerca de 2 GB libres |
+
+: Problemas frecuentes al instalar Neo4j {#tbl-inst-problemas}
+
+## Activación de pgRouting
+
+La extensión pgRouting viene en el contenedor del curso, pero se activa en la base antes de usarla. Se activa y se verifica su versión:
 
 ```{bash}
 #| label: setup-verificar-pgrouting
@@ -99,7 +257,7 @@ psql -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting;"
 psql -d sig_db_unal -c "SELECT pgr_version();"
 ```
 
-**Resultado esperado:** pgRouting 4.0.x. La versión de GDS se verifica al abrir Neo4j Browser.
+**Resultado esperado:** pgRouting 4.0.x.
 
 ## Carga de la red de Chapinero
 
@@ -165,24 +323,15 @@ docker exec contenedor_neo4j_tema04 cypher-shell -u neo4j -p geomatica2025 -f /t
 
 **Resultado esperado:** la proyección y la auditoría muestran 1.530 nodos, 2.964 relaciones y 277,6 km, los mismos valores que en PostgreSQL.
 
-A partir de aquí, las consultas de Neo4j se ejecutan en **Neo4j Browser**. Se abre en el navegador la dirección <http://localhost:7474> y se llenan los datos de conexión: URL `neo4j://localhost:7687`, usuario `neo4j` y contraseña `geomatica2025`. La base de datos se deja vacía.
-
-![Pantalla de conexión de Neo4j Browser en http://localhost:7474](taller/figuras/neo_conexion.png){fig-align="center" width="100%"}
-
-Las consultas se escriben en la barra superior, que empieza con `neo4j$`, y se ejecutan con el botón azul o con `Ctrl + Enter`. Cada resultado aparece en un recuadro debajo, con el tiempo de respuesta en la parte inferior. Primero se verifica la versión de GDS:
+En Neo4j Browser, conectado como en la instalación, se comprueba que la red quedó cargada:
 
 ```cypher
-RETURN gds.version()
+MATCH (n:Interseccion) RETURN count(n) AS intersecciones
 ```
 
-**Resultado esperado:** 2.13.x. Con la misma consulta se puede ver también la versión de APOC:
+**Resultado esperado:** 1.530 intersecciones.
 
-```{.cypher}
-RETURN gds.version() AS gds, apoc.version() AS apoc
-```
-
-![Versiones de GDS y APOC en Neo4j Browser](taller/figuras/neo_version.png){fig-align="center" width="100%"}
-
+![Conteo de intersecciones de Chapinero en Neo4j Browser](taller/figuras/neo_ch_conteo.png){fig-align="center" width="100%"}
 
 Para ver cómo se guarda la red como grafo, se dibuja la vecindad del origen que se usará en el resto del taller:
 
@@ -192,7 +341,17 @@ RETURN p
 LIMIT 60
 ```
 
-Cada círculo es una intersección y cada flecha un tramo de vía en su sentido de circulación. No hay tablas ni índices de por medio: cada nodo guarda referencias directas a sus relaciones.
+Cada círculo es una intersección y cada flecha un tramo de vía en su sentido de circulación. No hay tablas ni índices de por medio: cada nodo guarda referencias directas a sus relaciones. Los botones de la izquierda del recuadro cambian entre la vista de grafo (**Graph**), de tabla (**Table**) y de texto (**Text**).
+
+Por defecto, Neo4j Browser escribe dentro de cada círculo la propiedad `ubicacion`, que no se alcanza a leer. Para ver el identificador de la intersección, se hace clic en la etiqueta **Interseccion** del panel derecho (*Overview*) y, en la fila **Caption**, se escoge `id`:
+
+![Cambiar el texto de los círculos: etiqueta Interseccion y luego Caption: id](taller/figuras/neo_ch_caption.png){fig-align="center" width="100%"}
+
+![Vecindad del nodo 264352201 en la vista Graph de Neo4j Browser, con el id en cada círculo](taller/figuras/neo_ch_vecindad.png){fig-align="center" width="100%"}
+
+Al hacer clic sobre un círculo, el panel derecho muestra todas sus propiedades: `id`, `lon`, `lat` y `ubicacion`, el punto nativo de Neo4j en WGS 84 (SRID 4326). Al hacer clic sobre una flecha, muestra las del tramo: `longitud_m` y `tiempo_s`.
+
+![Propiedades de una intersección en el panel derecho de Neo4j Browser](taller/figuras/neo_ch_propiedades.png){fig-align="center" width="100%"}
 
 ## Camino mínimo en Chapinero
 
@@ -244,6 +403,8 @@ YIELD totalCost, nodeIds
 RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
 ```
 
+![Resultado de la ruta con GDS en Neo4j Browser](taller/figuras/neo_ch_gds.png){fig-align="center" width="100%"}
+
 ### Neo4j con APOC (recorriendo la base, sin proyección)
 
 ```cypher
@@ -254,7 +415,61 @@ YIELD path, weight
 RETURN round(weight, 1) AS tiempo_s, length(path) AS tramos
 ```
 
-**Resultado esperado:** los tres motores coinciden en 672,6 s (GDS cuenta 78 nodos en la ruta, que son los extremos de los 77 tramos). Ejecutando la consulta de APOC sin la línea final y devolviendo `path`, Neo4j Browser dibuja la ruta.
+
+![Resultado de la ruta con APOC en Neo4j Browser](taller/figuras/neo_ch_apoc.png){fig-align="center" width="100%"}
+
+**Resultado esperado:** los tres motores coinciden en 672,6 s (GDS cuenta 78 nodos en la ruta, que son los extremos de los 77 tramos).
+
+Si la consulta de APOC devuelve el camino completo (`path`) en lugar de su costo, Neo4j Browser lo dibuja en la vista de grafo:
+
+```{.cypher}
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
+YIELD path
+RETURN path
+```
+
+![La ruta de APOC en la vista Graph de Neo4j Browser: los 78 nodos acomodados para que se lean, no según su ubicación](taller/figuras/neo_ch_ruta_grafo.png){fig-align="center" width="100%"}
+
+El panel derecho confirma los 78 nodos y los 77 tramos de la ruta, pero el dibujo no es un mapa: Neo4j Browser acomoda los círculos para que no se monten unos sobre otros, sin tener en cuenta sus coordenadas, por lo que la ruta aparece como un anillo. Neo4j Browser no tiene un visor de mapa; para ver la ruta sobre el territorio se usa pgAdmin, como se explica a continuación.
+
+#### Ver en el mapa la ruta de Neo4j
+
+GDS devuelve la ruta como la lista de sus nodos (`nodeIds`). Con el `lon` y el `lat` de cada uno se arma en Cypher una línea en formato WKT (*Well-Known Text*), el mismo texto que PostGIS lee con `ST_GeomFromText`. El paso de una herramienta a la otra se hace copiando ese texto:
+
+![De la ruta de Neo4j al mapa de pgAdmin](taller/figuras/flujo_neo4j_mapa.png){fig-align="center" width="100%"}
+
+En Neo4j Browser se arma la línea de la ruta:
+
+```{.cypher}
+MATCH (o:Interseccion {id: 264352201}),
+      (d:Interseccion {id: 309297841})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {
+  sourceNode: o, targetNode: d,
+  relationshipWeightProperty: 'tiempo_s'})
+YIELD nodeIds
+WITH [i IN nodeIds | gds.util.asNode(i)] AS nodos
+RETURN 'LINESTRING(' + apoc.text.join(
+  [n IN nodos | toString(n.lon) + ' ' + toString(n.lat)], ', ')
+  + ')' AS wkt
+```
+
+`gds.util.asNode` convierte cada identificador interno de GDS en el nodo de la base, y `apoc.text.join` une las coordenadas separadas por comas. El resultado es una sola celda con un texto largo:
+
+![La ruta de GDS como texto WKT en Neo4j Browser](taller/figuras/neo_ch_wkt.png){fig-align="center" width="100%"}
+
+Se hace triple clic sobre la celda, para seleccionar el texto completo, y se copia con `Ctrl + C`. En el Query Tool de `bde_tema04` en pgAdmin se pega el texto entre los dos `$$` de esta consulta, en lugar de `PEGAR_AQUÍ`:
+
+```sql
+SELECT ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326) AS geom;
+```
+
+En PostgreSQL, `$$...$$` es otra forma de escribir un texto, que no se rompe si lo pegado trae comillas. `btrim` le quita las comillas dobles con las que Neo4j Browser muestra los textos, y `ST_GeomFromText` lo convierte en una línea en EPSG:4326. Con el botón del mapa de la columna `geom` se ve la ruta de Neo4j sobre el territorio:
+
+![La ruta calculada con GDS en Neo4j, dibujada en el visor de geometrías de pgAdmin](taller/figuras/pga_mapa_ruta_neo4j_chapinero.jpg){fig-align="center" width="100%"}
+
+Es la misma ruta que pgRouting dibujó en la sección anterior, por la carrera 7. La diferencia es que la línea de Neo4j une las intersecciones con rectas, porque en Neo4j la relación `TRAMO` no guarda la forma de la vía; en Chapinero casi no se nota, pero en las vías de montaña del Alto Suárez sí.
 
 En el proyecto, con esta misma red, pgRouting resolvió el camino mínimo en unos 2 ms y GDS en unos 4 ms. En la red de Bogotá, 50 veces más grande, la relación se invierte: unos 161 ms frente a 12 ms. pgRouting construye el grafo completo en cada consulta, y GDS lo tiene ya en memoria.
 
@@ -325,6 +540,8 @@ RETURN count(*) AS recorridos,
        sum(CASE WHEN totalCost <= 300 THEN 1 ELSE 0 END) AS alcanzados
 ```
 
+![Nodos recorridos y alcanzados con GDS en Neo4j Browser](taller/figuras/neo_ch_isocrona.png){fig-align="center" width="100%"}
+
 **Resultado esperado:** 1.518 nodos recorridos para obtener los mismos 492 nodos alcanzados que en pgRouting. Neo4j no tiene una función para construir el polígono ni para calcular su área: ese paso debe hacerse fuera del motor. En la red de Bogotá y Cundinamarca, esta diferencia hizo a pgRouting entre 4 y 5,5 veces más rápido.
 
 ## Cierre de vías y proyección obsoleta en Chapinero
@@ -355,6 +572,8 @@ SET t.tiempo_s = t.tiempo_s * 10000
 RETURN count(t) AS tramos_cerrados
 ```
 
+![Cierre de los 100 tramos en Neo4j Browser](taller/figuras/neo_ch_cerrar.png){fig-align="center" width="100%"}
+
 **Resultado esperado:** 100 tramos en ambos motores. PostGIS mide la distancia sobre el elipsoide WGS 84 y Neo4j sobre una esfera; con este radio coinciden porque ninguna intersección queda cerca del borde (la más próxima está a 303,8 m), pero con otro radio los conteos podrían diferir: un ejemplo pequeño de la diferencia en precisión métrica entre ambos modelos.
 
 Para ver en pgAdmin cuáles son los tramos cerrados:
@@ -384,7 +603,42 @@ Se repiten las consultas de camino mínimo de la sección anterior en pgRouting,
 
 : Costo de la ruta de referencia antes y después del cierre de vías {#tbl-cierre-vias}
 
-pgRouting y APOC leen los datos actuales en cada consulta y encuentran el desvío. **GDS devuelve la ruta vieja, que atraviesa las vías cerradas, sin ninguna advertencia**: su proyección es una copia de la base tomada en el momento de proyectar. Para que vea el cierre, hay que volver a proyectar:
+![GDS después del cierre: el mismo costo de antes](taller/figuras/neo_ch_gds_vieja.png){fig-align="center" width="100%"}
+
+![APOC después del cierre: encuentra el desvío](taller/figuras/neo_ch_apoc_desvio.png){fig-align="center" width="100%"}
+
+pgRouting y APOC leen los datos actuales en cada consulta y encuentran el desvío. **GDS devuelve la ruta vieja, que atraviesa las vías cerradas, sin ninguna advertencia**: su proyección es una copia de la base tomada en el momento de proyectar.
+
+Para verlo en el mapa, se ejecuta de nuevo en Neo4j Browser la consulta que arma la línea WKT de la ruta de GDS (sin volver a proyectar), se copia el resultado y se pega en esta consulta de pgAdmin, que dibuja también la zona cerrada, un círculo de 300 m alrededor del punto medio:
+
+```sql
+SELECT 'zona cerrada' AS capa,
+  ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
+    ::geography, 300)::geometry AS geom
+UNION ALL
+SELECT 'ruta de GDS', ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326);
+```
+
+Y la ruta que encuentra pgRouting con las vías cerradas:
+
+```sql
+SELECT 'zona cerrada' AS capa,
+  ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
+    ::geography, 300)::geometry AS geom
+UNION ALL
+SELECT 'ruta de pgRouting', ST_Collect(a.geom)
+FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
+  FROM red.aristas', 264352201, 309297841) AS r
+JOIN red.aristas a ON a.id = r.edge;
+```
+
+::: {layout-ncol=2}
+![GDS sin volver a proyectar: la ruta atraviesa la zona cerrada](taller/figuras/pga_mapa_cierre_gds_vieja.jpg){fig-align="center" width="100%"}
+
+![pgRouting: la ruta rodea la zona cerrada por el oriente](taller/figuras/pga_mapa_cierre_pgrouting.jpg){fig-align="center" width="100%"}
+:::
+
+Para que GDS vea el cierre, hay que volver a proyectar:
 
 ```cypher
 CALL gds.graph.drop('red_vial', false) YIELD graphName
@@ -398,7 +652,11 @@ YIELD relationshipCount, projectMillis
 RETURN relationshipCount, projectMillis
 ```
 
-Después de volver a proyectar, la consulta de GDS devuelve 910,7 s. En el proyecto, con la red de Bogotá y Cundinamarca, la proyección tardó unos 100 ms, y aun pagando ese costo GDS fue más rápido que pgRouting en 59 de 60 escenarios de cierre y congestión. En los 60 escenarios, la consulta sin volver a proyectar devolvió una ruta incorrecta.
+![La proyección vuelve a crearse con los costos actuales](taller/figuras/neo_ch_proyectar.png){fig-align="center" width="100%"}
+
+![GDS después de volver a proyectar](taller/figuras/neo_ch_gds_nueva.png){fig-align="center" width="100%"}
+
+Después de volver a proyectar, la consulta de GDS devuelve 910,7 s, y su línea WKT, pegada en pgAdmin, ya rodea la zona cerrada. En el proyecto, con la red de Bogotá y Cundinamarca, la proyección tardó unos 100 ms, y aun pagando ese costo GDS fue más rápido que pgRouting en 59 de 60 escenarios de cierre y congestión. En los 60 escenarios, la consulta sin volver a proyectar devolvió una ruta incorrecta.
 
 ### Reabrir las vías
 
@@ -487,9 +745,9 @@ RETURN p
 LIMIT 200
 ```
 
-![Vecindad de la sede de Ubaté en Neo4j Browser: cada círculo es una intersección y cada flecha un tramo](taller/figuras/neo_vecindad.png){fig-align="center" width="100%"}
+![Vecindad de la sede de Ubaté en Neo4j Browser: cada círculo es una intersección, con su id, y cada flecha un tramo](taller/figuras/neo_vecindad.png){fig-align="center" width="100%"}
 
-Al hacer clic sobre un círculo o una flecha, el panel de la derecha muestra sus propiedades: el `id` y la ubicación de la intersección, o la longitud y el tiempo del tramo.
+Si los círculos muestran `point({srid...` en lugar del número, se vuelve a escoger `id` en **Caption**, como en Chapinero. Cada tramo aparece con dos flechas, una por sentido, porque la capa del IGAC no registra el sentido de circulación.
 
 ## Ruta entre sedes en los tres motores
 
@@ -516,12 +774,16 @@ YIELD totalCost, nodeIds
 RETURN round(totalCost / 60, 1) AS minutos, size(nodeIds) AS nodos
 ```
 
+![Ruta entre sedes con GDS en Neo4j Browser](taller/figuras/neo_as_gds.png){fig-align="center" width="100%"}
+
 ```cypher
 MATCH (o:Interseccion {id: 1682}), (d:Interseccion {id: 1671})
 CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
 YIELD path, weight
 RETURN round(weight / 60, 1) AS minutos, length(path) AS tramos
 ```
+
+![Ruta entre sedes con APOC en Neo4j Browser](taller/figuras/neo_as_apoc.png){fig-align="center" width="100%"}
 
 **Resultado esperado:** los tres motores coinciden en 91,1 minutos, con una ruta de 59 tramos y 58,14 km.
 
@@ -578,6 +840,8 @@ Al repetir la transformación se obtiene `POINT(4911419.75 2165799.51)`. En Neo4
 ```cypher
 RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
 ```
+
+![Neo4j no acepta el sistema de referencia oficial de Colombia](taller/figuras/neo_as_9377.png){fig-align="center" width="100%"}
 
 **Resultado esperado:** el error `Unknown coordinate reference system: EPSG:9377`. Neo4j solo acepta puntos en WGS 84 y cartesianos, en dos y tres dimensiones, y no permite agregar sistemas de referencia. Las coordenadas se pueden guardar como cartesianas, pero como números sin sistema de referencia y sin posibilidad de transformarlas.
 
@@ -721,6 +985,8 @@ YIELD componentCount
 RETURN componentCount
 ```
 
+![Componentes conexas de la red corregida según GDS](taller/figuras/neo_as_wcc.png){fig-align="center" width="100%"}
+
 ## Precisión métrica
 
 Neo4j utiliza la longitud que llega en el archivo de arcos, calculada en PostGIS; por su cuenta, solo podría medir la recta entre los dos nodos de cada tramo con `point.distance`, ya que no conoce la forma de la vía. Para dimensionar esta limitación se toma la ruta más corta entre Chiquinquirá (nodo 1671) y Ráquira (nodo 3509) y se compara su longitud sobre la vía con la suma de las rectas entre sus nodos. En PostgreSQL:
@@ -753,6 +1019,8 @@ RETURN round(totalCost / 1000, 2) AS km,
     / 1000, 2) AS km_rectas
 ```
 
+![Longitud de la ruta y suma de rectas en Neo4j Browser](taller/figuras/neo_as_precision.png){fig-align="center" width="100%"}
+
 **Resultado esperado:**
 
 | Medida | PostGIS (km) | Neo4j (km) |
@@ -764,6 +1032,43 @@ RETURN round(totalCost / 1000, 2) AS km,
 : Longitud de la ruta de Chiquinquirá a Ráquira según la forma de medir {#tbl-precision-ruta}
 
 La longitud de 43,77 km es la misma en los dos motores porque proviene del archivo de arcos, calculada en el plano de EPSG:9377, que da 0,07% menos que el elipsoide por el factor de escala de la proyección. Midiendo con rectas, que es lo único que Neo4j puede hacer sin la geometría, se pierde cerca del 13% de la ruta; en el proyecto, esa pérdida fue de 16,9% en toda la red rural, frente a 4,9% en Chapinero, debido a que las vías de montaña son curvas. Adicionalmente, la recta de Neo4j es mayor que la de PostGIS, debido a que `point.distance` mide sobre una esfera y PostGIS sobre el elipsoide.
+
+#### La vía frente a las rectas, en el mapa
+
+La diferencia se ve llevando la ruta de Neo4j a pgAdmin, de la misma forma que en Chapinero. En Neo4j Browser se arma la línea de la ruta, ahora con la longitud como costo:
+
+```{.cypher}
+MATCH (o:Interseccion {id: 1671}), (d:Interseccion {id: 3509})
+CALL gds.shortestPath.dijkstra.stream('red_vial', {sourceNode: o,
+  targetNode: d, relationshipWeightProperty: 'longitud_m'})
+YIELD nodeIds
+WITH [i IN nodeIds | gds.util.asNode(i)] AS nodos
+RETURN 'LINESTRING(' + apoc.text.join(
+  [n IN nodos | toString(n.lon) + ' ' + toString(n.lat)], ', ')
+  + ')' AS wkt
+```
+
+![La ruta de Chiquinquirá a Ráquira como texto WKT en Neo4j Browser](taller/figuras/neo_as_wkt.png){fig-align="center" width="100%"}
+
+Se copia la celda con triple clic y `Ctrl + C`, y se pega en esta consulta del Query Tool de `bde_tema04_as`, que dibuja también la ruta de pgRouting. Como el visor pinta todas las geometrías del mismo color, la vía de pgRouting se dibuja como una franja de 50 m de ancho (`ST_Buffer` de 25 m), y la de Neo4j como una línea:
+
+```sql
+SELECT 'vía (pgRouting)' AS capa,
+  ST_Buffer(ST_Collect(a.geom)::geography, 25)::geometry AS geom
+FROM pgr_dijkstra('SELECT id, source, target, longitud_m AS cost
+  FROM red.aristas', 1671, 3509) AS r
+JOIN red.aristas a ON a.id = r.edge
+UNION ALL
+SELECT 'rectas (Neo4j)', ST_GeomFromText(btrim($$PEGAR_AQUÍ$$, ' "'), 4326);
+```
+
+![Ruta de Chiquinquirá a Ráquira: la vía de pgRouting (franja) y las rectas de Neo4j (línea)](taller/figuras/pga_mapa_via_rectas.jpg){fig-align="center" width="100%"}
+
+En la mayor parte de la ruta la línea va dentro de la franja, pero donde la vía da vueltas, la recta de Neo4j se sale de ella y corta por el campo. Con la rueda del ratón se acerca la vista al sur de la ruta, junto a la laguna de Fúquene, donde un solo tramo de 7,8 km por la vía queda como una recta de cerca de 6 km:
+
+![Detalle: la vía sigue el terreno y la recta de Neo4j une directamente sus dos extremos](taller/figuras/pga_mapa_via_rectas_detalle.jpg){fig-align="center" width="100%"}
+
+Esa es la información que Neo4j no tiene: la relación `TRAMO` solo une dos intersecciones, y todo lo que pasa entre ellas, la forma de la vía, queda por fuera del modelo.
 
 ## Isócronas desde las sedes
 
@@ -824,6 +1129,8 @@ RETURN count(*) AS recorridos,
   sum(CASE WHEN totalCost <= 1800 THEN 1 ELSE 0 END) AS a_30_min,
   sum(CASE WHEN totalCost <= 3600 THEN 1 ELSE 0 END) AS a_60_min
 ```
+
+![Nodos recorridos y alcanzados en 30 y 60 minutos desde Ubaté con GDS](taller/figuras/neo_as_isocronas.png){fig-align="center" width="100%"}
 
 **Resultado esperado:** 4.226 nodos recorridos, es decir, toda la red, para obtener los mismos 1.938 y 2.753 nodos que pgRouting. Como en Chapinero, el polígono y el área se deben construir fuera de Neo4j. En el proyecto, pgRouting obtuvo las isócronas de las sedes entre 3 y 4 veces más rápido que GDS.
 
