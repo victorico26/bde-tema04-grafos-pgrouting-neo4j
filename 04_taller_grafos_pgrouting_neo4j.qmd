@@ -871,11 +871,9 @@ FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
 JOIN red.aristas a ON a.id = r.edge;
 ```
 
-::: {layout-ncol=2}
 ![GDS sin volver a proyectar: la ruta atraviesa la zona cerrada](taller/figuras/pga_mapa_cierre_gds_vieja.jpg){fig-align="center" width="100%"}
 
 ![pgRouting: la ruta rodea la zona cerrada por el oriente](taller/figuras/pga_mapa_cierre_pgrouting.jpg){fig-align="center" width="100%"}
-:::
 
 Para que GDS vea el cierre, hay que volver a proyectar:
 
