@@ -241,13 +241,13 @@ docker logs contenedor_neo4j_tema04 --tail 3
 2026-12-07 13:02:41.915+0000 INFO  Started.
 ```
 
-Se comprueba también que los dos complementos quedaron instalados en la carpeta de complementos del contenedor:
+Se comprueba también que los dos complementos quedaron instalados en la carpeta de complementos del contenedor (`/var/lib/neo4j/plugins`, la misma que aparece en el registro al instalar GDS):
 
 ```{.bash}
-docker exec contenedor_neo4j_tema04 ls /plugins
+docker exec contenedor_neo4j_tema04 ls /var/lib/neo4j/plugins
 ```
 
-**Resultado esperado:** `apoc.jar` y `graph-data-science.jar`.
+**Resultado esperado:** `apoc.jar` y `graph-data-science.jar`, junto a un `README.txt` que trae la imagen.
 
 ### Abrir Neo4j Browser y conectarse
 
@@ -279,7 +279,7 @@ RETURN gds.version() AS gds, apoc.version() AS apoc
 | `no configuration file provided` o `no such file or directory` | La terminal no está en la carpeta del taller | Abrir en Visual Studio Code la carpeta `taller_tema04` y abrir de nuevo la terminal |
 | `port is already allocated` para 7474 o 7687 | Otro Neo4j (por ejemplo, Neo4j Desktop) ocupa el puerto | Detener ese Neo4j y repetir `docker compose up -d` |
 | `The container name "/contenedor_neo4j_tema04" is already in use` | Quedó un contenedor anterior con el mismo nombre | `docker rm -f contenedor_neo4j_tema04` y repetir `docker compose up -d` |
-| En `/plugins` falta `graph-data-science.jar` y `gds.version()` no existe | El contenedor no pudo descargar GDS por falta de conexión | Revisar la conexión y ejecutar `docker compose up -d --force-recreate` |
+| En `/var/lib/neo4j/plugins` falta `graph-data-science.jar` y `gds.version()` no existe | El contenedor no pudo descargar GDS por falta de conexión | Revisar la conexión y ejecutar `docker compose up -d --force-recreate` |
 | Neo4j Browser responde `authentication failure` | El volumen se creó antes con otra contraseña | `docker compose down -v` y repetir `docker compose up -d` |
 | `Export to files not enabled` al exportar una ruta | El contenedor se creó sin la variable `NEO4J_apoc_export_file_enabled` | `docker compose up -d --force-recreate` desde la carpeta del taller |
 | El contenedor aparece como `Exited (137)` | No alcanzó la memoria | Cerrar programas y repetir; Neo4j necesita cerca de 2 GB libres |
