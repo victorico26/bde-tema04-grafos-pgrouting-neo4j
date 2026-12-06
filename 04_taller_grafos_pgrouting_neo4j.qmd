@@ -62,6 +62,8 @@ Cada motor tiene una herramienta gráfica, que se usa a lo largo del taller para
 
 En pgAdmin, cada consulta se escribe en el **Query Tool**: clic derecho sobre la base de datos (o sobre una tabla) y luego **Query Tool**, o la combinación `Alt + Shift + Q`. Se ejecuta con `F5`. Cuando el resultado tiene una columna de geometría, en su encabezado aparece un botón con un mapa; al presionarlo se abre la pestaña **Geometry Viewer** con las geometrías dibujadas. El mapa base se descarga de OpenStreetMap, por lo que requiere conexión a internet, y solo aparece si las geometrías están en EPSG:4326, por lo que las del sistema oficial (EPSG:9377) se transforman con `ST_Transform` antes de verlas.
 
+Si en pgAdmin no aparece el servidor del contenedor, se registra una vez: clic derecho sobre **Servers**, **Register > Server...**; en la pestaña **General**, un nombre como `contenedor_postgis_unal`, y en **Connection**, host `127.0.0.1`, puerto `5434`, base de mantenimiento `sig_db_unal`, usuario `profe_unal` y contraseña `geomatica2025`, con **Save password?** activado. Si el equipo tiene además un PostgreSQL instalado en Windows, su servidor en pgAdmin usa el puerto `5432` y no muestra las bases del taller.
+
 Neo4j Browser no tiene un visor de mapa: muestra tablas y grafos. Por eso, cuando se quiere ver sobre el territorio una ruta calculada en Neo4j, se arma su línea en Cypher y se dibuja en pgAdmin, como se hace más adelante en el taller.
 
 ## Instalación de Neo4j
