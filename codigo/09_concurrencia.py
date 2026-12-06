@@ -19,6 +19,10 @@ verifica que los dos motores den el mismo costo en una muestra de pares.
 Uso, desde la carpeta del tema (con la red ya cargada en los dos motores):
     python codigo/09_concurrencia.py
     python codigo/09_concurrencia.py --clientes 1,4,16,32 --segundos 20
+    python codigo/09_concurrencia.py --equipo a --repeticiones 2
+
+Con --equipo, el archivo de salida lleva el equipo en el nombre
+(e4_concurrencia_<escala>_equipo_<x>.csv) y no reemplaza el de otro equipo.
 """
 
 import argparse
@@ -160,6 +164,8 @@ def main():
     parser.add_argument("--calentamiento", type=float, default=3, help="Segundos sin medir antes de cada nivel")
     parser.add_argument("--pares", type=int, default=500, help="Pares origen-destino de la lista fija")
     parser.add_argument("--semilla", type=int, default=2026)
+    parser.add_argument("--equipo", default="", help="Etiqueta del equipo de medición (a, b)")
+    parser.add_argument("--repeticiones", type=int, default=1, help="Corridas completas de todos los niveles")
     args = parser.parse_args()
 
     escala = json.loads(METADATOS.read_text(encoding="utf-8")).get("escala", "s")
@@ -189,37 +195,40 @@ def main():
         "neo4j_gds": lambda: ClienteNeo(controlador),
     }
     filas = []
-    for motor, crear in motores.items():
-        for clientes in niveles:
-            print(f"  Midiendo {motor} con {clientes} clientes...".ljust(50), end="\r")
-            latencias, errores, duracion, mensajes = medir_nivel(
-                crear, clientes, pares, args.calentamiento, args.segundos, args.semilla)
-            for texto, veces in mensajes.items():
-                print(f"\n    Error en {motor} con {clientes} clientes ({veces} veces): {texto}")
-            filas.append({
-                "escala": escala, "motor": motor, "clientes": clientes,
-                "consultas": len(latencias), "errores": errores,
-                "duracion_s": round(duracion, 2),
-                "consultas_por_segundo": round(len(latencias) / duracion, 1),
-                "latencia_p50_ms": round(statistics.median(latencias), 2) if latencias else None,
-                "latencia_p95_ms": round(percentil(latencias, 95), 2) if latencias else None,
-                "mensaje_error": " | ".join(mensajes)[:500],
-            })
+    for repeticion in range(1, args.repeticiones + 1):
+        for motor, crear in motores.items():
+            for clientes in niveles:
+                print(f"  Corrida {repeticion}: {motor} con {clientes} clientes...".ljust(55), end="\r")
+                latencias, errores, duracion, mensajes = medir_nivel(
+                    crear, clientes, pares, args.calentamiento, args.segundos, args.semilla)
+                for texto, veces in mensajes.items():
+                    print(f"\n    Error en {motor} con {clientes} clientes ({veces} veces): {texto}")
+                filas.append({
+                    "escala": escala, "equipo": args.equipo or None, "repeticion": repeticion,
+                    "motor": motor, "clientes": clientes,
+                    "consultas": len(latencias), "errores": errores,
+                    "duracion_s": round(duracion, 2),
+                    "consultas_por_segundo": round(len(latencias) / duracion, 1),
+                    "latencia_p50_ms": round(statistics.median(latencias), 2) if latencias else None,
+                    "latencia_p95_ms": round(percentil(latencias, 95), 2) if latencias else None,
+                    "mensaje_error": " | ".join(mensajes)[:500],
+                })
     controlador.close()
     print()
 
     RESULTADOS.mkdir(parents=True, exist_ok=True)
-    salida = RESULTADOS / f"e4_concurrencia_{escala}.csv"
+    sufijo = f"_equipo_{args.equipo}" if args.equipo else ""
+    salida = RESULTADOS / f"e4_concurrencia_{escala}{sufijo}.csv"
     with open(salida, "w", newline="", encoding="utf-8") as archivo:
         escritor = csv.DictWriter(archivo, fieldnames=list(filas[0]))
         escritor.writeheader()
         escritor.writerows(filas)
 
-    print(f"\n{'motor':<11} {'clientes':>8} {'consultas':>10} {'por seg.':>9} {'p50 ms':>8} {'p95 ms':>8} {'errores':>8}")
+    print(f"\n{'corrida':>7} {'motor':<11} {'clientes':>8} {'consultas':>10} {'por seg.':>9} {'p50 ms':>8} {'p95 ms':>8} {'errores':>8}")
     for f in filas:
         p50 = f"{f['latencia_p50_ms']:>8.2f}" if f["latencia_p50_ms"] is not None else f"{'':>8}"
         p95 = f"{f['latencia_p95_ms']:>8.2f}" if f["latencia_p95_ms"] is not None else f"{'':>8}"
-        print(f"{f['motor']:<11} {f['clientes']:>8} {f['consultas']:>10,} {f['consultas_por_segundo']:>9.1f} "
+        print(f"{f['repeticion']:>7} {f['motor']:<11} {f['clientes']:>8} {f['consultas']:>10,} {f['consultas_por_segundo']:>9.1f} "
               f"{p50} {p95} {f['errores']:>8}")
     print(f"\nMediciones guardadas en: {salida}")
 

@@ -20,6 +20,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/04_benchmark.py` | E1: latencias de camino mínimo (Dijkstra, Dijkstra bidireccional, A*) en ambos motores | Apoyo |
 | `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
 | `codigo/06_isocronas.py` | E2: isócronas (nodos alcanzados, polígono y área) en ambos motores | Apoyo |
+| `codigo/11_perfil_recursos.py` | E6: CPU, memoria y disco por motor, y planes de ejecución | Apoyo |
 | `codigo/07_figuras.py` | Genera las figuras del informe a partir de `resultados/` | Apoyo |
 | `resultados/` | CSV de cada experimento y resumen de las redes (`redes.csv`) | Apoyo |
 | `figuras/` | Figuras del informe, generadas por `07_figuras.py` | Apoyo |
@@ -48,8 +49,9 @@ La comparación se hace en tres niveles:
 | E1 | Camino mínimo (Dijkstra, A*) por rangos de distancia | Completo en las tres escalas |
 | E2 | Isócronas | Medido en `l` y en el Alto Suárez (desde las sedes) |
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en `l` y en el Alto Suárez |
-| E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez (`09_concurrencia.py`) |
+| E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez, equipos A y B (`09_concurrencia.py`) |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`) y con Neo4j Spatial (`10_neo4j_spatial.py`) |
+| E6 | Perfil de recursos (CPU, memoria, disco) y planes de ejecución | Medido en `l`, en caliente y en frío |
 
 ## Bitácora de resultados
 
@@ -319,6 +321,25 @@ mediana en el servidor (ms):
   pero no valida ni parte las líneas, no admite EPSG:9377 y sus distancias suponen grados.
 - El registro de PostgreSQL con los fallos `signal 11` de E4 quedó en
   `resultados/e4_registro_postgresql.txt`.
+
+### 2026-11-30: E6 (perfil de recursos) en la escala `l`
+
+- Neo4j con heap 2G y caché 512m. Con 4G y 2G, tras horas sin uso, la máquina virtual
+  de Docker tenía 2,2 GB en intercambio y GDS leía hasta 1,5 GB de disco durante la
+  carga; con la memoria ajustada, el intercambio se mantuvo en unos 110 MB.
+- En caliente: pgRouting 2,35 consultas/s y ≈400 ms de CPU por consulta; GDS 24,2 y
+  46 ms; APOC 2,65 y 377 ms. Memoria: PostgreSQL ≈420 MiB, Neo4j ≈2,9 GB.
+- En frío: pgRouting lee 234,5 MB de disco; GDS 49 MB al proyectar (2,4 s) y 3 MB en la
+  carga; APOC 38 MB.
+
+### 2026-11-30: E4 repetido en el equipo A
+
+- Alto Suárez cargado en la base `bde_alto_suarez` (para conservar la escala `l` en
+  `bde_tema04`) y en Neo4j; dos corridas con `--equipo a --repeticiones 2`.
+- Sin errores ni fallos `signal 11` con 32 clientes: el fallo del equipo B es intermitente
+  o depende del entorno.
+- GDS supera a pgRouting en todos los niveles (1,8 veces con 1 cliente, 1,1 desde 16);
+  ambos se estabilizan cerca de 460 a 515 consultas/s, con el procesador saturado.
 
 ## Escalas m y l
 

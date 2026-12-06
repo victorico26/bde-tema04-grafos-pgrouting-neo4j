@@ -1,6 +1,6 @@
 # Dependencias de Python del Tema 04 (instalar en el entorno virtual del proyecto)
 osmnx==2.1.2
-psycopg2-binary
-neo4j
+psycopg2-binary==2.9.13
+neo4j==6.4.1
 osmium==4.3.2
-matplotlib
+matplotlib==3.11.2

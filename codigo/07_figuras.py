@@ -149,12 +149,40 @@ def figura_e3():
     guardar(fig, "e3_pesos_dinamicos_l.png")
 
 
+def figura_e6():
+    caliente = pd.read_csv(RESULTADOS / "e6_recursos_l_caliente.csv").set_index("estrategia")
+    frio = pd.read_csv(RESULTADOS / "e6_recursos_l_frio.csv").set_index("estrategia")
+    motores = ["pgrouting", "neo4j_gds", "neo4j_apoc"]
+    etiquetas = ["pgRouting", "Neo4j\nGDS", "Neo4j\nAPOC"]
+    # En frío, GDS lee la mayor parte al proyectar el grafo: se suma a la carga
+    disco_frio = frio["disco_leido_mb"].copy()
+    disco_frio["neo4j_gds"] += frio.loc["neo4j_gds", "proyeccion_disco_leido_mb"]
+    paneles = [
+        ("CPU por consulta (ms)", caliente["cpu_ms_por_consulta"]),
+        ("Memoria del contenedor (MiB)", caliente["memoria_media_mib"]),
+        ("Disco leído en frío (MB)", disco_frio),
+    ]
+    fig, ejes = plt.subplots(1, 3, figsize=(9, 3.6))
+    for ax, (titulo, serie) in zip(ejes, paneles):
+        ax.bar(range(3), [serie[m] for m in motores], width=0.6,
+               color=[COLOR[m] for m in motores], edgecolor=FONDO, linewidth=1)
+        ax.set_xticks(range(3), etiquetas)
+        ax.set_title(titulo, loc="left", fontsize=10)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: numero(v)))
+        ax.grid(axis="x", visible=False)
+    fig.suptitle("Recursos por motor durante la misma carga de rutas, red Bogotá + Cundinamarca",
+                 x=0.01, ha="left", fontsize=11, color=TEXTO)
+    fig.tight_layout()
+    guardar(fig, "e6_recursos_l.png")
+
+
 def main():
     print("Generando figuras:")
     figura_e1_escalas()
     figura_e1_distancia()
     figura_e2()
     figura_e3()
+    figura_e6()
 
 
 if __name__ == "__main__":

@@ -902,7 +902,7 @@ Quien no tenga Neo4j empieza por los pasos de instalación. El paquete del talle
 Explicar qué contenedor es nuevo y qué puertos usa.
 :::
 
-## Instalación 1 · Copiar el paquete y abrir las terminales {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 1: copiar el paquete y abrir las terminales {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -924,7 +924,7 @@ $env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 2 · Comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 2: comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -945,7 +945,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 3 · Descargar la imagen de Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 3: descargar la imagen de Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -965,7 +965,7 @@ docker pull neo4j:5.26.0
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 4 · Arrancar Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 4: arrancar Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -986,7 +986,7 @@ docker compose up -d
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 5 · Esperar a que Neo4j arranque {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 5: esperar a que Neo4j arranque {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -1007,7 +1007,7 @@ docker exec contenedor_neo4j_tema04 ls /plugins
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 6 · Conectarse desde Neo4j Browser {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 6: conectarse desde Neo4j Browser {.taller data-tag="Taller · Instalación de Neo4j"}
 
 ::: {.esperado}
 **Resultado esperado:** En el navegador, **http://localhost:7474** · URL `neo4j://localhost:7687` · usuario `neo4j` · contraseña `geomatica2025` → *Connected to Neo4j*.
@@ -1017,7 +1017,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Neo4j Browser · conexión {.visor .nostretch data-tag="Taller · Instalación de Neo4j · herramienta gráfica"}
+## Neo4j Browser: conexión {.visor .nostretch data-tag="Taller · Instalación de Neo4j · herramienta gráfica"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1039,7 +1039,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Instalación 7 · Verificar GDS y APOC {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 7: verificar GDS y APOC {.taller data-tag="Taller · Instalación de Neo4j"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1059,7 +1059,7 @@ RETURN gds.version() AS gds, apoc.version() AS apoc
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 1 · Activar pgRouting {.taller data-tag="Taller · Chapinero"}
+## Paso 1: activar pgRouting {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -1080,7 +1080,7 @@ psql -d sig_db_unal -c "SELECT pgr_version();"
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 2 · Copiar los datos de Chapinero {.taller data-tag="Taller · Chapinero"}
+## Paso 2: copiar los datos de Chapinero {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 1 · VS Code]{.donde .term}
 
@@ -1100,7 +1100,7 @@ Copy-Item taller/datos/* data_heavy/import/
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 3 · Crear la base y abrir psql {.taller data-tag="Taller · Chapinero"}
+## Paso 3: crear la base y abrir psql {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 1 y terminal 2]{.donde .mix}
 
@@ -1131,7 +1131,7 @@ psql -d bde_tema04
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 4 · Crear las tablas de la red {.taller data-tag="Taller · Chapinero"}
+## Paso 4: crear las tablas de la red {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1166,7 +1166,7 @@ CREATE TABLE red.aristas (
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 5 · Cargar los archivos CSV {.taller data-tag="Taller · Chapinero"}
+## Paso 5: cargar los archivos CSV {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1187,7 +1187,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 6 · Geometrías e índices {.taller data-tag="Taller · Chapinero"}
+## Paso 6: geometrías e índices {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1227,7 +1227,7 @@ ANALYZE red.aristas;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 7 · Auditoría en PostgreSQL {.taller data-tag="Taller · Chapinero"}
+## Paso 7: auditoría en PostgreSQL {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1253,7 +1253,7 @@ SELECT
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · el contenido de la tabla {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## En pgAdmin: el contenido de la tabla {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -1265,7 +1265,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 8 · Cargar los nodos en Neo4j {.taller data-tag="Taller · Chapinero"}
+## Paso 8: cargar los nodos en Neo4j {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1295,7 +1295,7 @@ CREATE (:Interseccion {
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 9 · Cargar las relaciones en Neo4j {.taller data-tag="Taller · Chapinero"}
+## Paso 9: cargar las relaciones en Neo4j {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1324,7 +1324,7 @@ FOR (n:Interseccion) ON (n.ubicacion);
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 10 · Proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 10: proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1351,7 +1351,7 @@ RETURN nodeCount, relationshipCount, projectMillis
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 11 · Auditoría en Neo4j {.taller data-tag="Taller · Chapinero"}
+## Paso 11: auditoría en Neo4j {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1375,7 +1375,7 @@ RETURN nodos, count(t) AS relaciones,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 12 · Ver la red como grafo {.taller data-tag="Taller · Chapinero"}
+## Paso 12: ver la red como grafo {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1415,7 +1415,7 @@ ANALYZE red.aristas;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Neo4j Browser · el id en cada círculo {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## Neo4j Browser: el id en cada círculo {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1437,7 +1437,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 13 · Ruta más rápida con pgRouting {.taller data-tag="Taller · Chapinero"}
+## Paso 13: ruta más rápida con pgRouting {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1463,7 +1463,7 @@ SELECT
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · la ruta sobre el mapa {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## En pgAdmin: la ruta sobre el mapa {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -1475,7 +1475,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 14 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 14: la misma ruta con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1505,7 +1505,7 @@ CREATE (:Interseccion {
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 15 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Chapinero"}
+## Paso 15: la misma ruta con Neo4j APOC {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1534,7 +1534,7 @@ FOR (n:Interseccion) ON (n.ubicacion);
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Neo4j Browser · la ruta no es un mapa {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## Neo4j Browser: la ruta no es un mapa {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1556,7 +1556,7 @@ Mostrar en vivo en la herramienta gráfica; la consulta completa está en la gu�
 Explicar el recorrido de la ruta entre las dos herramientas.
 :::
 
-## Del grafo al mapa · Neo4j escribe la ruta {.taller data-tag="Taller · Chapinero"}
+## Del grafo al mapa: Neo4j escribe la ruta {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1587,7 +1587,7 @@ RETURN file, rows
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Del grafo al mapa · psql y pgAdmin {.taller data-tag="Taller · Chapinero"}
+## Del grafo al mapa: psql y pgAdmin {.taller data-tag="Taller · Chapinero"}
 
 [psql y pgAdmin]{.donde .mix}
 
@@ -1618,7 +1618,7 @@ JOIN red.nodos n ON n.id = r.nodo;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · la ruta calculada en Neo4j {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## En pgAdmin: la ruta calculada en Neo4j {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -1630,7 +1630,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 16 · El caso del Dijkstra bidireccional {.taller data-tag="Taller · Chapinero"}
+## Paso 16: el caso del Dijkstra bidireccional {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1657,7 +1657,7 @@ RETURN nodeCount, relationshipCount, projectMillis
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 17 · Isócrona de 5 minutos con pgRouting {.taller data-tag="Taller · Chapinero"}
+## Paso 17: isócrona de 5 minutos con pgRouting {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1681,7 +1681,7 @@ RETURN nodos, count(t) AS relaciones,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · el polígono de la isócrona {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## En pgAdmin: el polígono de la isócrona {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -1693,7 +1693,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 18 · Isócrona de 5 minutos con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 18: isócrona de 5 minutos con Neo4j GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1715,7 +1715,7 @@ LIMIT 60
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 19 · Cerrar vías en PostgreSQL {.taller data-tag="Taller · Chapinero"}
+## Paso 19: cerrar vías en PostgreSQL {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1741,7 +1741,7 @@ LEFT JOIN red.aristas a ON a.id = r.edge;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · los 100 tramos cerrados {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## En pgAdmin: los 100 tramos cerrados {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -1753,7 +1753,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 20 · Cerrar las mismas vías en Neo4j {.taller data-tag="Taller · Chapinero"}
+## Paso 20: cerrar las mismas vías en Neo4j {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1779,7 +1779,7 @@ RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 21 · Volver a calcular la ruta en los tres motores {.taller data-tag="Taller · Chapinero"}
+## Paso 21: volver a calcular la ruta en los tres motores {.taller data-tag="Taller · Chapinero"}
 
 | Motor | Antes del cierre | Después del cierre |
 |:--|--:|--:|
@@ -1795,7 +1795,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## La ruta vieja de GDS · en el mapa {.taller data-tag="Taller · Chapinero"}
+## La ruta vieja de GDS: en el mapa {.taller data-tag="Taller · Chapinero"}
 
 [psql y pgAdmin]{.donde .mix}
 
@@ -1821,7 +1821,7 @@ FROM red.ruta_neo4j r JOIN red.nodos n ON n.id = r.nodo;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · la ruta vieja de GDS {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
+## En pgAdmin: la ruta vieja de GDS {.visor .nostretch data-tag="Taller · Chapinero · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -1843,7 +1843,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica.
 :::
 
-## Paso 22 · Volver a proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
+## Paso 22: volver a proyectar el grafo en GDS {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1867,7 +1867,7 @@ RETURN round(weight, 1) AS tiempo_s, length(path) AS tramos
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 23 · Reabrir las vías {.taller data-tag="Taller · Chapinero"}
+## Paso 23: reabrir las vías {.taller data-tag="Taller · Chapinero"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1893,7 +1893,7 @@ FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 24 · Reabrir las vías en Neo4j y volver a proyectar {.taller data-tag="Taller · Chapinero"}
+## Paso 24: reabrir las vías en Neo4j y volver a proyectar {.taller data-tag="Taller · Chapinero"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -1918,7 +1918,7 @@ JOIN red.nodos n ON n.id = d.node;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 25 · Crear la base de la red rural {.taller data-tag="Taller · Alto Suárez"}
+## Paso 25: crear la base de la red rural {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 1 · VS Code]{.donde .term2}
 
@@ -1939,7 +1939,7 @@ psql -d bde_tema04_as -c "CREATE EXTENSION postgis; CREATE EXTENSION pgrouting;"
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 26 · Cambiar psql a la nueva base {.taller data-tag="Taller · Alto Suárez"}
+## Paso 26: cambiar psql a la nueva base {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1960,7 +1960,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 27 · EPSG:9377 en PostGIS {.taller data-tag="Taller · Alto Suárez"}
+## Paso 27: EPSG:9377 en PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -1981,7 +1981,7 @@ SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 28 · Agregar EPSG:9377 a PostGIS {.taller data-tag="Taller · Alto Suárez"}
+## Paso 28: agregar EPSG:9377 a PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2012,7 +2012,7 @@ SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 29 · EPSG:9377 en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+## Paso 29: EPSG:9377 en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2032,7 +2032,7 @@ RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 30 · Cargar las líneas del IGAC {.taller data-tag="Taller · Alto Suárez"}
+## Paso 30: cargar las líneas del IGAC {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2059,7 +2059,7 @@ CREATE INDEX ON topo.vias_sin_partir USING gist (geom);
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 31 · Revisar la validez de las líneas {.taller data-tag="Taller · Alto Suárez"}
+## Paso 31: revisar la validez de las líneas {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2082,7 +2082,7 @@ FROM topo.vias_sin_partir;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 32 · Extremos que caen sobre otra línea {.taller data-tag="Taller · Alto Suárez"}
+## Paso 32: extremos que caen sobre otra línea {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2110,7 +2110,7 @@ WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · extremos sin nodo en Ubaté {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+## En pgAdmin: extremos sin nodo en Ubaté {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -2122,7 +2122,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 33 · Grupos de vías antes de corregir {.taller data-tag="Taller · Alto Suárez"}
+## Paso 33: grupos de vías antes de corregir {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2143,7 +2143,7 @@ SELECT * FROM topo.componentes('topo.vias_sin_partir');
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 34 · Partir las líneas con ST_Node {.taller data-tag="Taller · Alto Suárez"}
+## Paso 34: partir las líneas con ST_Node {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2169,7 +2169,7 @@ SELECT * FROM topo.componentes('topo.tramos');
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 35 · El tipo de vía de cada tramo {.taller data-tag="Taller · Alto Suárez"}
+## Paso 35: el tipo de vía de cada tramo {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2192,7 +2192,7 @@ UPDATE topo.tramos t SET tipo_via = (
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 36 · Los nodos de la red {.taller data-tag="Taller · Alto Suárez"}
+## Paso 36: los nodos de la red {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2231,7 +2231,7 @@ FROM topo.nodos n WHERE n.x = t.x2 AND n.y = t.y2;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 37 · El grupo principal {.taller data-tag="Taller · Alto Suárez"}
+## Paso 37: el grupo principal {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2267,7 +2267,7 @@ FROM topo.tramos_red;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 38 · Nodos y aristas finales {.taller data-tag="Taller · Alto Suárez"}
+## Paso 38: nodos y aristas finales {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2317,7 +2317,7 @@ SELECT (SELECT count(*) FROM topo.nodos_red) AS nodos,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 39 · Exportar nodos.csv y aristas.csv {.taller data-tag="Taller · Alto Suárez"}
+## Paso 39: exportar nodos.csv y aristas.csv {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2346,7 +2346,7 @@ FROM topo.aristas_red ORDER BY id;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 40 · Cargar la red en PostgreSQL {.taller data-tag="Taller · Alto Suárez"}
+## Paso 40: cargar la red en PostgreSQL {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2368,7 +2368,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 41 · Cargar la red en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+## Paso 41: cargar la red en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2411,7 +2411,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 42 · Ruta de Ubaté a Chiquinquirá con pgRouting {.taller data-tag="Taller · Alto Suárez"}
+## Paso 42: ruta de Ubaté a Chiquinquirá con pgRouting {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2437,7 +2437,7 @@ LEFT JOIN red.aristas a ON a.id = r.edge;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 43 · La misma ruta con Neo4j GDS {.taller data-tag="Taller · Alto Suárez"}
+## Paso 43: la misma ruta con Neo4j GDS {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2462,7 +2462,7 @@ RETURN round(totalCost / 60, 1) AS minutos, size(nodeIds) AS nodos
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 44 · La misma ruta con Neo4j APOC {.taller data-tag="Taller · Alto Suárez"}
+## Paso 44: la misma ruta con Neo4j APOC {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2507,7 +2507,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 45 · Grupos de vías en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+## Paso 45: grupos de vías en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2529,7 +2529,7 @@ RETURN componentCount
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 46 · La vía frente a la recta en PostGIS {.taller data-tag="Taller · Alto Suárez"}
+## Paso 46: la vía frente a la recta en PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2557,7 +2557,7 @@ JOIN red.aristas a ON a.id = r.edge;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Paso 47 · La recta en Neo4j {.taller data-tag="Taller · Alto Suárez"}
+## Paso 47: la recta en Neo4j {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2585,7 +2585,7 @@ RETURN round(totalCost / 1000, 2) AS km,
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## La vía frente a las rectas · Neo4j escribe la ruta {.taller data-tag="Taller · Alto Suárez"}
+## La vía frente a las rectas: Neo4j escribe la ruta {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
@@ -2616,7 +2616,7 @@ RETURN file, rows
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## La vía frente a las rectas · psql y pgAdmin {.taller data-tag="Taller · Alto Suárez"}
+## La vía frente a las rectas: psql y pgAdmin {.taller data-tag="Taller · Alto Suárez"}
 
 [psql y pgAdmin]{.donde .mix}
 
@@ -2651,7 +2651,7 @@ FROM red.ruta_neo4j r JOIN red.nodos n ON n.id = r.nodo;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · la vía frente a las rectas {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+## En pgAdmin: la vía frente a las rectas {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -2673,7 +2673,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica.
 :::
 
-## Paso 48 · Isócronas de 30 y 60 minutos desde las sedes {.taller data-tag="Taller · Alto Suárez"}
+## Paso 48: isócronas de 30 y 60 minutos desde las sedes {.taller data-tag="Taller · Alto Suárez"}
 
 [Terminal 2 · psql]{.donde .psql}
 
@@ -2702,7 +2702,7 @@ GROUP BY 1, 2 ORDER BY 1, 2;
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## En pgAdmin · isócronas desde las sedes {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
+## En pgAdmin: isócronas desde las sedes {.visor .nostretch data-tag="Taller · Alto Suárez · herramienta gráfica"}
 
 [pgAdmin]{.donde .pga}
 
@@ -2714,7 +2714,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 Mostrar en vivo en la herramienta gráfica; la consulta completa está en la guía del taller.
 :::
 
-## Paso 49 · La misma cuenta en GDS desde Ubaté {.taller data-tag="Taller · Alto Suárez"}
+## Paso 49: la misma cuenta en GDS desde Ubaté {.taller data-tag="Taller · Alto Suárez"}
 
 [Neo4j Browser]{.donde .neo}
 
