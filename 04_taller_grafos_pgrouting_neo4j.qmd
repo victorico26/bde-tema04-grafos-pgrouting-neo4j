@@ -100,6 +100,8 @@ taller_tema04/
     └── datos_alto_suarez/                   (líneas de vías del IGAC)
 ```
 
+Si al descomprimir Windows crea una carpeta dentro de otra con el mismo nombre (`taller_tema04\taller_tema04`), se usa la interior, la que contiene `docker-compose.yml`.
+
 En Visual Studio Code se abre esa carpeta (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller, desde donde se ejecutan todos los comandos del taller.
 
 En Windows, la terminal de Visual Studio Code es PowerShell: una terminal de Windows, no una terminal dentro de un contenedor. Desde ella se dan las órdenes a Docker (`docker ...`), que Docker Desktop pasa a los contenedores, y se ejecuta `psql`, el cliente de PostgreSQL instalado en Windows, que se conecta al contenedor del curso por el puerto 5434. En ningún momento del taller se abre una terminal dentro de un contenedor.
@@ -160,9 +162,15 @@ docker pull neo4j:5.26.0
 
 ### El archivo `docker-compose.yml`
 
-Este archivo, que viene en el paquete, describe el contenedor de Neo4j. Es independiente del `docker-compose.yml` del curso, que no se modifica:
+Este archivo, que viene en el paquete, describe el contenedor de Neo4j. Es independiente del `docker-compose.yml` del curso, que no se modifica.
 
-```yaml
+::: {.callout-note}
+## Solo para leer
+
+Este bloque **no se copia ni se pega en la terminal**: el archivo ya está en la carpeta del taller y Docker lo lee en el paso siguiente. Se muestra aquí para explicar qué hace cada línea.
+:::
+
+```{.yaml filename="docker-compose.yml"}
 name: taller_tema04
 services:
   neo4j:
