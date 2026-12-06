@@ -100,16 +100,16 @@ Recordar que Neo4j se instala al comienzo del taller (o antes de la sesión, por
 
 ::: {.panel .pg}
 
-[PostgreSQL: una tabla de arcos]{.ptitulo}
+[PostgreSQL: una tabla]{.ptitulo}
 
-| id | source | target | tiempo_s |
-|--:|:-:|:-:|--:|
-| 1 | A | B | 33 |
-| 2 | B | A | 33 |
-| 3 | B | C | 23 |
-| 4 | B | D | 50 |
+| id | source | target | tiempo_s | geom |
+|--:|:-:|:-:|--:|:-:|
+| 1 | A | B | 33 | línea |
+| 2 | B | A | 33 | línea |
+| 3 | B | C | 23 | línea |
+| 4 | B | D | 50 | línea |
 
-El nodo es solo un número en `source` o `target`.
+Una fila por tramo y sentido; el nodo es solo un número.
 
 :::
 
@@ -149,7 +149,7 @@ Cada nodo guarda la referencia a sus relaciones: adyacencia libre de índices [@
 :::
 
 ::: notes
-Nodo: cruce o fin de vía. Tramo: segmento entre dos nodos, sin sentido. Arco: tramo con sentido; una vía de doble sentido son dos arcos (filas 1 y 2 de la tabla). En Neo4j cada arco es una relación :TRAMO y cada nodo apunta directamente a sus relaciones.
+En PostgreSQL la red es una tabla, la misma que se ve en pgAdmin: cada fila es un tramo en un sentido de circulación, con su nodo de inicio (source), su nodo de fin (target), su costo y su geometría. Una vía de doble sentido son dos filas (1 y 2), con la misma línea dibujada en sentidos contrarios. Los nodos no están unidos entre sí: para saber por dónde seguir desde B, hay que buscar en la tabla las filas cuyo source es B. En Neo4j, cada una de esas filas es una relación :TRAMO, una flecha que une directamente dos nodos, y cada nodo apunta a sus relaciones.
 :::
 
 ## Tres formas de recorrer la red {data-tag="Marco teórico"}
