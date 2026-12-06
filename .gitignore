@@ -23,3 +23,6 @@ desktop.ini
 
 # Salidas de Quarto del proyecto
 _salida/
+
+/.quarto/
+**/*.quarto_ipynb

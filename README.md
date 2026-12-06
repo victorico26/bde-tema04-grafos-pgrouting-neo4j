@@ -21,6 +21,7 @@ Sesión 14B (semana 14): 30 min de exposición, 60 min de taller guiado, 15 min 
 | `codigo/05_pesos_dinamicos.py` | E3: tiempo hasta una ruta correcta tras congestión o cierre de vías | Apoyo |
 | `codigo/06_isocronas.py` | E2: isócronas (nodos alcanzados, polígono y área) en ambos motores | Apoyo |
 | `codigo/11_perfil_recursos.py` | E6: CPU, memoria y disco por motor, y planes de ejecución | Apoyo |
+| `codigo/12_empaquetar_taller.py` | Arma `_salida/taller_tema04.zip`, el paquete del taller que se envía a los asistentes | Apoyo |
 | `codigo/07_figuras.py` | Genera las figuras del informe a partir de `resultados/` | Apoyo |
 | `resultados/` | CSV de cada experimento y resumen de las redes (`redes.csv`) | Apoyo |
 | `figuras/` | Figuras del informe, generadas por `07_figuras.py` | Apoyo |

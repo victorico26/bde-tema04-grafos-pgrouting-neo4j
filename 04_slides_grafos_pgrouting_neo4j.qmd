@@ -1014,7 +1014,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ```powershell
 docker logs contenedor_neo4j_tema04 --tail 3
-docker exec contenedor_neo4j_tema04 ls /plugins
+docker exec contenedor_neo4j_tema04 ls /var/lib/neo4j/plugins
 ```
 
 :::
