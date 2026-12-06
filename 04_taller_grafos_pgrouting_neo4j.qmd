@@ -265,7 +265,7 @@ Una vez conectado, aparece el mensaje *Connected to Neo4j* (2) y la barra superi
 
 En la barra de consultas se pide la versión de los dos complementos:
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 RETURN gds.version() AS gds, apoc.version() AS apoc
 ```
 
@@ -509,7 +509,7 @@ Los mismos archivos se importan en Neo4j con `LOAD CSV`, que lee un archivo de l
 
 El primer bloque borra una carga anterior, si la hay, crea una restricción de unicidad sobre `id` (que además crea el índice con el que se buscan los nodos por su número) y carga los nodos, con su latitud, su longitud y un punto nativo de Neo4j (`ubicacion`):
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (n:Interseccion) DETACH DELETE n;
 CREATE CONSTRAINT interseccion_id IF NOT EXISTS
 FOR (n:Interseccion) REQUIRE n.id IS UNIQUE;
@@ -527,7 +527,7 @@ CREATE (:Interseccion {
 
 El segundo carga las relaciones: para cada fila busca los dos nodos por su `id` y crea entre ellos la relación con su longitud y su tiempo. Termina creando un índice espacial sobre los puntos:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 LOAD CSV WITH HEADERS FROM 'file:///aristas.csv' AS fila
 MATCH (origen:Interseccion {id: toInteger(fila.source)})
 MATCH (destino:Interseccion {id: toInteger(fila.target)})
@@ -542,7 +542,7 @@ FOR (n:Interseccion) ON (n.ubicacion);
 
 El tercero crea la proyección en memoria que usa GDS, con el nombre `red_vial`:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 CALL gds.graph.drop('red_vial', false) YIELD graphName
 WITH count(*) AS eliminados
 CALL gds.graph.project(
@@ -557,7 +557,7 @@ RETURN nodeCount, relationshipCount, projectMillis
 
 El cuarto es la auditoría, que debe dar los mismos valores de PostgreSQL:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (n:Interseccion)
 WITH count(n) AS nodos
 MATCH ()-[t:TRAMO]->()
@@ -572,7 +572,7 @@ RETURN nodos, count(t) AS relaciones,
 
 Para ver cómo se guarda la red como grafo, se dibuja la vecindad del origen que se usará en el resto del taller:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH p = (n:Interseccion {id: 264352201})-[:TRAMO*1..3]->()
 RETURN p
 LIMIT 60
@@ -630,7 +630,7 @@ El resultado tiene 77 filas, una por tramo, en el orden en que se recorren. Se p
 
 ### Neo4j con GDS (grafo proyectado en memoria)
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 264352201}),
       (d:Interseccion {id: 309297841})
 CALL gds.shortestPath.dijkstra.stream('red_vial', {
@@ -644,7 +644,7 @@ RETURN round(totalCost, 1) AS tiempo_s, size(nodeIds) AS nodos
 
 ### Neo4j con APOC (recorriendo la base, sin proyección)
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 264352201}),
       (d:Interseccion {id: 309297841})
 CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
@@ -659,7 +659,7 @@ RETURN round(weight, 1) AS tiempo_s, length(path) AS tramos
 
 Si la consulta de APOC devuelve el camino completo (`path`) en lugar de su costo, Neo4j Browser lo dibuja en la vista de grafo:
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 264352201}),
       (d:Interseccion {id: 309297841})
 CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
@@ -679,7 +679,7 @@ GDS devuelve la ruta como la lista ordenada de sus nodos (`nodeIds`). Para verla
 
 En Neo4j Browser se escribe la ruta en el archivo. `apoc.export.csv.query` ejecuta la consulta que va entre comillas dobles y guarda su resultado como CSV: una fila por nodo de la ruta, con su posición (`orden`) y su identificador (`nodo`):
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 CALL apoc.export.csv.query(
   "MATCH (o:Interseccion {id: 264352201}),
          (d:Interseccion {id: 309297841})
@@ -783,7 +783,7 @@ SELECT 'nodo de origen', geom FROM red.nodos WHERE id = 264352201;
 
 El Dijkstra de una sola fuente de GDS no tiene umbral: calcula la ruta a todos los nodos alcanzables, y solo después se filtran los que están dentro del tiempo:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 264352201})
 CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
   sourceNode: o, relationshipWeightProperty: 'tiempo_s'})
@@ -816,7 +816,7 @@ WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
 
 En Neo4j Browser, con la función de distancia sobre los puntos nativos:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (n:Interseccion)-[t:TRAMO]->()
 WHERE point.distance(n.ubicacion,
   point({latitude: 4.6540685, longitude: -74.0556272})) < 300
@@ -863,7 +863,7 @@ pgRouting y APOC leen los datos actuales en cada consulta y encuentran el desví
 
 Para verlo en el mapa, se repite la exportación de la ruta de GDS, sin volver a proyectar. En Neo4j Browser:
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 CALL apoc.export.csv.query(
   "MATCH (o:Interseccion {id: 264352201}),
          (d:Interseccion {id: 309297841})
@@ -919,7 +919,7 @@ JOIN red.aristas a ON a.id = r.edge;
 
 Para que GDS vea el cierre, hay que volver a proyectar:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 CALL gds.graph.drop('red_vial', false) YIELD graphName
 WITH count(*) AS eliminados
 CALL gds.graph.project(
@@ -949,7 +949,7 @@ WHERE n.id = a.source AND ST_DWithin(n.geom::geography,
   ::geography, 300);
 ```
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (n:Interseccion)-[t:TRAMO]->()
 WHERE point.distance(n.ubicacion,
   point({latitude: 4.6540685, longitude: -74.0556272})) < 300
@@ -1013,7 +1013,7 @@ WHERE NOT EXISTS (SELECT 1 FROM spatial_ref_sys WHERE srid = 9377);
 
 Al repetir la transformación se obtiene `POINT(4911419.75 2165799.51)`. En Neo4j Browser se intenta crear el mismo tipo de punto:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 RETURN point({x: 4911419.75, y: 2165799.51, crs: 'EPSG:9377'}) AS p
 ```
 
@@ -1358,7 +1358,7 @@ SELECT
 
 En Neo4j Browser se pegan los mismos bloques de Chapinero. El primero, que ahora junta los nodos y las relaciones, borra la red de Chapinero y carga la del Alto Suárez:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (n:Interseccion) DETACH DELETE n;
 CREATE CONSTRAINT interseccion_id IF NOT EXISTS
 FOR (n:Interseccion) REQUIRE n.id IS UNIQUE;
@@ -1384,7 +1384,7 @@ FOR (n:Interseccion) ON (n.ubicacion);
 
 Luego se vuelve a crear la proyección de GDS, que todavía tenía la red de Chapinero, y se audita la carga:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 CALL gds.graph.drop('red_vial', false) YIELD graphName
 WITH count(*) AS eliminados
 CALL gds.graph.project(
@@ -1395,7 +1395,7 @@ YIELD nodeCount, relationshipCount, projectMillis
 RETURN nodeCount, relationshipCount, projectMillis
 ```
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (n:Interseccion)
 WITH count(n) AS nodos
 MATCH ()-[t:TRAMO]->()
@@ -1420,7 +1420,7 @@ GROUP BY 1 ORDER BY 1;
 
 En Neo4j Browser, la vecindad de la sede de Ubaté muestra cómo queda guardada la red rural, con la misma estructura que la de Chapinero:
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 MATCH p = (:Interseccion {id: 1682})-[:TRAMO*1..4]->()
 RETURN p
 LIMIT 200
@@ -1447,7 +1447,7 @@ FROM pgr_dijkstra(
 LEFT JOIN red.aristas a ON a.id = r.edge;
 ```
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 1682}), (d:Interseccion {id: 1671})
 CALL gds.shortestPath.dijkstra.stream('red_vial', {
   sourceNode: o, targetNode: d,
@@ -1458,7 +1458,7 @@ RETURN round(totalCost / 60, 1) AS minutos, size(nodeIds) AS nodos
 
 ![Ruta entre sedes con GDS en Neo4j Browser](taller/figuras/neo_as_gds.png){fig-align="center" width="100%"}
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 1682}), (d:Interseccion {id: 1671})
 CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
 YIELD path, weight
@@ -1482,7 +1482,7 @@ JOIN red.aristas a ON a.id = r.edge;
 
 En Neo4j Browser, la consulta de APOC dibuja la misma ruta como una cadena de 60 intersecciones si se devuelve `path` en lugar de los números:
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 1682}), (d:Interseccion {id: 1671})
 CALL apoc.algo.dijkstra(o, d, 'TRAMO>', 'tiempo_s')
 YIELD path, weight
@@ -1497,7 +1497,7 @@ La comparación de las dos figuras resume la diferencia entre los modelos: PostG
 
 Neo4j recibió la red ya corregida en PostGIS. En el proyecto, la misma red sin partir cargada en Neo4j también apareció dividida en 2.191 componentes con el algoritmo de componentes conexas de GDS, de tal forma que el síntoma se puede ver en los dos motores. Sin embargo, sin complementos solo PostGIS identifica la causa, ya que para saber que un extremo cae sobre el interior de otro tramo es necesario compararlo con la línea completa, y en Neo4j la relación no tiene geometría. En el proyecto también se probó el complemento Neo4j Spatial, que guarda las líneas como geometrías: encuentra los mismos 2.606 extremos, unas 4.500 veces más lento que PostGIS. De igual forma, ni Neo4j ni el complemento tienen una función equivalente a `ST_Node` para corregirla. Sobre la red ya corregida, GDS confirma una sola componente:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 CALL gds.wcc.stats('red_vial')
 YIELD componentCount
 RETURN componentCount
@@ -1525,7 +1525,7 @@ JOIN red.aristas a ON a.id = r.edge;
 
 En Neo4j Browser, con la misma ruta calculada en GDS:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 1671}), (d:Interseccion {id: 3509})
 CALL gds.shortestPath.dijkstra.stream('red_vial', {sourceNode: o,
   targetNode: d, relationshipWeightProperty: 'longitud_m'})
@@ -1555,7 +1555,7 @@ La longitud de 43,77 km es la misma en los dos motores porque proviene del archi
 
 La diferencia se ve llevando la ruta de Neo4j a pgAdmin, de la misma forma que en Chapinero, ahora con la longitud como costo. En Neo4j Browser:
 
-```{.cypher}
+```{.cypher filename="Neo4j Browser"}
 CALL apoc.export.csv.query(
   "MATCH (o:Interseccion {id: 1671}),
          (d:Interseccion {id: 3509})
@@ -1654,7 +1654,7 @@ GROUP BY 1, 2 ORDER BY 2 DESC, 1;
 
 Ráquira, rodeada de placa huella y carreteable, cubre 88 km² en 30 minutos, mientras que Ubaté alcanza 412 km². En Neo4j, el mismo cálculo desde Ubaté recorre toda la red:
 
-```cypher
+```{.cypher filename="Neo4j Browser"}
 MATCH (o:Interseccion {id: 1682})
 CALL gds.allShortestPaths.dijkstra.stream('red_vial', {
   sourceNode: o, relationshipWeightProperty: 'tiempo_s'})
