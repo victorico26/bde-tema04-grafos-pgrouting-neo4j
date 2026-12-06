@@ -1,0 +1,37 @@
+Diagnóstico del fallo de PostgreSQL en E4, equipo B (6 de diciembre de 2026)
+
+Entorno: Windows 10.0.26300, Docker Desktop sobre WSL 3.0.5 (núcleo Linux 6.18.58.1-microsoft-standard-WSL2),
+Intel Core Ultra 7 265K (20 núcleos), PostgreSQL 18.1, pgRouting 4.0.0, red del Alto Suárez (9.626 aristas).
+Consulta: la de codigo/09_concurrencia.py, con origen y destino al azar entre los 4.226 nodos.
+Herramienta: pgbench dentro de contenedor_postgis_unal (-n -c N -j N -T 60).
+
+1. Clientes simultáneos (60 s por nivel; pgbench se detiene en la primera falla)
+clientes  consultas  tps      fallos_signal_11
+      16     106085   1768.5  0
+      20     107538   1792.9  0
+      24       2941   1627.8  1
+      32      10944   1512.6  1
+      48       1947   1153.2  1
+
+2. 16 clientes de pgRouting y 8 procesos ajenos ocupando el procesador (60 s)
+consultas 93048; fallos signal 11: 1; además 1 consulta con 'ERROR: Unexpected Null value in column id'
+
+3. Cambio en la reserva de memoria (GLIBC_TUNABLES=glibc.malloc.mmap_threshold=33554432:glibc.malloc.trim_threshold=4294967296)
+Servidor de prueba (puerto 5440): sin el cambio, 24 clientes: 1 falla; con el cambio, 24 y 32 clientes: 0 fallas.
+Contenedor del curso con el cambio (120 s): 24 clientes, 13852 consultas y 1 falla; 32 clientes, 48835 consultas y 1 falla,
+además de 2 consultas con 'Unexpected Null value in column id'. El cambio no evita la falla y se retiró.
+
+4. Volcados de memoria (core dumps guardados por WSL), analizados con gdb y los símbolos de depuración
+de postgresql-18 18.1-1.pgdg13+2 y postgresql-18-pgrouting 4.0.0-1.pgdg13+1 (Build ID verificado contra el volcado).
+proceso  función que falla                                rcx (registro)  memoria en rdi+0x10 (dirección de la fila)
+   1358  lectura de la fila (desde pgrouting::getBigInt)           0x836  0x56dba6c35010
+   1415  lectura de la fila (desde pgrouting::getBigInt)          0x1007  0x56dba6abb098
+   1646  lectura de la fila (desde pgrouting::getBigInt)          0x12e1  0x56dba6c783d0
+   1842  lectura de la fila (desde pgrouting::getBigInt)           0xd75  0x5cff4d71a0b8
+    235  lectura de la fila (desde pgrouting::getBigInt)           0x121  0x5f44da09b570
+    314  lectura de la fila (desde pgrouting::getBigInt)           0xa1b  0x5f44da0bd560
+   1522  ~Pgr_base_graph (liberación del grafo), dirección leída 0x38
+
+En los seis primeros la instrucción es 'mov 0x10(%rdi),%rcx' seguida de 'movzwl 0x12(%rcx),%ecx' (dirección 0x3847ce
+del binario postgres). La memoria contiene la dirección correcta de la fila, pero el registro rcx tiene un número pequeño.
+El proceso tiene un solo hilo, por lo que ese desacuerdo no lo produce la lógica del programa.

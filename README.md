@@ -352,6 +352,19 @@ mediana en el servidor (ms):
 - La diferencia de CPU entre motores casi desaparece en la red pequeña (1,4 veces frente
   a 8,6 en `l`); la de memoria se mantiene. Figura: `figuras/e6_recursos_alto_suarez.png`.
 
+### 2026-12-06: diagnóstico del fallo de E4 en el equipo B
+
+- La consulta de E4 con `pgbench` dentro del contenedor, 60 s por nivel: 16 y 20 clientes sin
+  fallas (más de 210.000 consultas); 24, 32 y 48 clientes, PostgreSQL se reinicia en segundos.
+  El equipo B tiene 20 núcleos. Con 16 clientes y 8 procesos ajenos ocupando el procesador
+  también falla: la condición es tener más procesos activos que núcleos.
+- En siete volcados de memoria (gdb, símbolos de PostgreSQL 18.1 y pgRouting 4.0.0), seis caen
+  al leer la columna `id` de una fila; el registro del procesador no coincide con la memoria de
+  la que se acaba de copiar. No es un error de lógica de pgRouting; está en el entorno del
+  equipo B (WSL 3.0.5, núcleo 6.18.58.1, Intel Core Ultra 7 265K), sin identificar la capa.
+- Cambiar la reserva de memoria de glibc no lo evita. Detalle en
+  `resultados/e4_diagnostico_equipo_b.txt`.
+
 ## Escalas m y l
 
 Las escalas están anidadas: `s` (Chapinero) dentro de `m` (Bogotá D. C.) dentro de

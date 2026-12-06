@@ -683,14 +683,14 @@ Congestión: tiempo por 3; cierre: tiempo por 10.000, alrededor del nodo central
 
 [Equipo de 20 hilos: con **16 clientes** pgRouting supera a Neo4j.]{.grande style="display:block;margin-top:30px"}
 
-[Con **32 clientes** PostgreSQL se reinició en las dos corridas, por una falla de pgRouting 4.0.0. En el equipo de 12 hilos, con menos de la mitad de las consultas, no falló.]{.nota style="display:block;margin-top:22px"}
+[Con **32 clientes** PostgreSQL se reinició. Solo pasa en este equipo, con más procesos que núcleos, y la falla está en el entorno, no en la lógica de pgRouting.]{.nota style="display:block;margin-top:22px"}
 
 :::
 
 ::::
 
 ::: notes
-La figura es del equipo B (20 hilos lógicos). Un proceso terminó con fallo de segmentación (signal 11) ejecutando pgr_dijkstra, una vez en cada corrida; el registro de PostgreSQL está en resultados/e4_registro_postgresql.txt. Neo4j se estabiliza en cerca de 1.540 consultas por segundo. En el equipo A (12 hilos) se repitió dos veces sin errores: con 32 clientes hizo unas 9.300 consultas por corrida, frente a 23.604 en el equipo B, y GDS fue más rápido en todos los niveles, con poca ventaja desde 16 clientes (unas 500 frente a 465 consultas por segundo). La falla es intermitente: aparece cuando muchos pgr_dijkstra corren de verdad al mismo tiempo. 20 segundos de medición por nivel, con 500 pares fijos.
+La figura es del equipo B (20 hilos lógicos). Un proceso terminó con fallo de segmentación (signal 11) ejecutando pgr_dijkstra, una vez en cada corrida; el registro de PostgreSQL está en resultados/e4_registro_postgresql.txt. Neo4j se estabiliza en cerca de 1.540 consultas por segundo. En el equipo A (12 hilos) se repitió dos veces sin errores: con 32 clientes hizo unas 9.300 consultas por corrida, frente a 23.604 en el equipo B, y GDS fue más rápido en todos los niveles, con poca ventaja desde 16 clientes (unas 500 frente a 465 consultas por segundo). Diagnóstico con pgbench dentro del contenedor, 60 s por nivel: con 16 y 20 clientes (20 núcleos) ninguna falla en más de 210.000 consultas; con 24, 32 y 48 clientes PostgreSQL se reinició en pocos segundos; con 16 clientes y 8 procesos ajenos ocupando el procesador también falló. Los volcados de memoria de siete procesos muestran que en seis el registro del procesador tenía un número pequeño (2.102, 4.833) mientras la memoria de la que se acababa de copiar tenía la dirección correcta de la fila. Eso no lo produce la lógica de un programa de un solo hilo: la falla está en el entorno del equipo B (WSL 3.0.5, núcleo Linux 6.18.58.1, Intel Core Ultra 7 265K), sin identificar la capa. Detalle en resultados/e4_diagnostico_equipo_b.txt. 20 segundos de medición por nivel en E4, con 500 pares fijos.
 :::
 
 ## E5: integridad topológica {data-tag="Resultados · Precisión e integridad · Alto Suárez"}
@@ -864,7 +864,7 @@ Redes pequeñas, isócronas, análisis espacial y datos siempre actuales.
 :::
 
 ::: notes
-Cierre del bloque 1. Agregar: probar pgRouting 4.0.0 con la concurrencia esperada.
+Cierre del bloque 1. Agregar: con muchos usuarios, limitar las conexiones activas al número de núcleos y probar la carga en el equipo donde se va a usar.
 :::
 
 ## Taller guiado: cómo seguirlo {data-tag="Bloque 2"}
