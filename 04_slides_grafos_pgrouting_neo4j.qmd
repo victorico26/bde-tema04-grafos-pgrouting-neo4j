@@ -24,7 +24,9 @@ format:
     include-after-body: estilos/barra_unal.html
 ---
 
-## {.portada background-image="figuras_clase/portada_fondo.png" background-size="cover"}
+## {.portada background-gradient="linear-gradient(90deg, #102033, #1c3154)"}
+
+![](figuras_clase/portada_mapas.png){.absolute top=95 left=700 width=606}
 
 ::: {.texto-portada}
 
@@ -870,7 +872,7 @@ Alto Suárez.
 
 ::: {.column width="62%"}
 
-[En Visual Studio Code, con la carpeta `taller_tema04` abierta, abran **dos terminales** y definan en cada una la conexión:]{.nota style="display:block"}
+[En Visual Studio Code, con la carpeta `taller_tema04` abierta, abran **dos terminales de PowerShell** (de Windows, no de un contenedor) y definan en cada una la conexión. **Terminal 1:** comandos de Docker y `psql -c`. **Terminal 2:** la sesión de `psql`.]{.nota style="display:block"}
 
 ::: {.codigo style="--tam:27px"}
 ```powershell
@@ -900,9 +902,31 @@ Quien no tenga Neo4j empieza por los pasos de instalación. El paquete del talle
 Explicar qué contenedor es nuevo y qué puertos usa.
 :::
 
-## Instalación 1 · Comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
+## Instalación 1 · Copiar el paquete y abrir las terminales {.taller data-tag="Taller · Instalación de Neo4j"}
 
-[Terminal]{.donde .term}
+[Terminal 1 · VS Code]{.donde .term}
+
+::: {.codigo style="--tam:32px"}
+
+```powershell
+# En cada una de las dos terminales de VS Code
+$env:PGHOST = "localhost"; $env:PGPORT = "5434"
+$env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
+```
+
+:::
+
+::: {.esperado}
+**Resultado esperado:** Carpeta `taller_tema04` abierta en VS Code (**File > Open Folder**) y **dos terminales** de PowerShell (**Terminal > New Terminal**), con las variables definidas en cada una.
+:::
+
+::: notes
+Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+:::
+
+## Instalación 2 · Comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
+
+[Terminal 1 · VS Code]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -921,19 +945,9 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
-## Instalación 2 · Copiar el paquete del taller {.taller data-tag="Taller · Instalación de Neo4j"}
-
-::: {.esperado}
-**Resultado esperado:** Se descomprime `taller_tema04.zip` (llega por correo), se abre la carpeta `taller_tema04` en Visual Studio Code (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**).
-:::
-
-::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
-:::
-
 ## Instalación 3 · Descargar la imagen de Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
 
-[Terminal]{.donde .term}
+[Terminal 1 · VS Code]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -953,7 +967,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Instalación 4 · Arrancar Neo4j {.taller data-tag="Taller · Instalación de Neo4j"}
 
-[Terminal]{.donde .term}
+[Terminal 1 · VS Code]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -974,7 +988,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Instalación 5 · Esperar a que Neo4j arranque {.taller data-tag="Taller · Instalación de Neo4j"}
 
-[Terminal]{.donde .term}
+[Terminal 1 · VS Code]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1047,7 +1061,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 1 · Activar pgRouting {.taller data-tag="Taller · Chapinero"}
 
-[Terminal]{.donde .term}
+[Terminal 1 · VS Code]{.donde .term}
 
 ::: {.codigo style="--tam:31px"}
 
@@ -1068,7 +1082,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 2 · Copiar los datos de Chapinero {.taller data-tag="Taller · Chapinero"}
 
-[Terminal]{.donde .term}
+[Terminal 1 · VS Code]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1088,19 +1102,22 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 3 · Crear la base y abrir psql {.taller data-tag="Taller · Chapinero"}
 
-[Terminal]{.donde .term}
+[Terminal 1 y terminal 2]{.donde .mix}
 
 ::: {.codigo style="--tam:32px"}
 
-```bash
+```powershell
+# Terminal 1
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
 ```
 
-```bash
+```powershell
+# Terminal 2
 psql -d bde_tema04
 ```
 
 ```sql
+-- Terminal 2, ya dentro de psql
 \timing on
 ```
 
@@ -1116,7 +1133,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 4 · Crear las tablas de la red {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:17px"}
 
@@ -1151,7 +1168,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 5 · Cargar los archivos CSV {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1172,7 +1189,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 6 · Geometrías e índices {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:13px"}
 
@@ -1212,7 +1229,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 7 · Auditoría en PostgreSQL {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1422,7 +1439,7 @@ Mostrar en vivo en la herramienta gráfica; la consulta completa está en la gu�
 
 ## Paso 13 · Ruta más rápida con pgRouting {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1615,7 +1632,7 @@ Mostrar en vivo en la herramienta gráfica; la consulta completa está en la gu�
 
 ## Paso 16 · El caso del Dijkstra bidireccional {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1642,7 +1659,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 17 · Isócrona de 5 minutos con pgRouting {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1700,7 +1717,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 19 · Cerrar vías en PostgreSQL {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1852,7 +1869,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 23 · Reabrir las vías {.taller data-tag="Taller · Chapinero"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:31px"}
 
@@ -1903,7 +1920,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 25 · Crear la base de la red rural {.taller data-tag="Taller · Alto Suárez"}
 
-[Terminal (la otra ventana)]{.donde .term2}
+[Terminal 1 · VS Code]{.donde .term2}
 
 ::: {.codigo style="--tam:26px"}
 
@@ -1924,7 +1941,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 26 · Cambiar psql a la nueva base {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1945,7 +1962,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 27 · EPSG:9377 en PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -1966,7 +1983,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 28 · Agregar EPSG:9377 a PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:27px"}
 
@@ -2017,7 +2034,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 30 · Cargar las líneas del IGAC {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:27px"}
 
@@ -2044,7 +2061,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 31 · Revisar la validez de las líneas {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:31px"}
 
@@ -2067,7 +2084,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 32 · Extremos que caen sobre otra línea {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:30px"}
 
@@ -2107,7 +2124,7 @@ Mostrar en vivo en la herramienta gráfica; la consulta completa está en la gu�
 
 ## Paso 33 · Grupos de vías antes de corregir {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -2128,7 +2145,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 34 · Partir las líneas con ST_Node {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -2154,7 +2171,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 35 · El tipo de vía de cada tramo {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:29px"}
 
@@ -2177,7 +2194,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 36 · Los nodos de la red {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:13px"}
 
@@ -2216,7 +2233,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 37 · El grupo principal {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:16px"}
 
@@ -2252,7 +2269,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 38 · Nodos y aristas finales {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:8px"}
 
@@ -2302,7 +2319,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 39 · Exportar nodos.csv y aristas.csv {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:25px"}
 
@@ -2331,7 +2348,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 40 · Cargar la red en PostgreSQL {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -2396,7 +2413,7 @@ Mostrar en vivo en la herramienta gráfica; la consulta completa está en la gu�
 
 ## Paso 42 · Ruta de Ubaté a Chiquinquirá con pgRouting {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -2514,7 +2531,7 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 
 ## Paso 46 · La vía frente a la recta en PostGIS {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:30px"}
 
@@ -2658,7 +2675,7 @@ Mostrar en vivo en la herramienta gráfica.
 
 ## Paso 48 · Isócronas de 30 y 60 minutos desde las sedes {.taller data-tag="Taller · Alto Suárez"}
 
-[psql]{.donde .psql}
+[Terminal 2 · psql]{.donde .psql}
 
 ::: {.codigo style="--tam:27px"}
 

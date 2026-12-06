@@ -43,21 +43,11 @@ Cada asistente ya tiene, desde las sesiones anteriores del curso, lo necesario p
 - El cliente `psql` en el equipo anfitrión.
 - pgAdmin 4, el mismo del curso, con el servidor del contenedor registrado (`127.0.0.1`, puerto `5434`, usuario `profe_unal`). Con él se revisa el contenido de las tablas y se ven las geometrías sobre un mapa.
 - Visual Studio Code, para abrir la carpeta del taller y usar su terminal.
-- El paquete del taller, `taller_tema04.zip`, que se envía por correo a cada asistente. Trae los datos de las dos redes, los guiones de carga y el archivo que describe el contenedor de Neo4j. La imagen de Neo4j y sus complementos se descargan con los comandos de la sección siguiente.
+- El paquete del taller, `taller_tema04.zip`, que se envía por correo a cada asistente. Trae los datos de Chapinero, las líneas de vías del IGAC y el archivo que describe el contenedor de Neo4j. La imagen de Neo4j y sus complementos se descargan con los comandos de la sección siguiente.
 
 Neo4j **no** hace falta tenerlo de antemano: se instala en la sección siguiente como un contenedor más, sin instalar programas en Windows. Tampoco se necesita Python: todo el código del taller es SQL, que se ejecuta en `psql` o en pgAdmin, Cypher, que se ejecuta en Neo4j Browser, y comandos de la terminal de Visual Studio Code. Cada bloque de código tiene un botón para copiarlo, y se pega tal cual, sin modificar nada.
 
-Todos los comandos de la terminal se ejecutan desde la carpeta del taller. Los datos de conexión a PostgreSQL se definen una vez en cada ventana de la terminal, de tal forma que `psql` los toma sin escribirlos en cada comando:
-
-```powershell
-$env:PGHOST = "localhost"; $env:PGPORT = "5434"
-$env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
-```
-
-```bash
-export PGHOST=localhost PGPORT=5434
-export PGUSER=profe_unal PGPASSWORD=geomatica2025
-```
+Los comandos se ejecutan en la terminal de Visual Studio Code, abierta en la carpeta del taller, como se explica en la sección 3.2.
 
 ### Las dos herramientas gráficas
 
@@ -95,23 +85,7 @@ Neo4j se instala como un segundo contenedor de Docker, `contenedor_neo4j_tema04`
 
 La imagen de Neo4j (cerca de 600 MB) y el complemento GDS se descargan de internet la primera vez, lo que puede tardar varios minutos según la conexión. Por esta razón, la instalación se hace antes de la sesión; después todo queda guardado en el equipo y el contenedor arranca en segundos.
 
-### Comprobar Docker y arrancar PostgreSQL
-
-Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en una terminal, se arranca el contenedor de PostgreSQL del curso y se listan los contenedores en ejecución:
-
-```{.bash}
-docker start contenedor_postgis_unal
-docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-```
-
-**Resultado esperado:** en la lista aparece el contenedor de PostgreSQL del curso (el de Neo4j todavía no existe):
-
-```text
-NAMES                     STATUS          PORTS
-contenedor_postgis_unal   Up 5 seconds    127.0.0.1:5434->5432/tcp
-```
-
-### Copiar el paquete del taller
+### Copiar el paquete y abrir las terminales
 
 Se descarga del correo y se descomprime `taller_tema04.zip` en una carpeta del equipo, por ejemplo en `Documentos`. Queda la carpeta `taller_tema04`, con este contenido:
 
@@ -126,11 +100,57 @@ taller_tema04/
     └── datos_alto_suarez/                   (líneas de vías del IGAC)
 ```
 
-En Visual Studio Code se abre esa carpeta (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller, desde donde se ejecutan todos los comandos que siguen.
+En Visual Studio Code se abre esa carpeta (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller, desde donde se ejecutan todos los comandos del taller.
+
+En Windows, la terminal de Visual Studio Code es PowerShell: una terminal de Windows, no una terminal dentro de un contenedor. Desde ella se dan las órdenes a Docker (`docker ...`), que Docker Desktop pasa a los contenedores, y se ejecuta `psql`, el cliente de PostgreSQL instalado en Windows, que se conecta al contenedor del curso por el puerto 5434. En ningún momento del taller se abre una terminal dentro de un contenedor.
+
+Se abre una segunda terminal con el botón **+** del panel de terminales (o de nuevo con **Terminal > New Terminal**). Las dos quedan en la carpeta del taller y se usan así:
+
+| Dónde | Qué es | Qué se ejecuta ahí |
+|:--|:--|:--|
+| Terminal 1 de Visual Studio Code | PowerShell en Windows | Los comandos de `docker`, la copia de archivos y los `psql -d ... -c` |
+| Terminal 2 de Visual Studio Code | PowerShell en Windows con una sesión de `psql` abierta (desde la sección 6) | Los bloques de SQL, incluidos los `\copy`, que leen y escriben en la carpeta del taller |
+| pgAdmin 4 (Query Tool) | Aplicación de escritorio | Las consultas cuyo resultado se ve en el mapa |
+| Neo4j Browser | Página web en <http://localhost:7474> | Las consultas Cypher |
+
+: Dónde se ejecuta cada parte del taller {#tbl-donde-se-ejecuta}
+
+En cada una de las dos terminales se definen los datos de conexión a PostgreSQL, de tal forma que `psql` los toma sin escribirlos en cada comando. En Windows (PowerShell):
+
+```powershell
+$env:PGHOST = "localhost"; $env:PGPORT = "5434"
+$env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
+```
+
+En macOS o Linux, donde la terminal es bash:
+
+```bash
+export PGHOST=localhost PGPORT=5434
+export PGUSER=profe_unal PGPASSWORD=geomatica2025
+```
+
+Estas variables duran mientras la terminal esté abierta. Si se cierra una terminal, al abrirla de nuevo se vuelven a definir.
+
+
+### Comprobar Docker y arrancar PostgreSQL
+
+Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en la terminal 1, se arranca el contenedor de PostgreSQL del curso y se listan los contenedores en ejecución:
+
+```{.bash}
+docker start contenedor_postgis_unal
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+```
+
+**Resultado esperado:** en la lista aparece el contenedor de PostgreSQL del curso (el de Neo4j todavía no existe):
+
+```text
+NAMES                     STATUS          PORTS
+contenedor_postgis_unal   Up 5 seconds    127.0.0.1:5434->5432/tcp
+```
 
 ### Descargar la imagen de Neo4j
 
-Se descarga la imagen oficial de Neo4j, en la versión 5.26.0:
+En la terminal 1 se descarga la imagen oficial de Neo4j, en la versión 5.26.0:
 
 ```{.bash}
 docker pull neo4j:5.26.0
@@ -180,6 +200,8 @@ volumes:
 
 ### Arrancar Neo4j
 
+En la terminal 1, desde la carpeta del taller, donde está `docker-compose.yml`:
+
 ```{bash}
 #| label: docker-levantar-servicios
 
@@ -195,7 +217,7 @@ docker compose up -d
 
 ### Esperar a que Neo4j arranque
 
-Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en el primer arranque todavía tiene que descargar GDS, instalar los complementos y crear la base. Se revisan las últimas líneas de su registro, repitiendo el comando cada pocos segundos:
+Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en el primer arranque todavía tiene que descargar GDS, instalar los complementos y crear la base. En la terminal 1 se revisan las últimas líneas de su registro, repitiendo el comando cada pocos segundos:
 
 ```{bash}
 #| label: docker-verificar-neo4j
@@ -258,7 +280,7 @@ RETURN gds.version() AS gds, apoc.version() AS apoc
 
 ## Activación de pgRouting
 
-La extensión pgRouting viene en el contenedor del curso, pero se activa en la base antes de usarla. Se activa y se verifica su versión:
+La extensión pgRouting viene en el contenedor del curso, pero se activa en la base antes de usarla. En la terminal 1 se activa y se verifica su versión:
 
 ```{bash}
 #| label: setup-verificar-pgrouting
@@ -345,23 +367,27 @@ Los archivos de datos vienen en el paquete del taller:
 
 ### PostgreSQL/PostGIS
 
-Los guiones de carga leen los datos de `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. Desde la carpeta del taller, se copian ahí los datos de Chapinero:
+Los datos se leen desde `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. En la terminal 1 se copian ahí los datos de Chapinero. En Windows (PowerShell):
 
 ```powershell
 Copy-Item taller/datos/* data_heavy/import/
 ```
 
+En macOS o Linux:
+
 ```bash
 cp taller/datos/* data_heavy/import/
 ```
 
-Se crea la base de datos del taller y se abre en ella una sesión interactiva de `psql`, que queda abierta para el resto del taller, con la medición de tiempos activada:
+En la terminal 1 se crea la base de datos del taller:
 
 ```{bash}
 #| label: ddl-crear-base-datos
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
 ```
+
+En la terminal 2 se abre una sesión interactiva de `psql` en esa base, que queda abierta para el resto del taller, y se activa la medición de tiempos:
 
 ```{bash}
 #| label: setup-sesion-psql
@@ -375,7 +401,7 @@ psql -d bde_tema04
 \timing on
 ```
 
-La carga se hace en cuatro bloques, que se pegan en `psql`. El primero activa PostGIS y pgRouting en la base, crea el esquema `red` (un esquema es como una carpeta de tablas dentro de la base) y las dos tablas de la red. Las llaves foráneas (`REFERENCES`) exigen que el `source` y el `target` de cada arista existan en `red.nodos`:
+La carga se hace en cuatro bloques, que se pegan en la terminal 2, en la sesión de `psql`. El primero activa PostGIS y pgRouting en la base, crea el esquema `red` (un esquema es como una carpeta de tablas dentro de la base) y las dos tablas de la red. Las llaves foráneas (`REFERENCES`) exigen que el `source` y el `target` de cada arista existan en `red.nodos`:
 
 ```{sql}
 --| label: ddl-tablas-red
@@ -656,7 +682,7 @@ RETURN file, rows
 
 ![Neo4j Browser escribe la ruta de GDS en ruta_neo4j.csv](taller/figuras/neo_ch_export.png){fig-align="center" width="100%"}
 
-En la sesión de `psql`, que se abrió desde la carpeta del taller, se carga el archivo en una tabla:
+En la terminal 2 (`psql`) se carga el archivo en una tabla:
 
 ```sql
 DROP TABLE IF EXISTS red.ruta_neo4j;
@@ -836,7 +862,7 @@ YIELD file, rows
 RETURN file, rows
 ```
 
-En `psql`, se vuelve a cargar el archivo:
+En la terminal 2 (`psql`) se vuelve a cargar el archivo:
 
 ```sql
 DROP TABLE IF EXISTS red.ruta_neo4j;
@@ -871,9 +897,9 @@ FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
 JOIN red.aristas a ON a.id = r.edge;
 ```
 
-![GDS sin volver a proyectar: la ruta atraviesa la zona cerrada](taller/figuras/pga_mapa_cierre_gds_vieja.jpg){fig-align="center" width="100%"}
+![GDS sin volver a proyectar: la ruta atraviesa la zona cerrada](taller/figuras/pga_mapa_cierre_gds_vieja.jpg){.column-body-outset-left fig-align="center" width="100%"}
 
-![pgRouting: la ruta rodea la zona cerrada por el oriente](taller/figuras/pga_mapa_cierre_pgrouting.jpg){fig-align="center" width="100%"}
+![pgRouting: la ruta rodea la zona cerrada por el oriente](taller/figuras/pga_mapa_cierre_pgrouting.jpg){.column-body-outset-left fig-align="center" width="100%"}
 
 Para que GDS vea el cierre, hay que volver a proyectar:
 
@@ -925,7 +951,7 @@ A diferencia de Chapinero, esta red no se entrega lista: se construye en el tall
 
 ### Base de datos de la red rural
 
-La red rural se construye en una base de datos aparte, con el fin de conservar la de Chapinero. En la terminal se crea la base y se activan PostGIS y pgRouting:
+La red rural se construye en una base de datos aparte, con el fin de conservar la de Chapinero. En la terminal 1 se crea la base y se activan PostGIS y pgRouting:
 
 ```{bash}
 #| label: ddl-crear-base-rural
@@ -936,7 +962,7 @@ psql -d bde_tema04_as -c "CREATE EXTENSION postgis; CREATE EXTENSION pgrouting;"
 
 **Resultado esperado:** `CREATE DATABASE` y `CREATE EXTENSION`.
 
-En la sesión de `psql` que quedó abierta se cambia a la nueva base de datos:
+En la terminal 2, en la sesión de `psql` que quedó abierta, se cambia a la nueva base de datos. Desde aquí, todos los bloques de SQL de esta sección se pegan en la terminal 2:
 
 ```{sql}
 --| label: setup-cambiar-base-rural
@@ -1256,7 +1282,7 @@ FROM topo.aristas_red ORDER BY id;
 
 ## Carga de la red del Alto Suárez
 
-Con los dos archivos en `data_heavy/import`, la red rural se carga en los dos motores con el mismo código de la carga de Chapinero. En la sesión de `psql`, conectada a `bde_tema04_as`, se pegan los cuatro bloques de PostgreSQL, aquí juntos en uno solo:
+Con los dos archivos en `data_heavy/import`, la red rural se carga en los dos motores con el mismo código de la carga de Chapinero. En la terminal 2 (`psql`, conectada a `bde_tema04_as`) se pegan los cuatro bloques de PostgreSQL, aquí juntos en uno solo:
 
 ```{sql}
 --| label: dml-cargar-red-rural-postgis
@@ -1530,7 +1556,7 @@ RETURN file, rows
 
 **Resultado esperado:** `ruta_neo4j.csv` con 63 filas.
 
-En `psql`, que en esta parte está conectado a `bde_tema04_as`:
+En la terminal 2 (`psql`, conectada a `bde_tema04_as`):
 
 ```sql
 DROP TABLE IF EXISTS red.ruta_neo4j;
@@ -1658,7 +1684,7 @@ Cada asistente completa la tabla con los tiempos de su equipo: los de `\timing` 
 
 ## Limpieza del entorno
 
-Al terminar, se detiene Neo4j. Los datos quedan guardados en su volumen para una próxima sesión, pero la proyección de GDS se pierde y debe volver a crearse.
+Al terminar, se cierra la sesión de `psql` de la terminal 2 con `\q` y, en la terminal 1, se detiene Neo4j. Los datos quedan guardados en su volumen para una próxima sesión, pero la proyección de GDS se pierde y debe volver a crearse.
 
 ```{bash}
 #| label: docker-detener-neo4j
@@ -1666,7 +1692,7 @@ Al terminar, se detiene Neo4j. Los datos quedan guardados en su volumen para una
 docker stop contenedor_neo4j_tema04
 ```
 
-Si no se van a conservar, las dos bases de datos del taller se eliminan desde la base del curso:
+Si no se van a conservar, las dos bases de datos del taller se eliminan en la terminal 1, desde la base del curso:
 
 ```{bash}
 #| label: ddl-eliminar-bases-taller
