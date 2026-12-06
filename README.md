@@ -51,7 +51,7 @@ La comparación se hace en tres niveles:
 | E3 | Pesos dinámicos (cierres y congestión) | Medido en `l` y en el Alto Suárez |
 | E4 | Concurrencia (1, 4, 16, 32 clientes) | Medido en el Alto Suárez, equipos A y B (`09_concurrencia.py`) |
 | E5 | Precisión métrica e integridad topológica frente a OGC | Medido en el Alto Suárez y Chapinero (`08_precision_topologia.py`) y con Neo4j Spatial (`10_neo4j_spatial.py`) |
-| E6 | Perfil de recursos (CPU, memoria, disco) y planes de ejecución | Medido en `l`, en caliente y en frío |
+| E6 | Perfil de recursos (CPU, memoria, disco) y planes de ejecución | Medido en `l` (equipo A) y en el Alto Suárez (equipo B), en caliente y en frío |
 
 ## Bitácora de resultados
 
@@ -340,6 +340,17 @@ mediana en el servidor (ms):
   o depende del entorno.
 - GDS supera a pgRouting en todos los niveles (1,8 veces con 1 cliente, 1,1 desde 16);
   ambos se estabilizan cerca de 460 a 515 consultas/s, con el procesador saturado.
+
+### 2026-12-06: E6 (perfil de recursos) en el Alto Suárez, equipo B
+
+- Neo4j con los valores por defecto del proyecto (heap 1G y caché 512m); 20 s de carga
+  por estrategia, en caliente y con `--frio`.
+- En caliente: pgRouting 183,2 consultas/s y 4,3 ms de CPU por consulta; GDS 381,4 y
+  3,2 ms; APOC 270,7 y 3,4 ms. Memoria: PostgreSQL ≈100 MiB, Neo4j ≈1,3 a 1,4 GB.
+- En frío: pgRouting lee 28,6 MB de disco (la tabla de aristas ocupa 28,1 MB); GDS 14 MB
+  al proyectar (1,1 s) y nada en la carga; APOC 5 MB.
+- La diferencia de CPU entre motores casi desaparece en la red pequeña (1,4 veces frente
+  a 8,6 en `l`); la de memoria se mantiene. Figura: `figuras/e6_recursos_alto_suarez.png`.
 
 ## Escalas m y l
 

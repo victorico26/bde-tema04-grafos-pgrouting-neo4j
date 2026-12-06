@@ -149,9 +149,9 @@ def figura_e3():
     guardar(fig, "e3_pesos_dinamicos_l.png")
 
 
-def figura_e6():
-    caliente = pd.read_csv(RESULTADOS / "e6_recursos_l_caliente.csv").set_index("estrategia")
-    frio = pd.read_csv(RESULTADOS / "e6_recursos_l_frio.csv").set_index("estrategia")
+def figura_e6(escala="l", region="red Bogotá + Cundinamarca"):
+    caliente = pd.read_csv(RESULTADOS / f"e6_recursos_{escala}_caliente.csv").set_index("estrategia")
+    frio = pd.read_csv(RESULTADOS / f"e6_recursos_{escala}_frio.csv").set_index("estrategia")
     motores = ["pgrouting", "neo4j_gds", "neo4j_apoc"]
     etiquetas = ["pgRouting", "Neo4j\nGDS", "Neo4j\nAPOC"]
     # En frío, GDS lee la mayor parte al proyectar el grafo: se suma a la carga
@@ -170,10 +170,10 @@ def figura_e6():
         ax.set_title(titulo, loc="left", fontsize=10)
         ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: numero(v)))
         ax.grid(axis="x", visible=False)
-    fig.suptitle("Recursos por motor durante la misma carga de rutas, red Bogotá + Cundinamarca",
+    fig.suptitle(f"Recursos por motor durante la misma carga de rutas, {region}",
                  x=0.01, ha="left", fontsize=11, color=TEXTO)
     fig.tight_layout()
-    guardar(fig, "e6_recursos_l.png")
+    guardar(fig, f"e6_recursos_{escala}.png")
 
 
 def main():
@@ -183,6 +183,7 @@ def main():
     figura_e2()
     figura_e3()
     figura_e6()
+    figura_e6("alto_suarez", "red del Alto Suárez")
 
 
 if __name__ == "__main__":
