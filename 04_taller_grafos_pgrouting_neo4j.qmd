@@ -119,6 +119,8 @@ Se abre una segunda terminal con el botón **+** del panel de terminales (o de n
 
 : Dónde se ejecuta cada parte del taller {#tbl-donde-se-ejecuta}
 
+Los bloques de SQL y de Cypher llevan en su encabezado dónde se pegan: **psql (terminal 2)**, **pgAdmin (Query Tool)** o **Neo4j Browser**. Los comandos de la terminal 1 son los que empiezan por `docker`, `psql -d` o `Copy-Item`.
+
 En cada una de las dos terminales se definen los datos de conexión a PostgreSQL, de tal forma que `psql` los toma sin escribirlos en cada comando. En Windows (PowerShell):
 
 ```powershell
@@ -407,6 +409,7 @@ psql -d bde_tema04
 
 ```{sql}
 --| label: setup-activar-tiempos
+--| filename: "psql (terminal 2)"
 
 \timing on
 ```
@@ -421,6 +424,7 @@ La carga se hace en cuatro bloques, que se pegan en la terminal 2, en la sesión
 
 ```{sql}
 --| label: ddl-tablas-red
+--| filename: "psql (terminal 2)"
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgrouting;
@@ -444,6 +448,7 @@ El segundo lee los dos archivos con `\copy`, la versión de `psql` de la instruc
 
 ```{sql}
 --| label: dml-copy-red
+--| filename: "psql (terminal 2)"
 
 \copy red.nodos FROM 'data_heavy/import/nodos.csv' CSV HEADER
 \copy red.aristas FROM 'data_heavy/import/aristas.csv' CSV HEADER
@@ -455,6 +460,7 @@ El tercero construye las geometrías en EPSG:4326: un punto por nodo a partir de
 
 ```{sql}
 --| label: ddl-geometrias-indices
+--| filename: "psql (terminal 2)"
 
 ALTER TABLE red.nodos ADD COLUMN geom geometry(Point, 4326);
 UPDATE red.nodos SET geom = ST_SetSRID(ST_MakePoint(lon, lat), 4326);
@@ -483,6 +489,7 @@ El cuarto es una auditoría, cuyos valores deben coincidir después con los de N
 
 ```{sql}
 --| label: audit-red-postgis
+--| filename: "psql (terminal 2)"
 
 SELECT
   (SELECT count(*) FROM red.nodos) AS nodos,
@@ -598,6 +605,7 @@ La ruta de referencia va desde una intersección cercana a la Pontificia Univers
 
 ```{sql}
 --| label: query-dijkstra-pgrouting
+--| filename: "psql (terminal 2)"
 
 SELECT count(a.id) AS tramos,
        round(max(r.agg_cost)::numeric, 1) AS tiempo_s,
@@ -614,7 +622,7 @@ LEFT JOIN red.aristas a ON a.id = r.edge;
 
 En el Query Tool de `bde_tema04` se ejecuta la misma ruta, devolviendo esta vez la geometría de cada tramo:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT r.seq, a.tiempo_s, a.geom
 FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
   FROM red.aristas', 264352201, 309297841) AS r
@@ -700,7 +708,7 @@ RETURN file, rows
 
 En la terminal 2 (`psql`) se carga el archivo en una tabla:
 
-```sql
+```{.sql filename="psql (terminal 2)"}
 DROP TABLE IF EXISTS red.ruta_neo4j;
 CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 \copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
@@ -710,7 +718,7 @@ CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 
 En el Query Tool de `bde_tema04` en pgAdmin, `ST_MakeLine` une los puntos de las intersecciones en el orden de la ruta:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT 'ruta de Neo4j GDS' AS motor,
        ST_MakeLine(n.geom ORDER BY r.orden) AS geom
 FROM red.ruta_neo4j r
@@ -731,6 +739,7 @@ El Dijkstra bidireccional busca a la vez desde el origen y desde el destino, y d
 
 ```{sql}
 --| label: query-dijkstra-bidireccional
+--| filename: "psql (terminal 2)"
 
 SELECT 'pgr_dijkstra' AS algoritmo, round(max(agg_cost)::numeric, 2)
 FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
@@ -753,6 +762,7 @@ Una isócrona es el área alcanzable desde un punto en un tiempo dado. Lo que se
 
 ```{sql}
 --| label: query-isocrona-pgrouting
+--| filename: "psql (terminal 2)"
 
 SELECT count(*) AS nodos,
        round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)
@@ -766,7 +776,7 @@ JOIN red.nodos n ON n.id = d.node;
 
 Para ver el polígono en pgAdmin, se devuelve la envolvente en lugar de su área, junto con el nodo de origen:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT 'isócrona de 5 minutos' AS capa,
        ST_ConcaveHull(ST_Collect(n.geom), 0.3) AS geom
 FROM pgr_drivingDistance('SELECT id, source, target,
@@ -806,6 +816,7 @@ En PostgreSQL:
 
 ```{sql}
 --| label: dml-cerrar-vias-pgrouting
+--| filename: "psql (terminal 2)"
 
 UPDATE red.aristas a SET tiempo_s = a.tiempo_s * 10000
 FROM red.nodos n
@@ -830,7 +841,7 @@ RETURN count(t) AS tramos_cerrados
 
 Para ver en pgAdmin cuáles son los tramos cerrados:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT a.id, a.tiempo_s, a.geom
 FROM red.aristas a
 JOIN red.nodos n ON n.id = a.source
@@ -880,7 +891,7 @@ RETURN file, rows
 
 En la terminal 2 (`psql`) se vuelve a cargar el archivo:
 
-```sql
+```{.sql filename="psql (terminal 2)"}
 DROP TABLE IF EXISTS red.ruta_neo4j;
 CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 \copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
@@ -890,7 +901,7 @@ CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 
 En pgAdmin se dibuja la ruta de GDS junto con la zona cerrada, un círculo de 300 m alrededor del punto medio:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT 'zona cerrada' AS capa,
   ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
     ::geography, 300)::geometry AS geom
@@ -902,7 +913,7 @@ JOIN red.nodos n ON n.id = r.nodo;
 
 Y la ruta que encuentra pgRouting con las vías cerradas:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT 'zona cerrada' AS capa,
   ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
     ::geography, 300)::geometry AS geom
@@ -941,6 +952,7 @@ Después de volver a proyectar, la consulta de GDS devuelve 910,7 s. Si se repit
 
 ```{sql}
 --| label: dml-reabrir-vias-pgrouting
+--| filename: "psql (terminal 2)"
 
 UPDATE red.aristas a SET tiempo_s = a.tiempo_s / 10000
 FROM red.nodos n
@@ -982,6 +994,7 @@ En la terminal 2, en la sesión de `psql` que quedó abierta, se cambia a la nue
 
 ```{sql}
 --| label: setup-cambiar-base-rural
+--| filename: "psql (terminal 2)"
 
 \c bde_tema04_as
 \timing on
@@ -993,6 +1006,7 @@ El sistema de referencia oficial de Colombia es MAGNA-SIRGAS Origen Nacional (EP
 
 ```{sql}
 --| label: audit-epsg-9377
+--| filename: "psql (terminal 2)"
 
 SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
   ST_SetSRID(ST_MakePoint(-73.8, 5.5), 4326), 9377), 0.01));
@@ -1002,6 +1016,7 @@ SELECT ST_AsText(ST_SnapToGrid(ST_Transform(
 
 ```{sql}
 --| label: ddl-agregar-epsg-9377
+--| filename: "psql (terminal 2)"
 
 INSERT INTO spatial_ref_sys (srid, auth_name, auth_srid, proj4text)
 SELECT 9377, 'EPSG', 9377,
@@ -1028,6 +1043,7 @@ pgAdmin 4 no trae una herramienta para importar shapefiles, por lo que las 2.674
 
 ```{sql}
 --| label: dml-cargar-vias-sin-partir
+--| filename: "psql (terminal 2)"
 
 CREATE SCHEMA IF NOT EXISTS topo;
 DROP TABLE IF EXISTS topo.vias_sin_partir;
@@ -1043,6 +1059,7 @@ La ruta del `\copy` es relativa a la carpeta desde la que se abrió `psql`, que 
 
 ```{sql}
 --| label: audit-validez-lineas
+--| filename: "psql (terminal 2)"
 
 SELECT count(*) AS lineas,
        count(*) FILTER (WHERE NOT ST_IsValid(geom)) AS invalidas,
@@ -1054,6 +1071,7 @@ FROM topo.vias_sin_partir;
 
 ```{sql}
 --| label: audit-extremos-sin-nodo
+--| filename: "psql (terminal 2)"
 
 WITH e AS (
   SELECT id, ST_StartPoint(geom) AS p FROM topo.vias_sin_partir
@@ -1070,7 +1088,7 @@ WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
 
 Para verlos en pgAdmin, se toma una zona de 700 m alrededor de la sede de Ubaté, se recortan las vías a esa zona y se marcan los extremos que caen sobre otra línea. Como las vías están en EPSG:9377, se transforman a EPSG:4326 para que aparezca el mapa base:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 WITH zona AS (
   SELECT ST_Buffer(ST_Transform(ST_SetSRID(
     ST_MakePoint(-73.8149314, 5.304988), 4326), 9377), 700) AS g),
@@ -1099,6 +1117,7 @@ Para medir el efecto se crea una función, `topo.componentes`, que arma el grafo
 
 ```{sql}
 --| label: ddl-funcion-componentes
+--| filename: "psql (terminal 2)"
 
 CREATE OR REPLACE FUNCTION topo.componentes(lineas regclass)
 RETURNS TABLE (tramos bigint, nodos bigint, componentes bigint, nodos_componente_principal bigint)
@@ -1137,6 +1156,7 @@ END $$;
 
 ```{sql}
 --| label: query-componentes-sin-partir
+--| filename: "psql (terminal 2)"
 
 SELECT * FROM topo.componentes('topo.vias_sin_partir');
 ```
@@ -1149,6 +1169,7 @@ La corrección consiste en partir las líneas en todos los puntos donde se tocan
 
 ```{sql}
 --| label: dml-partir-con-st-node
+--| filename: "psql (terminal 2)"
 
 DROP TABLE IF EXISTS topo.tramos;
 CREATE TABLE topo.tramos AS
@@ -1165,6 +1186,7 @@ Al partir las líneas se pierde su tipo de vía, que se necesita para la velocid
 
 ```{sql}
 --| label: dml-tipo-via-tramos
+--| filename: "psql (terminal 2)"
 
 ALTER TABLE topo.tramos ADD COLUMN tipo_via integer;
 UPDATE topo.tramos t SET tipo_via = (
@@ -1180,6 +1202,7 @@ Cada extremo de tramo es un nodo. Los extremos se redondean a 0,1 m, de tal form
 
 ```{sql}
 --| label: dml-nodos-tramos
+--| filename: "psql (terminal 2)"
 
 ALTER TABLE topo.tramos
   ADD COLUMN x1 numeric, ADD COLUMN y1 numeric,
@@ -1211,6 +1234,7 @@ FROM topo.nodos n WHERE n.x = t.x2 AND n.y = t.y2;
 
 ```{sql}
 --| label: dml-grupo-principal
+--| filename: "psql (terminal 2)"
 
 DROP TABLE IF EXISTS topo.grupo;
 CREATE TABLE topo.grupo AS
@@ -1239,6 +1263,7 @@ Se numeran de nuevo los nodos, ahora solo los de la red principal, y se pasan a 
 
 ```{sql}
 --| label: dml-nodos-aristas-finales
+--| filename: "psql (terminal 2)"
 
 DROP TABLE IF EXISTS topo.nodos_red;
 CREATE TABLE topo.nodos_red AS
@@ -1281,6 +1306,7 @@ Se escriben los dos archivos en `data_heavy/import`, con el mismo formato de los
 
 ```{sql}
 --| label: dml-exportar-red-rural
+--| filename: "psql (terminal 2)"
 
 CREATE OR REPLACE VIEW topo.nodos_csv AS
 SELECT id, round(ST_X(geom)::numeric, 7) AS lon,
@@ -1302,6 +1328,7 @@ Con los dos archivos en `data_heavy/import`, la red rural se carga en los dos mo
 
 ```{sql}
 --| label: dml-cargar-red-rural-postgis
+--| filename: "psql (terminal 2)"
 
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgrouting;
@@ -1409,7 +1436,7 @@ RETURN nodos, count(t) AS relaciones,
 
 En pgAdmin, sobre la base `bde_tema04_as` (si no aparece, **Refresh** sobre **Databases**), se abre un Query Tool nuevo. Con 9.626 arcos, conviene agrupar las geometrías por velocidad de diseño, de tal forma que el visor dibuje pocas filas:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT round(longitud_m / tiempo_s * 3.6) AS km_h,
        count(*) AS arcos, ST_Collect(geom) AS geom
 FROM red.aristas
@@ -1437,6 +1464,7 @@ Se calcula la ruta más rápida entre la sede de Ubaté (nodo 1682) y la de Chiq
 
 ```{sql}
 --| label: query-ruta-sedes-pgrouting
+--| filename: "psql (terminal 2)"
 
 SELECT count(a.id) AS tramos,
        round((max(r.agg_cost) / 60)::numeric, 1) AS minutos,
@@ -1471,7 +1499,7 @@ RETURN round(weight / 60, 1) AS minutos, length(path) AS tramos
 
 En pgAdmin, la ruta se dibuja con la misma consulta de pgRouting, devolviendo la geometría:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT r.seq, a.longitud_m, a.geom
 FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
   FROM red.aristas', 1682, 1671) AS r
@@ -1511,6 +1539,7 @@ Neo4j utiliza la longitud que llega en el archivo de arcos, calculada en PostGIS
 
 ```{sql}
 --| label: query-precision-ruta-sedes
+--| filename: "psql (terminal 2)"
 
 SELECT count(*) AS tramos,
   round((sum(a.longitud_m) / 1000)::numeric, 2) AS km,
@@ -1574,7 +1603,7 @@ RETURN file, rows
 
 En la terminal 2 (`psql`, conectada a `bde_tema04_as`):
 
-```sql
+```{.sql filename="psql (terminal 2)"}
 DROP TABLE IF EXISTS red.ruta_neo4j;
 CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 \copy red.ruta_neo4j FROM 'data_heavy/import/ruta_neo4j.csv' CSV HEADER
@@ -1584,7 +1613,7 @@ CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 
 En el Query Tool de `bde_tema04_as` en pgAdmin se dibujan juntas las dos rutas. Como el visor pinta todas las geometrías del mismo color, la vía de pgRouting se dibuja como una franja de 50 m de ancho (`ST_Buffer` de 25 m), y la de Neo4j como una línea:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT 'vía (pgRouting)' AS capa,
   ST_Buffer(ST_Collect(a.geom)::geography, 25)::geometry AS geom
 FROM pgr_dijkstra('SELECT id, source, target, longitud_m AS cost
@@ -1610,6 +1639,7 @@ Con las velocidades bajas y las distancias largas de la red rural, los umbrales 
 
 ```{sql}
 --| label: query-isocronas-sedes
+--| filename: "psql (terminal 2)"
 
 SELECT s.sede, u.minutos, count(*) AS nodos,
   round((ST_Area(ST_ConcaveHull(ST_Collect(n.geom), 0.3)
@@ -1638,7 +1668,7 @@ GROUP BY 1, 2 ORDER BY 1, 2;
 
 Para ver los seis polígonos en pgAdmin se cambia el área por la envolvente:
 
-```sql
+```{.sql filename="pgAdmin (Query Tool)"}
 SELECT s.sede, u.minutos,
   ST_ConcaveHull(ST_Collect(n.geom), 0.3) AS geom
 FROM (VALUES ('Chiquinquirá', 1671), ('Ubaté', 1682),
