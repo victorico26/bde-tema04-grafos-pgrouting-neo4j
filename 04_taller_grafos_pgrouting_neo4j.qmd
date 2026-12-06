@@ -409,6 +409,12 @@ psql -d bde_tema04
 \timing on
 ```
 
+::: {.callout-important}
+## Al pegar un bloque en `psql`
+
+El botón de copiar no incluye el salto de línea final. Por eso, después de pegar cada bloque en `psql` se presiona **Enter** y se espera su respuesta antes de pegar el siguiente. Si no, la última línea de un bloque queda pegada a la primera del siguiente. Con las líneas que empiezan con barra invertida (`\copy`, `\timing`) eso produce un error como `syntax error at or near "HEADERALTER"`, y las tablas quedan a medio cargar. En ese caso se vuelven a pegar todos los bloques de la carga desde el primero, que borra las tablas y empieza de nuevo.
+:::
+
 La carga se hace en cuatro bloques, que se pegan en la terminal 2, en la sesión de `psql`. El primero activa PostGIS y pgRouting en la base, crea el esquema `red` (un esquema es como una carpeta de tablas dentro de la base) y las dos tablas de la red. Las llaves foráneas (`REFERENCES`) exigen que el `source` y el `target` de cada arista existan en `red.nodos`:
 
 ```{sql}
