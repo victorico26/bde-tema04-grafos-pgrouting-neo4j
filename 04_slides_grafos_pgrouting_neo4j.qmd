@@ -593,44 +593,33 @@ En el servidor, pgRouting pasa de 1,2 a 4,7 ms y GDS de 1 a 3 ms. En la red rura
 
 :::: {.columns}
 
-::: {.column width="55%"}
+::: {.column width="53%"}
 
-```{=html}
-<svg viewBox="0 0 640 420" width="100%" height="440" role="img" aria-label="Esquema del error del Dijkstra bidireccional">
-<circle cx="170" cy="200" r="150" fill="#dbe8f5" stroke="#1f5f9e" stroke-width="3"/>
-<circle cx="470" cy="200" r="150" fill="#f7dde1" stroke="#a8192e" stroke-width="3"/>
-<line x1="70" y1="200" x2="300" y2="230" stroke="#0d7777" stroke-width="6"/>
-<line x1="300" y1="230" x2="340" y2="230" stroke="#0d7777" stroke-width="10"/>
-<line x1="340" y1="230" x2="570" y2="200" stroke="#0d7777" stroke-width="6"/>
-<line x1="70" y1="200" x2="320" y2="92" stroke="#e9a538" stroke-width="6" stroke-dasharray="12 8"/>
-<line x1="320" y1="92" x2="570" y2="200" stroke="#e9a538" stroke-width="6" stroke-dasharray="12 8"/>
-<g font-family="Inter,Segoe UI,Arial" font-weight="700" font-size="27" fill="#17314a">
-<circle cx="70" cy="200" r="16" fill="#1f5f9e"/><text x="40" y="250">Origen</text>
-<circle cx="570" cy="200" r="16" fill="#a8192e"/><text x="520" y="250">Destino</text>
-<circle cx="300" cy="230" r="13" fill="#1f5f9e"/><text x="270" y="275">A</text>
-<circle cx="340" cy="230" r="13" fill="#a8192e"/><text x="345" y="275">B</text>
-<circle cx="320" cy="92" r="14" fill="#7a1fa2"/><text x="309" y="68">C</text>
-<text x="30" y="372" fill="#0d7777">Verde: ruta óptima, cruza de A a B</text>
-<text x="30" y="400" fill="#b86a12">Naranja: ruta de pgRouting, pasa por C</text>
-</g></svg>
-```
+![](figuras_clase/bd_grafo.png){width="100%"}
+
+[Minutos por tramo. **Verde:** la ruta óptima, **10 min**. **Naranja:** la de pgRouting, **11 min**.]{style="display:block;font-size:0.62em;line-height:1.35"}
+
+[Falla en **3,8 a 5,8%** de los pares de Chapinero, con rutas **hasta 31,9%** más costosas en el Alto Suárez.]{.nota style="display:block;margin-top:12px;font-size:0.62em"}
 
 :::
 
-::: {.column width="43%"}
+::: {.column width="45%"}
 
-[A la cerró la búsqueda del origen y B la del destino: **nadie evalúa el arco A-B**.]{.nota style="display:block;margin-top:10px"}
+[Una búsqueda sale del origen (**azul**) y otra del destino (**rojo**). Cada una cierra primero los nodos más cercanos.]{style="display:block;font-size:0.66em;line-height:1.35;margin-bottom:10px"}
 
-[Solo acepta un nodo cerrado por las dos (C) y para antes de tiempo.]{.nota style="display:block;margin-top:14px"}
-
-[Falla en **3,8 a 5,8%** de los pares de Chapinero, con rutas **hasta 31,9%** más costosas en el Alto Suárez.]{.nota style="display:block;margin-top:14px"}
+::: {style="font-size:0.66em;line-height:1.35"}
+1. El origen cierra **A** (3 min) y el destino cierra **B** (3 min).
+2. El tramo de A a B une las dos búsquedas, pero pgRouting solo acepta encontrarse en un nodo que **cerraron las dos** (**morado**): ese tramo **nunca se evalúa**.
+3. **C** lo cierran las dos: ruta por C, **11 min**.
+4. **E** también, pero suma 12 min: es peor, y pgRouting **se detiene** con 11.
+:::
 
 :::
 
 ::::
 
 ::: notes
-Se reprodujo en Python la lógica de la clase Pgr_bidirectional y dio los mismos costos que pgr_bdDijkstra en los 240 pares, incluidos los que fallan. En el algoritmo de referencia la búsqueda para cuando la suma de los dos frentes alcanza el mejor costo, y se revisa cada arco entre los dos frentes. En el Alto Suárez fallan 0,6% de los pares con tiempo y 1,8% con longitud, en 2.000 pares al azar. En Bogotá, 33 de 400 evaluaciones (8%), en pgRouting 3.6.1 y 4.0.0. En el taller se ejecuta un caso en Chapinero.
+El ejemplo se comprobó con la réplica en Python de la lógica de pgRouting (caso_alto_suarez/codigo/02_analisis_bddijkstra.py): devuelve 11 min, mientras que Dijkstra y el algoritmo de libro devuelven 10. Se reprodujo en Python la lógica de la clase Pgr_bidirectional y dio los mismos costos que pgr_bdDijkstra en los 240 pares, incluidos los que fallan. En el algoritmo de referencia la búsqueda para cuando la suma de los dos frentes alcanza el mejor costo, y se revisa cada arco entre los dos frentes. En el Alto Suárez fallan 0,6% de los pares con tiempo y 1,8% con longitud, en 2.000 pares al azar. En Bogotá, 33 de 400 evaluaciones (8%), en pgRouting 3.6.1 y 4.0.0. En el taller se ejecuta un caso en Chapinero.
 :::
 
 ## E2: en las isócronas gana pgRouting {data-tag="Resultados · Isócronas · Bogotá con Cundinamarca"}
@@ -806,19 +795,20 @@ Complemento 5.26.0, con las mismas 2.674 líneas en una capa WKT con índice R-t
 |:--|:--|--:|--:|--:|
 | **Procesador (CPU)** | Bogotá + Cund. | **397 ms** | 46 ms | 377 ms |
 | [tiempo de CPU por cada ruta]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 4,3 ms | 3,2 ms | 3,4 ms |
-| **Memoria RAM** | Bogotá + Cund. | 420 MiB | **2.931 MiB** | **2.981 MiB** |
-| [que ocupa el contenedor]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 101 MiB | **1.349 MiB** | **1.444 MiB** |
+| **Memoria RAM** | Bogotá + Cund. | 441 MB | **3.074 MB** | **3.125 MB** |
+| [que ocupa el contenedor]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 106 MB | **1.414 MB** | **1.514 MB** |
 | **Disco** | Bogotá + Cund. | **235 MB** | 52 MB | 38 MB |
 | [leído al arrancar en frío]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 29 MB | 14 MB | 5 MB |
 
 : {tbl-colwidths="[31,22,15,16,16]"}
 
-[ms: milisegundos. MiB: mebibytes (1 MiB ≈ 1,05 MB). En GDS, el disco incluye lo leído al proyectar.]{style="display:block;font-size:0.6em;color:#627786;margin-top:4px"}
+[ms: milisegundos. MB: megabytes. En GDS, el disco incluye lo leído al proyectar.]{style="display:block;font-size:0.6em;color:#627786;margin-top:4px"}
 
 [pgRouting gasta **procesador** en cada ruta; Neo4j ocupa **mucha más RAM** y lee el disco una vez.]{.nota style="display:block;margin-top:8px"}
 
 ::: notes
-Cada motor resuelve rutas sin parar durante 20 s mientras docker stats lee los recursos de su contenedor; en caliente, con los datos en memoria, y en frío, vaciando la caché y reiniciando el contenedor. Bogotá con Cundinamarca en el equipo A (297.809 arcos) y Alto Suárez en el equipo B (9.626 arcos); las cifras no se comparan entre equipos, sí las proporciones. CPU por consulta: en la red grande pgRouting gasta 8,6 veces lo de GDS; en el Alto Suárez solo 1,4 veces, porque armar un grafo pequeño es barato. El plan de pgr_dijkstra muestra que leer la tabla es una sexta parte del tiempo en la red grande (61 de 370 ms) y la mitad en el Alto Suárez (2,6 de 5,3 ms). Memoria: la proyección de GDS ocupa 133 MiB en la red grande y 21 MiB en el Alto Suárez; el resto es lo que Neo4j reserva al arrancar. Disco en frío: pgRouting lee toda la tabla de aristas una vez (28,6 MB en el Alto Suárez, del tamaño de la tabla); en GDS la cifra incluye lo que lee al proyectar (49 y 14 MB). El PROFILE de Neo4j solo registra 4 accesos a la base: el algoritmo corre dentro del procedimiento y no se ve.
+La memoria la entrega docker stats en MiB (mebibytes, de 1.048.576 bytes); aquí se pasó a MB (megabytes, de 1.000.000 bytes) multiplicando por 1,048576. El informe la da en MiB: 420 MiB son 441 MB y 2.931 MiB son 3.074 MB. El disco ya viene en MB.
+Cada motor resuelve rutas sin parar durante 20 s mientras docker stats lee los recursos de su contenedor; en caliente, con los datos en memoria, y en frío, vaciando la caché y reiniciando el contenedor. Bogotá con Cundinamarca en el equipo A (297.809 arcos) y Alto Suárez en el equipo B (9.626 arcos); las cifras no se comparan entre equipos, sí las proporciones. CPU por consulta: en la red grande pgRouting gasta 8,6 veces lo de GDS; en el Alto Suárez solo 1,4 veces, porque armar un grafo pequeño es barato. El plan de pgr_dijkstra muestra que leer la tabla es una sexta parte del tiempo en la red grande (61 de 370 ms) y la mitad en el Alto Suárez (2,6 de 5,3 ms). Memoria: la proyección de GDS ocupa 139 MB en la red grande y 22 MB en el Alto Suárez; el resto es lo que Neo4j reserva al arrancar. Disco en frío: pgRouting lee toda la tabla de aristas una vez (28,6 MB en el Alto Suárez, del tamaño de la tabla); en GDS la cifra incluye lo que lee al proyectar (49 y 14 MB). El PROFILE de Neo4j solo registra 4 accesos a la base: el algoritmo corre dentro del procedimiento y no se ve.
 :::
 
 ## Respuesta a las preguntas {data-tag="Discusión"}
