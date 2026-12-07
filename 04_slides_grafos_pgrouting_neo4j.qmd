@@ -92,6 +92,46 @@ Debate: tiempos medidos por cada asistente y cuándo conviene cada motor.
 Recordar que Neo4j se instala al comienzo del taller (o antes de la sesión, por el tamaño de la descarga).
 :::
 
+## Cómo ven las vías los programas {.nostretch data-tag="Conceptos base"}
+
+:::: {.columns}
+
+::: {.column width="32%"}
+
+[1. Las vías como líneas]{style="display:block;font-weight:700;font-size:0.8em;text-align:center"}
+
+![](figuras_clase/vias_1.png){width="100%"}
+
+[Lo que ve PostGIS. Blancos: **vértices**, solo dan la forma. Verdes: **nodos**, cruces y extremos.]{style="display:block;font-size:0.68em;line-height:1.3;text-align:center"}
+
+:::
+
+::: {.column width="32%"}
+
+[2. El grafo: nodos y aristas]{style="display:block;font-weight:700;font-size:0.8em;text-align:center"}
+
+![](figuras_clase/vias_2.png){width="100%"}
+
+[Una **arista** por tramo de vía, sin sentido. El grafo no guarda la forma, solo quién se une con quién.]{style="display:block;font-size:0.68em;line-height:1.3;text-align:center"}
+
+:::
+
+::: {.column width="32%"}
+
+[3. El grafo dirigido: arcos]{style="display:block;font-weight:700;font-size:0.8em;text-align:center"}
+
+![](figuras_clase/vias_3.png){width="100%"}
+
+[Lo que cargan los motores: cada arista da **dos arcos**, uno por sentido, con origen, destino y costo.]{style="display:block;font-size:0.68em;line-height:1.3;text-align:center"}
+
+:::
+
+::::
+
+::: notes
+Esta es la base de todo lo que sigue. PostGIS ve las vías como líneas con forma: cada línea tiene muchos vértices (los círculos blancos), que solo sirven para dibujar la curva. Los nodos (verdes) son los puntos donde una vía se cruza con otra o termina. Para calcular rutas no hace falta la forma: basta saber qué nodos están unidos y cuánto cuesta ir de uno a otro. Eso es el grafo: tres aristas, una por tramo, con su longitud. Como las vías se pueden recorrer en los dos sentidos, cada arista se convierte en dos arcos, uno de ida y uno de vuelta, cada uno con origen (source), destino (target) y costo. Esos seis arcos son las filas de aristas.csv: pgRouting los lee como una tabla y Neo4j los guarda como relaciones :TRAMO. La forma de la vía solo la conserva PostGIS.
+:::
+
 ## La misma red, dos formas de guardarla {data-tag="Planteamiento del problema"}
 
 :::: {.columns}
