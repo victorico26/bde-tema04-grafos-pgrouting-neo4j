@@ -1180,7 +1180,7 @@ psql -d bde_tema04
 :::
 
 ::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+En la terminal 2 deben estar definidas las variables de conexión. Al ejecutar psql -d bde_tema04, la línea deja de empezar con PS C:\ y pasa a empezar con bde_tema04=#: desde ahí lo que se escribe lo recibe PostgreSQL, no PowerShell. Si sale password authentication failed, faltan las variables en esa terminal. La sesión queda abierta todo el taller y se cierra con \q al final. Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
 ## Paso 4: crear las tablas de la red {.taller data-tag="Taller · Chapinero"}

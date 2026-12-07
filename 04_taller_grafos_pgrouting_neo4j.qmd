@@ -409,7 +409,7 @@ En la terminal 1 se crea la base de datos del taller:
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
 ```
 
-En la terminal 2 se abre una sesión interactiva de `psql` en esa base, que queda abierta para el resto del taller, y se activa la medición de tiempos:
+En la terminal 2 se abre una sesión interactiva de `psql` en esa base, que queda abierta para el resto del taller. Antes, en esa terminal deben estar definidas las variables de conexión de la sección 3.2 (`$env:PGHOST`, `$env:PGPORT`, `$env:PGUSER` y `$env:PGPASSWORD`); con ellas, `psql` entra sin pedir la contraseña. En la terminal 2 se escribe:
 
 ```{bash}
 #| label: setup-sesion-psql
@@ -418,12 +418,27 @@ En la terminal 2 se abre una sesión interactiva de `psql` en esa base, que qued
 psql -d bde_tema04
 ```
 
+**Resultado esperado:** la línea de la terminal deja de empezar con `PS C:\...` y pasa a empezar con el nombre de la base. Desde ese momento, lo que se escribe en la terminal 2 ya no lo recibe PowerShell, sino PostgreSQL:
+
+```text
+psql (18.1)
+Type "help" for help.
+
+bde_tema04=#
+```
+
+En Windows puede aparecer antes una advertencia sobre la página de códigos de la consola (`Console code page ... differs from Windows code page`); no afecta el taller. Si en lugar de la sesión aparece `password authentication failed` o `connection refused`, las variables no están definidas en esa terminal o el contenedor de PostgreSQL está detenido: se definen de nuevo, se revisa `docker ps` en la terminal 1 y se repite el comando.
+
+Dentro de la sesión se activa la medición de tiempos, para que `psql` informe cuánto tarda cada consulta:
+
 ```{sql}
 --| label: setup-activar-tiempos
 --| filename: "psql (terminal 2)"
 
 \timing on
 ```
+
+**Resultado esperado:** `Timing is on.` La sesión se cierra al final del taller con `\q`. Si se cierra antes por error, se vuelve a abrir con el mismo comando en la terminal 2 (o con `psql -d bde_tema04_as` en la segunda parte del taller) y se repite `\timing on`.
 
 ::: {.callout-important}
 ## Al pegar un bloque en `psql`
