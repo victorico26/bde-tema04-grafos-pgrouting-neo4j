@@ -969,7 +969,7 @@ $env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
 :::
 
 ::: {.esperado}
-**Resultado esperado:** Carpeta `taller_tema04` abierta en **VS Code de Windows**, no en la ventana conectada al contenedor del curso (**File > New Window** y **File > Open Folder**) y **dos terminales** de PowerShell (**Terminal > New Terminal**), con las variables definidas en cada una.
+**Resultado esperado:** Carpeta `taller_tema04` abierta en **VS Code de Windows**, no en la ventana conectada al contenedor del curso (**File > New Window** y **File > Open Folder**) y **dos terminales** lado a lado (**Terminal > New Terminal** y luego **Split Terminal**): izquierda, terminal 1; derecha, terminal 2. Las variables se definen en cada una.
 :::
 
 ::: notes

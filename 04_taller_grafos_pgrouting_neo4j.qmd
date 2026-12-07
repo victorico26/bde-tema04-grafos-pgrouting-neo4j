@@ -2,6 +2,7 @@
 title: "Taller guiado: rutas, isócronas, cierres de vías y topología con pgRouting y Neo4j"
 subtitle: "Tema 04. Bases de datos espaciales orientadas a grafos y análisis de redes"
 author: "Equipo 04"
+lang: es
 engine: knitr
 execute:
   echo: true
@@ -112,7 +113,11 @@ Si la ventana abierta es la del contenedor, se abre una nueva en Windows con **F
 
 En Windows, la terminal de Visual Studio Code es PowerShell: una terminal de Windows, no una terminal dentro de un contenedor. Desde ella se dan las órdenes a Docker (`docker ...`), que Docker Desktop pasa a los contenedores, y se ejecuta `psql`, el cliente de PostgreSQL instalado en Windows, que se conecta al contenedor del curso por el puerto 5434. En ningún momento del taller se abre una terminal dentro de un contenedor.
 
-Se abre una segunda terminal con el botón **+** del panel de terminales (o de nuevo con **Terminal > New Terminal**). Las dos quedan en la carpeta del taller y se usan así:
+La segunda terminal se abre dividiendo la primera, para tener las dos a la vista: en la barra del panel de la terminal, a la derecha, se hace clic en el botón **Split Terminal** (el ícono de dos rectángulos, junto al **+**), o se presiona `Ctrl + Shift + 5`. El panel queda partido en dos: **la de la izquierda es la terminal 1 y la de la derecha es la terminal 2**. Las dos quedan en la carpeta del taller. Para escribir en una de ellas, se hace clic dentro de ella.
+
+![Las dos terminales lado a lado (esquema). En la sección 6, la terminal 2 se convierte en la sesión de psql](taller/figuras/terminales_split.png){#fig-terminales fig-align="center" width="100%"}
+
+Las dos terminales y las dos herramientas gráficas se usan así:
 
 | Dónde | Qué es | Qué se ejecuta ahí |
 |:--|:--|:--|
@@ -409,7 +414,11 @@ En la terminal 1 se crea la base de datos del taller:
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
 ```
 
-En la terminal 2 se abre una sesión interactiva de `psql` en esa base, que queda abierta para el resto del taller. Antes, en esa terminal deben estar definidas las variables de conexión de la sección 3.2 (`$env:PGHOST`, `$env:PGPORT`, `$env:PGUSER` y `$env:PGPASSWORD`); con ellas, `psql` entra sin pedir la contraseña. En la terminal 2 se escribe:
+Ahora se abre la sesión de `psql` en la terminal 2, que queda abierta para el resto del taller:
+
+1. Se hace clic dentro de la terminal 2, la de la derecha del panel (@fig-terminales). Su línea debe empezar con `PS C:\...\taller_tema04>`.
+2. Si esa terminal se abrió de nuevo, se pegan primero las variables de conexión de la sección 3.2 (`$env:PGHOST`, `$env:PGPORT`, `$env:PGUSER` y `$env:PGPASSWORD`); con ellas, `psql` entra sin pedir la contraseña.
+3. Se pega el comando siguiente y se presiona **Enter**:
 
 ```{bash}
 #| label: setup-sesion-psql
