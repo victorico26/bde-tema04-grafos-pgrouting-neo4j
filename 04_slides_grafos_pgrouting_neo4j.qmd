@@ -372,7 +372,7 @@ Bogotá la desarrolló Victor y el Alto Suárez David. En el Alto Suárez la top
 
 | Red | Fuente | Nodos | Arcos | Arcos por km² |
 |:--|:--|--:|--:|--:|
-| Chapinero | OpenStreetMap | 1.530 | 2.964 | 78 |
+| Chapinero | OpenStreetMap | 1.530 | 2.964 | 77 |
 | Bogotá D. C. | OpenStreetMap | 59.314 | 148.177 | |
 | Bogotá con Cundinamarca | OpenStreetMap | 120.854 | 297.809 | |
 | **Alto Suárez** | **IGAC 1:25.000** | **4.226** | **9.626** | **5** |
@@ -493,7 +493,7 @@ Después de cada carga, los dos motores deben tener **los mismos nodos, arcos y 
 ::::
 
 ::: notes
-Los guiones son 01_descargar_red_osm.py (Bogotá) y 01b_preparar_red_igac.py (Alto Suárez), 02_cargar_postgis.sql y 03_cargar_neo4j.cypher. En cada ruta se compara el costo con el de pgr_dijkstra. Bogotá se midió en un Ryzen 5 4600H y el Alto Suárez en un equipo de 20 núcleos lógicos.
+Los guiones son 01_descargar_red_osm.py (Bogotá) y 01b_preparar_red_igac.py (Alto Suárez), 02_cargar_postgis.sql y 03_cargar_neo4j.cypher. En cada ruta se compara el costo con el de pgr_dijkstra. Bogotá se midió en un Ryzen 5 4600H (12 hilos) y el Alto Suárez en un Intel Core Ultra 7 265K (20 núcleos).
 :::
 
 ## Experimentos {data-tag="Diseño experimental"}
@@ -504,7 +504,7 @@ Los guiones son 01_descargar_red_osm.py (Bogotá) y 01b_preparar_red_igac.py (Al
 | E2 | Isócronas | Tiempo al polígono | Bogotá y Alto Suárez |
 | E3 | Cambio de costos | Tiempo a una ruta correcta | Bogotá y Alto Suárez |
 | E4 | Concurrencia | Consultas por segundo | Alto Suárez |
-| E5 | Precisión e integridad | Errores y longitud | Alto Suárez |
+| E5 | Precisión e integridad | Errores y longitud | Alto Suárez y Chapinero |
 | E6 | Perfil de recursos | CPU, memoria y disco | Bogotá y Alto Suárez |
 
 ::: notes
@@ -807,7 +807,7 @@ Complemento 5.26.0, con las mismas 2.674 líneas en una capa WKT con índice R-t
 [pgRouting gasta **procesador** en cada ruta; Neo4j ocupa **mucha más RAM** y lee el disco una vez.]{.nota style="display:block;margin-top:8px"}
 
 ::: notes
-La memoria la entrega docker stats en MiB (mebibytes, de 1.048.576 bytes); aquí se pasó a MB (megabytes, de 1.000.000 bytes) multiplicando por 1,048576. El informe la da en MiB: 420 MiB son 441 MB y 2.931 MiB son 3.074 MB. El disco ya viene en MB.
+La memoria la entrega docker stats en MiB (mebibytes, de 1.048.576 bytes); aquí y en el informe se presenta en MB (megabytes, de 1.000.000 bytes), multiplicando por 1,048576: 420 MiB son 441 MB y 2.931 MiB son 3.074 MB. Los CSV de resultados la conservan en MiB. El disco ya viene en MB.
 Cada motor resuelve rutas sin parar durante 20 s mientras docker stats lee los recursos de su contenedor; en caliente, con los datos en memoria, y en frío, vaciando la caché y reiniciando el contenedor. Bogotá con Cundinamarca en el equipo A (297.809 arcos) y Alto Suárez en el equipo B (9.626 arcos); las cifras no se comparan entre equipos, sí las proporciones. CPU por consulta: en la red grande pgRouting gasta 8,6 veces lo de GDS; en el Alto Suárez solo 1,4 veces, porque armar un grafo pequeño es barato. El plan de pgr_dijkstra muestra que leer la tabla es una sexta parte del tiempo en la red grande (61 de 370 ms) y la mitad en el Alto Suárez (2,6 de 5,3 ms). Memoria: la proyección de GDS ocupa 139 MB en la red grande y 22 MB en el Alto Suárez; el resto es lo que Neo4j reserva al arrancar. Disco en frío: pgRouting lee toda la tabla de aristas una vez (28,6 MB en el Alto Suárez, del tamaño de la tabla); en GDS la cifra incluye lo que lee al proyectar (49 y 14 MB). El PROFILE de Neo4j solo registra 4 accesos a la base: el algoritmo corre dentro del procedimiento y no se ve.
 :::
 

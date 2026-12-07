@@ -159,7 +159,8 @@ def figura_e6(escala="l", region="red Bogotá + Cundinamarca"):
     disco_frio["neo4j_gds"] += frio.loc["neo4j_gds", "proyeccion_disco_leido_mb"]
     paneles = [
         ("CPU por consulta (ms)", caliente["cpu_ms_por_consulta"]),
-        ("Memoria del contenedor (MiB)", caliente["memoria_media_mib"]),
+        # docker stats entrega la memoria en MiB; se pasa a MB (1 MiB = 1,048576 MB)
+        ("Memoria del contenedor (MB)", caliente["memoria_media_mib"] * 1.048576),
         ("Disco leído en frío (MB)", disco_frio),
     ]
     fig, ejes = plt.subplots(1, 3, figsize=(9, 3.6))

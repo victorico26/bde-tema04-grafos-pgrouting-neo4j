@@ -22,6 +22,7 @@ Los nombres de archivos y tablas provienen del flujo común del proyecto y se co
 | `../codigo/01b_preparar_red_igac.py` | Preparación de la red vehicular y exportación a los CSV del flujo común |
 | `../codigo/08_precision_topologia.py` | E5: integridad topológica, precisión métrica y sistemas de referencia |
 | `../codigo/09_concurrencia.py` | E4: consultas por segundo y latencia con varios clientes simultáneos |
+| `../codigo/10_neo4j_spatial.py` | E5 con el complemento Neo4j Spatial |
 | `resultados/` | Salidas en formato JSON del diagnóstico, del análisis de Dijkstra bidireccional y de E5 |
 | `figuras/` | Mapas y gráficas de cada sección |
 
@@ -90,16 +91,16 @@ La red pavimentada y en afirmado (TIPO_VIA 1 a 4) no es continua por sí sola, q
 
 | Indicador | Chapinero (escala `s`) | Alto Suárez |
 |:--|--:|--:|
-| Área aproximada (km²) | 38 | 1.926 |
-| Longitud de red vehicular (km) | 277,6 | 2.658 |
+| Área (km²) | 38,5 | 1.926 |
+| Longitud de los arcos (km) | 277,6 | 5.315,2 |
 | Nodos | 1.530 | 4.226 |
 | Arcos | 2.964 | 9.626 |
-| Arcos por km² | 78 | 5 |
-| Km de vía por km² | 7,3 | 1,4 |
+| Arcos por km² | 77 | 5 |
+| Km de arcos por km² | 7,2 | 2,8 |
 
 : Contraste entre la red urbana y la red rural {#tbl-urbano-rural}
 
-El área de Chapinero es aproximada y debe confirmarse con el polígono de OpenStreetMap usado en la descarga. El conteo de arcos del Alto Suárez supone doble sentido en todas las vías, debido a que la capa del IGAC no registra sentido de circulación, y así se compara en la misma unidad que OpenStreetMap, donde cada sentido de circulación es un arco. La red rural tiene cerca de tres veces los arcos de Chapinero en un área cincuenta veces mayor, sus rutas recorren decenas de kilómetros y su forma es extensa y ramificada, mientras que la red urbana es una malla densa con muchas rutas alternativas.
+El área de Chapinero es la del polígono de la localidad en OpenStreetMap, el mismo de la descarga, y la del Alto Suárez la de la UH. La longitud se cuenta en arcos, es decir, sumando los dos sentidos, como en el informe (en el Alto Suárez son 2.657,6 km de vía). El conteo de arcos del Alto Suárez supone doble sentido en todas las vías, debido a que la capa del IGAC no registra sentido de circulación, y así se compara en la misma unidad que OpenStreetMap, donde cada sentido de circulación es un arco. La red rural tiene cerca de tres veces los arcos de Chapinero en un área cincuenta veces mayor, sus rutas recorren decenas de kilómetros y su forma es extensa y ramificada, mientras que la red urbana es una malla densa con muchas rutas alternativas.
 
 ## Camino mínimo (E1)
 
@@ -202,7 +203,9 @@ E4 se ejecutó con `codigo/09_concurrencia.py`, utilizando las mismas consultas 
 
 Con pocos clientes Neo4j resuelve más consultas por segundo, por la misma razón que en E1. Con 16 clientes pgRouting supera a Neo4j, debido a que cada conexión de PostgreSQL es un proceso independiente que construye su grafo en su propio núcleo, y su rendimiento crece casi en proporción al número de clientes. Neo4j se estabiliza en cerca de 1.540 consultas por segundo a partir de 16 clientes y, aunque cada consulta espera más su turno, no presentó errores.
 
-Con 32 clientes, en las dos corridas, PostgreSQL se reinició porque un proceso terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`. El registro de PostgreSQL, guardado en `resultados/e4_registro_postgresql.txt`, muestra los dos eventos, uno en cada corrida, cada uno seguido del reinicio de todos los procesos del servidor y de la recuperación automática de la base. La misma consulta funciona correctamente de forma individual y con 1, 4 y 16 clientes no se presentaron errores. En consecuencia, la falla corresponde a pgRouting 4.0.0 con muchas consultas simultáneas y no a la red cargada, mientras que Neo4j soportó la misma carga sin errores.
+Con 32 clientes, en las dos corridas, PostgreSQL se reinició porque un proceso terminó con un fallo de segmentación (`signal 11`) mientras ejecutaba `pgr_dijkstra`. El registro de PostgreSQL, guardado en `resultados/e4_registro_postgresql.txt`, muestra los dos eventos, uno en cada corrida, cada uno seguido del reinicio de todos los procesos del servidor y de la recuperación automática de la base. Neo4j soportó la misma carga sin errores.
+
+En el equipo A (12 hilos), con dos corridas, no hubo fallos, y GDS fue más rápido en todos los niveles. Para ubicar la falla del equipo B (Intel Core Ultra 7 265K, 20 núcleos), la consulta se ejecutó con `pgbench` dentro del contenedor: con 16 y 20 clientes no falló en más de 210.000 consultas, y desde 24 clientes PostgreSQL se reinició en segundos; con 16 clientes y 8 procesos ajenos ocupando el procesador también falló. La condición es que haya más procesos activos que núcleos. En los volcados de memoria de los procesos que fallaron, el registro del procesador no coincidía con la memoria de la que se acababa de copiar, lo que no produce la lógica de un programa de un solo hilo: la falla corresponde al entorno de ejecución del equipo B y no a la lógica de pgRouting, sin que se haya identificado la capa. El detalle está en `resultados/e4_diagnostico_equipo_b.txt`.
 
 ## Precisión métrica e integridad topológica (E5)
 
@@ -263,7 +266,6 @@ La instalación de PostGIS del contenedor del curso no incluía EPSG:9377 en la 
 
 La red del Alto Suárez se integra al flujo del proyecto sin modificar los guiones de carga ni el benchmark. El guion `codigo/01b_preparar_red_igac.py` toma las vías vehiculares, parte los tramos en los cruces, conserva la componente principal, asigna la velocidad por `TIPO_VIA` y exporta `nodos.csv`, `aristas.csv` y `metadatos.json` en `data_heavy/import`, con el mismo formato de `01_descargar_red_osm.py` y la escala `alto_suarez`. Adicionalmente escribe `aristas_atributos.csv`, con el tipo de vía, la accesibilidad y la velocidad de cada arco, y `sedes_nodos.csv`, con el nodo más cercano a cada sede. Se ejecuta desde la carpeta del tema con `python codigo/01b_preparar_red_igac.py`, y posteriormente se cargan los dos motores con `02_cargar_postgis.sql` y `03_cargar_neo4j.cypher`.
 
-## Pendientes
+## Trabajo futuro
 
 1. Escenario de lluvias para E3: cierre de las vías transitables solo en tiempo seco.
-2. Confirmar el área de Chapinero para la tabla de contraste.

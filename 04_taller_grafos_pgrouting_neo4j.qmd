@@ -785,7 +785,7 @@ FROM pgr_bdDijkstra('SELECT id, source, target, tiempo_s AS cost
   FROM red.aristas', 3428052632, 266909155);
 ```
 
-**Resultado esperado:** 690,56 s con `pgr_dijkstra` y 713,04 s con `pgr_bdDijkstra`, una ruta un 3,3 % más larga. GDS y APOC devuelven 690,56 s para el mismo par.
+**Resultado esperado:** 690,56 s con `pgr_dijkstra` y 713,04 s con `pgr_bdDijkstra`, una ruta un 3,3% más larga. GDS y APOC devuelven 690,56 s para el mismo par.
 
 ## Isócrona de 5 minutos en Chapinero
 
