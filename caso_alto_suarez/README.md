@@ -265,7 +265,3 @@ La instalación de PostGIS del contenedor del curso no incluía EPSG:9377 en la 
 ## Ejecución
 
 La red del Alto Suárez se integra al flujo del proyecto sin modificar los guiones de carga ni el benchmark. El guion `codigo/01b_preparar_red_igac.py` toma las vías vehiculares, parte los tramos en los cruces, conserva la componente principal, asigna la velocidad por `TIPO_VIA` y exporta `nodos.csv`, `aristas.csv` y `metadatos.json` en `data_heavy/import`, con el mismo formato de `01_descargar_red_osm.py` y la escala `alto_suarez`. Adicionalmente escribe `aristas_atributos.csv`, con el tipo de vía, la accesibilidad y la velocidad de cada arco, y `sedes_nodos.csv`, con el nodo más cercano a cada sede. Se ejecuta desde la carpeta del tema con `python codigo/01b_preparar_red_igac.py`, y posteriormente se cargan los dos motores con `02_cargar_postgis.sql` y `03_cargar_neo4j.cypher`.
-
-## Trabajo futuro
-
-1. Escenario de lluvias para E3: cierre de las vías transitables solo en tiempo seco.

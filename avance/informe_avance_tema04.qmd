@@ -424,7 +424,7 @@ Los valores absolutos dependen del equipo, y cada red se midió en una sola ejec
 
 La ventaja de Neo4j en camino mínimo proviene de no reconstruir el grafo en cada consulta, crece con el tamaño de la red y se invierte en redes pequeñas, en isócronas y, en la red rural, en los cambios de costos, en los que volver a proyectar el grafo cuesta más que la consulta de pgRouting. Por su parte, PostGIS es el único de los dos motores que identifica y corrige los errores topológicos, mide sobre la forma de la vía y maneja el sistema de referencia oficial de Colombia, por lo que en un flujo de análisis de redes los dos motores resultan complementarios más que excluyentes.
 
-Para la entrega final se encuentran pendientes el escenario de lluvias en E3, que corresponde al cierre de las vías con accesibilidad solo en tiempo seco en el Alto Suárez, la confirmación del área de Chapinero utilizada en la tabla de contraste, la integración de este avance con el informe general del proyecto y el taller guiado, que se desarrollará con las redes de Chapinero y del Alto Suárez, teniendo en cuenta que la red de Bogotá exigió ampliar la memoria de Docker y de Windows, mientras que estas dos cargan con la configuración por defecto.
+Para la entrega final se encuentran pendientes la confirmación del área de Chapinero utilizada en la tabla de contraste, la integración de este avance con el informe general del proyecto y el taller guiado, que se desarrollará con las redes de Chapinero y del Alto Suárez, teniendo en cuenta que la red de Bogotá exigió ampliar la memoria de Docker y de Windows, mientras que estas dos cargan con la configuración por defecto.
 
 ## Referencias
 
