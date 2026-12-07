@@ -802,18 +802,20 @@ Complemento 5.26.0, con las mismas 2.674 líneas en una capa WKT con índice R-t
 
 ## E6: qué consume cada motor {data-tag="Resultados · Perfil de recursos · Bogotá con Cundinamarca y Alto Suárez"}
 
-| Medida | Red | pgRouting | GDS | APOC |
+| Recurso | Red | pgRouting | Neo4j GDS | Neo4j APOC |
 |:--|:--|--:|--:|--:|
-| CPU por consulta (ms) | Bogotá + Cund. | **397** | 46 | 377 |
-| | Alto Suárez | 4,3 | 3,2 | 3,4 |
-| Memoria del contenedor (MiB) | Bogotá + Cund. | 420 | **2.931** | **2.981** |
-| | Alto Suárez | 101 | **1.349** | **1.444** |
-| Disco leído en frío (MB) | Bogotá + Cund. | **235** | 52 | 38 |
-| | Alto Suárez | 29 | 14 | 5 |
+| **Procesador (CPU)** | Bogotá + Cund. | **397 ms** | 46 ms | 377 ms |
+| [tiempo de CPU por cada ruta]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 4,3 ms | 3,2 ms | 3,4 ms |
+| **Memoria RAM** | Bogotá + Cund. | 420 MiB | **2.931 MiB** | **2.981 MiB** |
+| [que ocupa el contenedor]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 101 MiB | **1.349 MiB** | **1.444 MiB** |
+| **Disco** | Bogotá + Cund. | **235 MB** | 52 MB | 38 MB |
+| [leído al arrancar en frío]{style="font-size:0.7em;color:#627786"} | Alto Suárez | 29 MB | 14 MB | 5 MB |
 
-: {tbl-colwidths="[37,25,14,10,10]"}
+: {tbl-colwidths="[31,22,15,16,16]"}
 
-[pgRouting gasta **procesador** en cada consulta; Neo4j reserva **mucha más memoria** y lee el disco una sola vez.]{.nota style="display:block;margin-top:10px"}
+[ms: milisegundos. MiB: mebibytes (1 MiB ≈ 1,05 MB). En GDS, el disco incluye lo leído al proyectar.]{style="display:block;font-size:0.6em;color:#627786;margin-top:4px"}
+
+[pgRouting gasta **procesador** en cada ruta; Neo4j ocupa **mucha más RAM** y lee el disco una vez.]{.nota style="display:block;margin-top:8px"}
 
 ::: notes
 Cada motor resuelve rutas sin parar durante 20 s mientras docker stats lee los recursos de su contenedor; en caliente, con los datos en memoria, y en frío, vaciando la caché y reiniciando el contenedor. Bogotá con Cundinamarca en el equipo A (297.809 arcos) y Alto Suárez en el equipo B (9.626 arcos); las cifras no se comparan entre equipos, sí las proporciones. CPU por consulta: en la red grande pgRouting gasta 8,6 veces lo de GDS; en el Alto Suárez solo 1,4 veces, porque armar un grafo pequeño es barato. El plan de pgr_dijkstra muestra que leer la tabla es una sexta parte del tiempo en la red grande (61 de 370 ms) y la mitad en el Alto Suárez (2,6 de 5,3 ms). Memoria: la proyección de GDS ocupa 133 MiB en la red grande y 21 MiB en el Alto Suárez; el resto es lo que Neo4j reserva al arrancar. Disco en frío: pgRouting lee toda la tabla de aristas una vez (28,6 MB en el Alto Suárez, del tamaño de la tabla); en GDS la cifra incluye lo que lee al proyectar (49 y 14 MB). El PROFILE de Neo4j solo registra 4 accesos a la base: el algoritmo corre dentro del procedimiento y no se ve.
