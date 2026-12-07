@@ -46,7 +46,7 @@ Cada asistente ya tiene, desde las sesiones anteriores del curso, lo necesario p
 - Visual Studio Code, para abrir la carpeta del taller y usar su terminal.
 - El paquete del taller, `taller_tema04.zip`, que se envía por correo a cada asistente. Trae los datos de Chapinero, las líneas de vías del IGAC y el archivo que describe el contenedor de Neo4j. La imagen de Neo4j y sus complementos se descargan con los comandos de la sección siguiente.
 
-Neo4j **no** hace falta tenerlo de antemano: se instala en la sección siguiente como un contenedor más, sin instalar programas en Windows. Tampoco se necesita Python: todo el código del taller es SQL, que se ejecuta en `psql` o en pgAdmin, Cypher, que se ejecuta en Neo4j Browser, y comandos de la terminal de Visual Studio Code. Cada bloque de código tiene un botón para copiarlo, y se pega tal cual, sin modificar nada.
+Neo4j **no** hace falta tenerlo de antemano: se instala en la sección siguiente como un contenedor más, sin instalar programas en el sistema anfitrión (*host*). Tampoco se necesita Python: todo el código del taller es SQL, que se ejecuta en `psql` o en pgAdmin, Cypher, que se ejecuta en Neo4j Browser, y comandos de la terminal de Visual Studio Code. Cada bloque de código tiene un botón para copiarlo, y se pega tal cual, sin modificar nada.
 
 Los comandos se ejecutan en la terminal de Visual Studio Code, abierta en la carpeta del taller, como se explica en la sección 3.2.
 
@@ -63,7 +63,7 @@ Cada motor tiene una herramienta gráfica, que se usa a lo largo del taller para
 
 En pgAdmin, cada consulta se escribe en el **Query Tool**: clic derecho sobre la base de datos (o sobre una tabla) y luego **Query Tool**, o la combinación `Alt + Shift + Q`. Se ejecuta con `F5`. Cuando el resultado tiene una columna de geometría, en su encabezado aparece un botón con un mapa; al presionarlo se abre la pestaña **Geometry Viewer** con las geometrías dibujadas. El mapa base se descarga de OpenStreetMap, por lo que requiere conexión a internet, y solo aparece si las geometrías están en EPSG:4326, por lo que las del sistema oficial (EPSG:9377) se transforman con `ST_Transform` antes de verlas.
 
-Si en pgAdmin no aparece el servidor del contenedor, se registra una vez: clic derecho sobre **Servers**, **Register > Server...**; en la pestaña **General**, un nombre como `contenedor_postgis_unal`, y en **Connection**, host `127.0.0.1`, puerto `5434`, base de mantenimiento `sig_db_unal`, usuario `profe_unal` y contraseña `geomatica2025`, con **Save password?** activado. Si el equipo tiene además un PostgreSQL instalado en Windows, su servidor en pgAdmin usa el puerto `5432` y no muestra las bases del taller.
+Si en pgAdmin no aparece el servidor del contenedor, se registra una vez: clic derecho sobre **Servers**, **Register > Server...**; en la pestaña **General**, un nombre como `contenedor_postgis_unal`, y en **Connection**, host `127.0.0.1`, puerto `5434`, base de mantenimiento `sig_db_unal`, usuario `profe_unal` y contraseña `geomatica2025`, con **Save password?** activado. Si el equipo local tiene además un PostgreSQL instalado, su servidor en pgAdmin usa el puerto `5432` y no muestra las bases del taller.
 
 Neo4j Browser no tiene un visor de mapa: muestra tablas y grafos. Por eso, cuando se quiere ver sobre el territorio una ruta calculada en Neo4j, se arma su línea en Cypher y se dibuja en pgAdmin, como se hace más adelante en el taller.
 
@@ -103,15 +103,15 @@ taller_tema04/
     └── datos_alto_suarez/                   (líneas de vías del IGAC)
 ```
 
-Si al descomprimir Windows crea una carpeta dentro de otra con el mismo nombre (`taller_tema04\taller_tema04`), se usa la interior, la que contiene `docker-compose.yml`.
+Si al descomprimir se crea una carpeta dentro de otra con el mismo nombre (`taller_tema04\taller_tema04`), se usa la interior, la que contiene `docker-compose.yml`.
 
-En el curso se trabaja con dos ventanas de Visual Studio Code: una en Windows y otra conectada al contenedor `contenedor_sig_unal` (imagen `image_sig_unal`), donde están R, Python y Quarto. **El taller se hace en la ventana de Windows.** Desde la ventana del contenedor no se puede dar órdenes a Docker, la carpeta del taller no está dentro de ese contenedor y PostgreSQL no se alcanza en `localhost:5434`. Las dos ventanas se distinguen por la barra superior:
+En el curso se trabaja con dos ventanas de Visual Studio Code: una en el sistema anfitrión y otra conectada al contenedor `contenedor_sig_unal` (imagen `image_sig_unal`), donde están R, Python y Quarto. **El taller se hace en la ventana del sistema anfitrión.** Desde la ventana del contenedor no se puede dar órdenes a Docker, la carpeta del taller no está dentro de ese contenedor y PostgreSQL no se alcanza en `localhost:5434`. Las dos ventanas se distinguen por la barra superior:
 
 ![Cuál ventana de Visual Studio Code se usa en el taller](taller/figuras/vscode_ventanas.png){#fig-vscode-ventanas fig-align="center" width="100%"}
 
-Si la ventana abierta es la del contenedor, se abre una nueva en Windows con **File > New Window**. En ella se abre la carpeta del taller (**File > Open Folder** y se elige `taller_tema04`) y una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller y su línea empieza con `PS C:\...`, la marca de PowerShell en Windows. Si empieza con algo como `rstudio@` o `root@`, la terminal está dentro de un contenedor y hay que volver a la ventana de Windows.
+Si la ventana abierta es la del contenedor, se abre una nueva en el sistema anfitrión con **File > New Window**. En ella se abre la carpeta del taller (**File > Open Folder** y se elige `taller_tema04`) y una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller y su línea muestra la ruta de esa carpeta (en Windows empieza con `PS C:\...`). Si empieza con algo como `rstudio@` o `root@`, la terminal está dentro de un contenedor y hay que volver a la ventana del sistema anfitrión.
 
-En Windows, la terminal de Visual Studio Code es PowerShell: una terminal de Windows, no una terminal dentro de un contenedor. Desde ella se dan las órdenes a Docker (`docker ...`), que Docker Desktop pasa a los contenedores, y se ejecuta `psql`, el cliente de PostgreSQL instalado en Windows, que se conecta al contenedor del curso por el puerto 5434. En ningún momento del taller se abre una terminal dentro de un contenedor.
+La terminal integrada de Visual Studio Code en el sistema anfitrión (PowerShell en Windows; zsh o bash en macOS y Linux) no es una terminal dentro de un contenedor. Desde ella se dan las órdenes a Docker (`docker ...`), que Docker Desktop pasa a los contenedores, y se ejecuta `psql`, el cliente de PostgreSQL instalado en el equipo local, que se conecta al contenedor del curso por el puerto 5434. En ningún momento del taller se abre una terminal dentro de un contenedor.
 
 La segunda terminal se abre dividiendo la primera, para tener las dos a la vista: en la barra del panel de la terminal, a la derecha, se hace clic en el botón **Split Terminal** (el ícono de dos rectángulos, junto al **+**), o se presiona `Ctrl + Shift + 5`. El panel queda partido en dos: **la de la izquierda es la terminal 1 y la de la derecha es la terminal 2**. Las dos quedan en la carpeta del taller. Para escribir en una de ellas, se hace clic dentro de ella.
 
@@ -121,25 +121,25 @@ Las dos terminales y las dos herramientas gráficas se usan así:
 
 | Dónde | Qué es | Qué se ejecuta ahí |
 |:--|:--|:--|
-| Terminal 1 de Visual Studio Code | PowerShell en Windows | Los comandos de `docker`, la copia de archivos y los `psql -d ... -c` |
-| Terminal 2 de Visual Studio Code | PowerShell en Windows con una sesión de `psql` abierta (desde la sección 6) | Los bloques de SQL, incluidos los `\copy`, que leen y escriben en la carpeta del taller |
+| Terminal 1 de Visual Studio Code | Terminal integrada del sistema anfitrión | Los comandos de `docker`, la copia de archivos y los `psql -d ... -c` |
+| Terminal 2 de Visual Studio Code | Terminal integrada del sistema anfitrión, con una sesión de `psql` abierta (desde la sección 6) | Los bloques de SQL, incluidos los `\copy`, que leen y escriben en la carpeta del taller |
 | pgAdmin 4 (Query Tool) | Aplicación de escritorio | Las consultas cuyo resultado se ve en el mapa |
 | Neo4j Browser | Página web en <http://localhost:7474> | Las consultas Cypher |
 
 : Dónde se ejecuta cada parte del taller {#tbl-donde-se-ejecuta}
 
-Cada bloque de código lleva en su encabezado dónde se ejecuta: **Terminal 1 (PowerShell)** o **Terminal 2 (PowerShell)** para los comandos de la terminal, **psql (terminal 2)** para el SQL que se pega en la sesión de `psql`, **pgAdmin (Query Tool)** y **Neo4j Browser**. Las dos terminales son de la ventana de Visual Studio Code en Windows.
+Cada bloque de código lleva en su encabezado dónde se ejecuta: **Terminal 1** o **Terminal 2** para los comandos de la terminal, **psql (terminal 2)** para el SQL que se pega en la sesión de `psql`, **pgAdmin (Query Tool)** y **Neo4j Browser**. Las dos terminales son de la ventana de Visual Studio Code en el sistema anfitrión. Donde un comando cambia según el sistema operativo, se dan las dos versiones: PowerShell (Windows) y bash o zsh (macOS y Linux).
 
-En cada una de las dos terminales se definen los datos de conexión a PostgreSQL, de tal forma que `psql` los toma sin escribirlos en cada comando. En Windows (PowerShell):
+En cada una de las dos terminales se definen los datos de conexión a PostgreSQL, de tal forma que `psql` los toma sin escribirlos en cada comando. En PowerShell (Windows):
 
-```{.powershell filename="Terminales 1 y 2 (PowerShell)"}
+```{.powershell filename="Terminales 1 y 2 · PowerShell (Windows)"}
 $env:PGHOST = "localhost"; $env:PGPORT = "5434"
 $env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
 ```
 
-En macOS o Linux, donde la terminal es bash:
+En bash o zsh (macOS y Linux):
 
-```{.bash filename="Terminales 1 y 2 (macOS o Linux)"}
+```{.bash filename="Terminales 1 y 2 · bash o zsh (macOS y Linux)"}
 export PGHOST=localhost PGPORT=5434
 export PGUSER=profe_unal PGPASSWORD=geomatica2025
 ```
@@ -151,7 +151,7 @@ Estas variables duran mientras la terminal esté abierta. Si se cierra una termi
 
 Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en la terminal 1, se arranca el contenedor de PostgreSQL del curso y se listan los contenedores en ejecución:
 
-```{.powershell filename="Terminal 1 (PowerShell)"}
+```{.bash filename="Terminal 1"}
 docker start contenedor_postgis_unal
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 ```
@@ -167,7 +167,7 @@ contenedor_postgis_unal   Up 5 seconds    127.0.0.1:5434->5432/tcp
 
 En la terminal 1 se descarga la imagen oficial de Neo4j, en la versión 5.26.0:
 
-```{.powershell filename="Terminal 1 (PowerShell)"}
+```{.bash filename="Terminal 1"}
 docker pull neo4j:5.26.0
 ```
 
@@ -225,7 +225,7 @@ En la terminal 1, desde la carpeta del taller, donde está `docker-compose.yml`,
 
 ```{bash}
 #| label: docker-levantar-servicios
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 docker compose up -d
 ```
@@ -243,7 +243,7 @@ Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en 
 
 ```{bash}
 #| label: docker-verificar-neo4j
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 docker logs contenedor_neo4j_tema04 --tail 3
 ```
@@ -258,7 +258,7 @@ docker logs contenedor_neo4j_tema04 --tail 3
 
 Se comprueba también que los dos complementos quedaron instalados en la carpeta de complementos del contenedor (`/var/lib/neo4j/plugins`, la misma que aparece en el registro al instalar GDS):
 
-```{.powershell filename="Terminal 1 (PowerShell)"}
+```{.bash filename="Terminal 1"}
 docker exec contenedor_neo4j_tema04 ls /var/lib/neo4j/plugins
 ```
 
@@ -291,8 +291,8 @@ RETURN gds.version() AS gds, apoc.version() AS apoc
 | Síntoma | Causa probable | Solución |
 |:--|:--|:--|
 | `docker` no se reconoce o aparece `error during connect` | Docker Desktop está cerrado | Abrir Docker Desktop y esperar a *Engine running* |
-| `docker: command not found`, o la terminal empieza con `rstudio@` o `root@` | La terminal es de la ventana de Visual Studio Code conectada al contenedor del curso | Abrir una ventana en Windows (**File > New Window**), abrir en ella la carpeta `taller_tema04` y una terminal nueva |
-| `psql` no se reconoce | La terminal de Windows no encuentra el cliente de PostgreSQL 18 instalado en el curso | Cerrar y abrir Visual Studio Code; si sigue, agregar `C:\Program Files\PostgreSQL\18\bin` a la variable `Path` de Windows, como en la instalación de PostgreSQL del curso |
+| `docker: command not found`, o la terminal empieza con `rstudio@` o `root@` | La terminal es de la ventana de Visual Studio Code conectada al contenedor del curso | Abrir una ventana en el sistema anfitrión (**File > New Window**), abrir en ella la carpeta `taller_tema04` y una terminal nueva |
+| `psql` no se reconoce | La terminal no encuentra el cliente de PostgreSQL 18 instalado en el curso | Cerrar y abrir Visual Studio Code; si sigue, agregar la carpeta `bin` de PostgreSQL 18 a la variable `PATH` del sistema (en Windows, `C:\Program Files\PostgreSQL\18\bin`), como en la instalación de PostgreSQL del curso |
 | `no configuration file provided` o `no such file or directory` | La terminal no está en la carpeta del taller | Abrir en Visual Studio Code la carpeta `taller_tema04` y abrir de nuevo la terminal |
 | `port is already allocated` para 7474 o 7687 | Otro Neo4j (por ejemplo, Neo4j Desktop) ocupa el puerto | Detener ese Neo4j y repetir `docker compose up -d` |
 | `The container name "/contenedor_neo4j_tema04" is already in use` | Quedó un contenedor anterior con el mismo nombre | `docker rm -f contenedor_neo4j_tema04` y repetir `docker compose up -d` |
@@ -309,7 +309,7 @@ La extensión pgRouting viene en el contenedor del curso, pero se activa en la b
 
 ```{bash}
 #| label: setup-verificar-pgrouting
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 psql -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting;"
 psql -d sig_db_unal -c "SELECT pgr_version();"
@@ -393,15 +393,15 @@ Los archivos de datos vienen en el paquete del taller:
 
 ### PostgreSQL/PostGIS
 
-Los datos se leen desde `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. En la terminal 1 se copian ahí los datos de Chapinero. En Windows (PowerShell):
+Los datos se leen desde `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. En la terminal 1 se copian ahí los datos de Chapinero. En PowerShell (Windows):
 
-```{.powershell filename="Terminal 1 (PowerShell)"}
+```{.powershell filename="Terminal 1 · PowerShell (Windows)"}
 Copy-Item taller/datos/* data_heavy/import/
 ```
 
-En macOS o Linux:
+En bash o zsh (macOS y Linux):
 
-```{.bash filename="Terminal 1 (macOS o Linux)"}
+```{.bash filename="Terminal 1 · bash o zsh (macOS y Linux)"}
 cp taller/datos/* data_heavy/import/
 ```
 
@@ -409,25 +409,25 @@ En la terminal 1 se crea la base de datos del taller:
 
 ```{bash}
 #| label: ddl-crear-base-datos
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
 ```
 
 Ahora se abre la sesión de `psql` en la terminal 2, que queda abierta para el resto del taller:
 
-1. Se hace clic dentro de la terminal 2, la de la derecha del panel (@fig-terminales). Su línea debe empezar con `PS C:\...\taller_tema04>`.
-2. Si esa terminal se abrió de nuevo, se pegan primero las variables de conexión de la sección 3.2 (`$env:PGHOST`, `$env:PGPORT`, `$env:PGUSER` y `$env:PGPASSWORD`); con ellas, `psql` entra sin pedir la contraseña.
+1. Se hace clic dentro de la terminal 2, la de la derecha del panel (@fig-terminales). Su línea debe mostrar la ruta de la carpeta del taller (en Windows, `PS C:\...\taller_tema04>`).
+2. Si esa terminal se abrió de nuevo, se pegan primero las variables de conexión de la sección 3.2 (`PGHOST`, `PGPORT`, `PGUSER` y `PGPASSWORD`); con ellas, `psql` entra sin pedir la contraseña.
 3. Se pega el comando siguiente y se presiona **Enter**:
 
 ```{bash}
 #| label: setup-sesion-psql
-#| filename: "Terminal 2 (PowerShell)"
+#| filename: "Terminal 2"
 
 psql -d bde_tema04
 ```
 
-**Resultado esperado:** la línea de la terminal deja de empezar con `PS C:\...` y pasa a empezar con el nombre de la base. Desde ese momento, lo que se escribe en la terminal 2 ya no lo recibe PowerShell, sino PostgreSQL:
+**Resultado esperado:** la línea de la terminal deja de mostrar la ruta de la carpeta y pasa a empezar con el nombre de la base. Desde ese momento, lo que se escribe en la terminal 2 ya no lo recibe la terminal del sistema, sino PostgreSQL:
 
 ```text
 psql (18.1)
@@ -657,7 +657,10 @@ LEFT JOIN red.aristas a ON a.id = r.edge;
 
 En el Query Tool de `bde_tema04` se ejecuta la misma ruta, devolviendo esta vez la geometría de cada tramo:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-ruta-pgrouting
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT r.seq, a.tiempo_s, a.geom
 FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
   FROM red.aristas', 264352201, 309297841) AS r
@@ -753,7 +756,10 @@ CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 
 En el Query Tool de `bde_tema04` en pgAdmin, `ST_MakeLine` une los puntos de las intersecciones en el orden de la ruta:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-ruta-neo4j
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT 'ruta de Neo4j GDS' AS motor,
        ST_MakeLine(n.geom ORDER BY r.orden) AS geom
 FROM red.ruta_neo4j r
@@ -811,7 +817,10 @@ JOIN red.nodos n ON n.id = d.node;
 
 Para ver el polígono en pgAdmin, se devuelve la envolvente en lugar de su área, junto con el nodo de origen:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-isocrona-chapinero
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT 'isócrona de 5 minutos' AS capa,
        ST_ConcaveHull(ST_Collect(n.geom), 0.3) AS geom
 FROM pgr_drivingDistance('SELECT id, source, target,
@@ -876,7 +885,10 @@ RETURN count(t) AS tramos_cerrados
 
 Para ver en pgAdmin cuáles son los tramos cerrados:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-tramos-cerrados
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT a.id, a.tiempo_s, a.geom
 FROM red.aristas a
 JOIN red.nodos n ON n.id = a.source
@@ -936,7 +948,10 @@ CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 
 En pgAdmin se dibuja la ruta de GDS junto con la zona cerrada, un círculo de 300 m alrededor del punto medio:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-cierre-ruta-gds-vieja
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT 'zona cerrada' AS capa,
   ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
     ::geography, 300)::geometry AS geom
@@ -948,7 +963,10 @@ JOIN red.nodos n ON n.id = r.nodo;
 
 Y la ruta que encuentra pgRouting con las vías cerradas:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-cierre-ruta-pgrouting
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT 'zona cerrada' AS capa,
   ST_Buffer(ST_SetSRID(ST_MakePoint(-74.0556272, 4.6540685), 4326)
     ::geography, 300)::geometry AS geom
@@ -1018,7 +1036,7 @@ La red rural se construye en una base de datos aparte, con el fin de conservar l
 
 ```{bash}
 #| label: ddl-crear-base-rural
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04_as;"
 psql -d bde_tema04_as -c "CREATE EXTENSION postgis; CREATE EXTENSION pgrouting;"
@@ -1124,7 +1142,10 @@ WHERE EXISTS (SELECT 1 FROM topo.vias_sin_partir l
 
 Para verlos en pgAdmin, se toma una zona de 700 m alrededor de la sede de Ubaté, se recortan las vías a esa zona y se marcan los extremos que caen sobre otra línea. Como las vías están en EPSG:9377, se transforman a EPSG:4326 para que aparezca el mapa base:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: audit-mapa-extremos-ubate
+--| filename: "pgAdmin (Query Tool)"
+
 WITH zona AS (
   SELECT ST_Buffer(ST_Transform(ST_SetSRID(
     ST_MakePoint(-73.8149314, 5.304988), 4326), 9377), 700) AS g),
@@ -1472,7 +1493,10 @@ RETURN nodos, count(t) AS relaciones,
 
 En pgAdmin, sobre la base `bde_tema04_as` (si no aparece, **Refresh** sobre **Databases**), se abre un Query Tool nuevo. Con 9.626 arcos, conviene agrupar las geometrías por velocidad de diseño, de tal forma que el visor dibuje pocas filas:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-red-rural-velocidad
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT round(longitud_m / tiempo_s * 3.6) AS km_h,
        count(*) AS arcos, ST_Collect(geom) AS geom
 FROM red.aristas
@@ -1535,7 +1559,10 @@ RETURN round(weight / 60, 1) AS minutos, length(path) AS tramos
 
 En pgAdmin, la ruta se dibuja con la misma consulta de pgRouting, devolviendo la geometría:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-ruta-sedes
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT r.seq, a.longitud_m, a.geom
 FROM pgr_dijkstra('SELECT id, source, target, tiempo_s AS cost
   FROM red.aristas', 1682, 1671) AS r
@@ -1649,7 +1676,10 @@ CREATE TABLE red.ruta_neo4j (orden integer, nodo bigint);
 
 En el Query Tool de `bde_tema04_as` en pgAdmin se dibujan juntas las dos rutas. Como el visor pinta todas las geometrías del mismo color, la vía de pgRouting se dibuja como una franja de 50 m de ancho (`ST_Buffer` de 25 m), y la de Neo4j como una línea:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-via-frente-recta
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT 'vía (pgRouting)' AS capa,
   ST_Buffer(ST_Collect(a.geom)::geography, 25)::geometry AS geom
 FROM pgr_dijkstra('SELECT id, source, target, longitud_m AS cost
@@ -1704,7 +1734,10 @@ GROUP BY 1, 2 ORDER BY 1, 2;
 
 Para ver los seis polígonos en pgAdmin se cambia el área por la envolvente:
 
-```{.sql filename="pgAdmin (Query Tool)"}
+```{sql}
+--| label: query-mapa-isocronas-sedes
+--| filename: "pgAdmin (Query Tool)"
+
 SELECT s.sede, u.minutos,
   ST_ConcaveHull(ST_Collect(n.geom), 0.3) AS geom
 FROM (VALUES ('Chiquinquirá', 1671), ('Ubaté', 1682),
@@ -1770,7 +1803,7 @@ Al terminar, se cierra la sesión de `psql` de la terminal 2 con `\q` y, en la t
 
 ```{bash}
 #| label: docker-detener-neo4j
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 docker stop contenedor_neo4j_tema04
 ```
@@ -1779,7 +1812,7 @@ Si no se van a conservar, las dos bases de datos del taller se eliminan en la te
 
 ```{bash}
 #| label: ddl-eliminar-bases-taller
-#| filename: "Terminal 1 (PowerShell)"
+#| filename: "Terminal 1"
 
 psql -d sig_db_unal -c "DROP DATABASE IF EXISTS bde_tema04;"
 psql -d sig_db_unal -c "DROP DATABASE IF EXISTS bde_tema04_as;"

@@ -924,7 +924,7 @@ Alto Suárez.
 
 ::: {.column width="62%"}
 
-[En Visual Studio Code, con la carpeta `taller_tema04` abierta, abran **dos terminales de PowerShell** (de Windows, no de un contenedor) y definan en cada una la conexión. **Terminal 1:** comandos de Docker y `psql -c`. **Terminal 2:** la sesión de `psql`.]{.nota style="display:block"}
+[En Visual Studio Code, con la carpeta `taller_tema04` abierta, abran **dos terminales** en el sistema anfitrión (no dentro de un contenedor) y definan en cada una la conexión. **Terminal 1:** comandos de Docker y `psql -c`. **Terminal 2:** la sesión de `psql`.]{.nota style="display:block"}
 
 ::: {.codigo style="--tam:27px"}
 ```powershell
@@ -941,14 +941,14 @@ $env:PGPASSWORD = "geomatica2025"
 ::::
 
 ::: notes
-Quien no tenga Neo4j empieza por los pasos de instalación. El paquete del taller (taller_tema04.zip) se envía por correo antes de la sesión. En una ventana quedará psql abierto; la otra se usa para los comandos de la terminal. Con las variables PGHOST, PGPORT, PGUSER y PGPASSWORD, psql no pide los datos de conexión en cada comando. En bash: export PGHOST=localhost PGPORT=5434 PGUSER=profe_unal PGPASSWORD=geomatica2025.
+Quien no tenga Neo4j empieza por los pasos de instalación. El paquete del taller (taller_tema04.zip) se envía por correo antes de la sesión. En una ventana quedará psql abierto; la otra se usa para los comandos de la terminal. Con las variables PGHOST, PGPORT, PGUSER y PGPASSWORD, psql no pide los datos de conexión en cada comando. Las variables se muestran en PowerShell (Windows); en bash o zsh (macOS y Linux): export PGHOST=localhost PGPORT=5434 PGUSER=profe_unal PGPASSWORD=geomatica2025.
 :::
 
 ## Qué se instala {.visor .nostretch data-tag="Taller · Instalación de Neo4j"}
 
 ![](figuras_clase/tl_inst_diagrama.jpg){.captura}
 
-[Lo único nuevo es el contenedor de Neo4j, con GDS y APOC. Neo4j Browser lo sirve el mismo contenedor: no se instala nada en Windows.]{.pie}
+[Lo único nuevo es el contenedor de Neo4j, con GDS y APOC. Neo4j Browser lo sirve el mismo contenedor: no se instala nada en el sistema anfitrión.]{.pie}
 
 ::: notes
 Explicar qué contenedor es nuevo y qué puertos usa.
@@ -956,7 +956,7 @@ Explicar qué contenedor es nuevo y qué puertos usa.
 
 ## Instalación 1: copiar el paquete y abrir las terminales {.taller data-tag="Taller · Instalación de Neo4j"}
 
-[Terminales 1 y 2 · VS Code en Windows]{.donde .term}
+[Terminales 1 y 2 · VS Code en el sistema anfitrión]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -969,11 +969,11 @@ $env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
 :::
 
 ::: {.esperado}
-**Resultado esperado:** Carpeta `taller_tema04` abierta en **VS Code de Windows**, no en la ventana conectada al contenedor del curso (**File > New Window** y **File > Open Folder**) y **dos terminales** lado a lado (**Terminal > New Terminal** y luego **Split Terminal**): izquierda, terminal 1; derecha, terminal 2. Las variables se definen en cada una.
+**Resultado esperado:** Carpeta `taller_tema04` abierta en **VS Code del sistema anfitrión**, no en la ventana conectada al contenedor del curso (**File > New Window** y **File > Open Folder**) y **dos terminales** lado a lado (**Terminal > New Terminal** y luego **Split Terminal**): izquierda, terminal 1; derecha, terminal 2. Las variables se definen en cada una.
 :::
 
 ::: notes
-El zip se descomprime con clic derecho, Extraer todo. En el curso cada asistente tiene dos ventanas de VS Code: una en Windows y otra conectada a contenedor_sig_unal (la barra superior dice [Container image_sig_unal...]). El taller se hace en la de Windows: desde la del contenedor no hay docker, la carpeta del taller no está dentro del contenedor y PostgreSQL no responde en localhost:5434. La terminal correcta empieza con PS C:\. Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+El zip se descomprime con clic derecho, Extraer todo. En el curso cada asistente tiene dos ventanas de VS Code: una en el sistema anfitrión y otra conectada a contenedor_sig_unal (la barra superior dice [Container image_sig_unal...]). El taller se hace en la del sistema anfitrión: desde la del contenedor no hay docker, la carpeta del taller no está dentro del contenedor y PostgreSQL no responde en localhost:5434. La terminal correcta muestra la ruta de la carpeta del taller (en Windows, PS C:\). Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
 ## Instalación 2: comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
@@ -1139,7 +1139,10 @@ Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 ::: {.codigo style="--tam:32px"}
 
 ```powershell
+# PowerShell (Windows)
 Copy-Item taller/datos/* data_heavy/import/
+# bash o zsh (macOS y Linux)
+cp taller/datos/* data_heavy/import/
 ```
 
 :::
@@ -1180,7 +1183,7 @@ psql -d bde_tema04
 :::
 
 ::: notes
-En la terminal 2 deben estar definidas las variables de conexión. Al ejecutar psql -d bde_tema04, la línea deja de empezar con PS C:\ y pasa a empezar con bde_tema04=#: desde ahí lo que se escribe lo recibe PostgreSQL, no PowerShell. Si sale password authentication failed, faltan las variables en esa terminal. La sesión queda abierta todo el taller y se cierra con \q al final. Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+En la terminal 2 deben estar definidas las variables de conexión. Al ejecutar psql -d bde_tema04, la línea deja de mostrar la ruta de la carpeta y pasa a empezar con bde_tema04=#: desde ahí lo que se escribe lo recibe PostgreSQL, no la terminal del sistema. Si sale password authentication failed, faltan las variables en esa terminal. La sesión queda abierta todo el taller y se cierra con \q al final. Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
 ## Paso 4: crear las tablas de la red {.taller data-tag="Taller · Chapinero"}
