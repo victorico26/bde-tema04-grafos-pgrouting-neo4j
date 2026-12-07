@@ -89,7 +89,7 @@ La imagen de Neo4j (cerca de 600 MB) y el complemento GDS se descargan de intern
 
 ### Copiar el paquete y abrir las terminales
 
-Se descarga del correo y se descomprime `taller_tema04.zip` en una carpeta del equipo, por ejemplo en `Documentos`. Queda la carpeta `taller_tema04`, con este contenido:
+Se descarga del correo `taller_tema04.zip` y se descomprime en una carpeta del equipo, por ejemplo en `Documentos`: clic derecho sobre el archivo, **Extraer todo...** y **Extraer**. Queda la carpeta `taller_tema04`, con este contenido:
 
 ```text
 taller_tema04/
@@ -104,7 +104,11 @@ taller_tema04/
 
 Si al descomprimir Windows crea una carpeta dentro de otra con el mismo nombre (`taller_tema04\taller_tema04`), se usa la interior, la que contiene `docker-compose.yml`.
 
-En Visual Studio Code se abre esa carpeta (**File > Open Folder**) y se abre una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller, desde donde se ejecutan todos los comandos del taller.
+En el curso se trabaja con dos ventanas de Visual Studio Code: una en Windows y otra conectada al contenedor `contenedor_sig_unal` (imagen `image_sig_unal`), donde están R, Python y Quarto. **El taller se hace en la ventana de Windows.** Desde la ventana del contenedor no se puede dar órdenes a Docker, la carpeta del taller no está dentro de ese contenedor y PostgreSQL no se alcanza en `localhost:5434`. Las dos ventanas se distinguen por la barra superior:
+
+![Cuál ventana de Visual Studio Code se usa en el taller](taller/figuras/vscode_ventanas.png){#fig-vscode-ventanas fig-align="center" width="100%"}
+
+Si la ventana abierta es la del contenedor, se abre una nueva en Windows con **File > New Window**. En ella se abre la carpeta del taller (**File > Open Folder** y se elige `taller_tema04`) y una terminal (**Terminal > New Terminal**). La terminal queda ubicada en la carpeta del taller y su línea empieza con `PS C:\...`, la marca de PowerShell en Windows. Si empieza con algo como `rstudio@` o `root@`, la terminal está dentro de un contenedor y hay que volver a la ventana de Windows.
 
 En Windows, la terminal de Visual Studio Code es PowerShell: una terminal de Windows, no una terminal dentro de un contenedor. Desde ella se dan las órdenes a Docker (`docker ...`), que Docker Desktop pasa a los contenedores, y se ejecuta `psql`, el cliente de PostgreSQL instalado en Windows, que se conecta al contenedor del curso por el puerto 5434. En ningún momento del taller se abre una terminal dentro de un contenedor.
 
@@ -119,18 +123,18 @@ Se abre una segunda terminal con el botón **+** del panel de terminales (o de n
 
 : Dónde se ejecuta cada parte del taller {#tbl-donde-se-ejecuta}
 
-Los bloques de SQL y de Cypher llevan en su encabezado dónde se pegan: **psql (terminal 2)**, **pgAdmin (Query Tool)** o **Neo4j Browser**. Los comandos de la terminal 1 son los que empiezan por `docker`, `psql -d` o `Copy-Item`.
+Cada bloque de código lleva en su encabezado dónde se ejecuta: **Terminal 1 (PowerShell)** o **Terminal 2 (PowerShell)** para los comandos de la terminal, **psql (terminal 2)** para el SQL que se pega en la sesión de `psql`, **pgAdmin (Query Tool)** y **Neo4j Browser**. Las dos terminales son de la ventana de Visual Studio Code en Windows.
 
 En cada una de las dos terminales se definen los datos de conexión a PostgreSQL, de tal forma que `psql` los toma sin escribirlos en cada comando. En Windows (PowerShell):
 
-```powershell
+```{.powershell filename="Terminales 1 y 2 (PowerShell)"}
 $env:PGHOST = "localhost"; $env:PGPORT = "5434"
 $env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
 ```
 
 En macOS o Linux, donde la terminal es bash:
 
-```bash
+```{.bash filename="Terminales 1 y 2 (macOS o Linux)"}
 export PGHOST=localhost PGPORT=5434
 export PGUSER=profe_unal PGPASSWORD=geomatica2025
 ```
@@ -142,7 +146,7 @@ Estas variables duran mientras la terminal esté abierta. Si se cierra una termi
 
 Se abre Docker Desktop y se espera a que indique que el motor está en ejecución (*Engine running*). Luego, en la terminal 1, se arranca el contenedor de PostgreSQL del curso y se listan los contenedores en ejecución:
 
-```{.bash}
+```{.powershell filename="Terminal 1 (PowerShell)"}
 docker start contenedor_postgis_unal
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 ```
@@ -158,7 +162,7 @@ contenedor_postgis_unal   Up 5 seconds    127.0.0.1:5434->5432/tcp
 
 En la terminal 1 se descarga la imagen oficial de Neo4j, en la versión 5.26.0:
 
-```{.bash}
+```{.powershell filename="Terminal 1 (PowerShell)"}
 docker pull neo4j:5.26.0
 ```
 
@@ -212,10 +216,11 @@ volumes:
 
 ### Arrancar Neo4j
 
-En la terminal 1, desde la carpeta del taller, donde está `docker-compose.yml`:
+En la terminal 1, desde la carpeta del taller, donde está `docker-compose.yml`, se ejecuta `docker compose up -d`. Docker busca el archivo `docker-compose.yml` en la carpeta donde está la terminal, crea el volumen y el contenedor tal como los describe el archivo y deja el contenedor en ejecución en segundo plano (eso indica `-d`), de modo que la terminal queda libre:
 
 ```{bash}
 #| label: docker-levantar-servicios
+#| filename: "Terminal 1 (PowerShell)"
 
 docker compose up -d
 ```
@@ -233,6 +238,7 @@ Que el contenedor esté en ejecución no quiere decir que Neo4j ya responda: en 
 
 ```{bash}
 #| label: docker-verificar-neo4j
+#| filename: "Terminal 1 (PowerShell)"
 
 docker logs contenedor_neo4j_tema04 --tail 3
 ```
@@ -247,7 +253,7 @@ docker logs contenedor_neo4j_tema04 --tail 3
 
 Se comprueba también que los dos complementos quedaron instalados en la carpeta de complementos del contenedor (`/var/lib/neo4j/plugins`, la misma que aparece en el registro al instalar GDS):
 
-```{.bash}
+```{.powershell filename="Terminal 1 (PowerShell)"}
 docker exec contenedor_neo4j_tema04 ls /var/lib/neo4j/plugins
 ```
 
@@ -280,6 +286,8 @@ RETURN gds.version() AS gds, apoc.version() AS apoc
 | Síntoma | Causa probable | Solución |
 |:--|:--|:--|
 | `docker` no se reconoce o aparece `error during connect` | Docker Desktop está cerrado | Abrir Docker Desktop y esperar a *Engine running* |
+| `docker: command not found`, o la terminal empieza con `rstudio@` o `root@` | La terminal es de la ventana de Visual Studio Code conectada al contenedor del curso | Abrir una ventana en Windows (**File > New Window**), abrir en ella la carpeta `taller_tema04` y una terminal nueva |
+| `psql` no se reconoce | La terminal de Windows no encuentra el cliente de PostgreSQL 18 instalado en el curso | Cerrar y abrir Visual Studio Code; si sigue, agregar `C:\Program Files\PostgreSQL\18\bin` a la variable `Path` de Windows, como en la instalación de PostgreSQL del curso |
 | `no configuration file provided` o `no such file or directory` | La terminal no está en la carpeta del taller | Abrir en Visual Studio Code la carpeta `taller_tema04` y abrir de nuevo la terminal |
 | `port is already allocated` para 7474 o 7687 | Otro Neo4j (por ejemplo, Neo4j Desktop) ocupa el puerto | Detener ese Neo4j y repetir `docker compose up -d` |
 | `The container name "/contenedor_neo4j_tema04" is already in use` | Quedó un contenedor anterior con el mismo nombre | `docker rm -f contenedor_neo4j_tema04` y repetir `docker compose up -d` |
@@ -296,6 +304,7 @@ La extensión pgRouting viene en el contenedor del curso, pero se activa en la b
 
 ```{bash}
 #| label: setup-verificar-pgrouting
+#| filename: "Terminal 1 (PowerShell)"
 
 psql -d sig_db_unal -c "CREATE EXTENSION IF NOT EXISTS pgrouting;"
 psql -d sig_db_unal -c "SELECT pgr_version();"
@@ -381,13 +390,13 @@ Los archivos de datos vienen en el paquete del taller:
 
 Los datos se leen desde `data_heavy/import/`, la misma carpeta que Neo4j ve como `/import`. En la terminal 1 se copian ahí los datos de Chapinero. En Windows (PowerShell):
 
-```powershell
+```{.powershell filename="Terminal 1 (PowerShell)"}
 Copy-Item taller/datos/* data_heavy/import/
 ```
 
 En macOS o Linux:
 
-```bash
+```{.bash filename="Terminal 1 (macOS o Linux)"}
 cp taller/datos/* data_heavy/import/
 ```
 
@@ -395,6 +404,7 @@ En la terminal 1 se crea la base de datos del taller:
 
 ```{bash}
 #| label: ddl-crear-base-datos
+#| filename: "Terminal 1 (PowerShell)"
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04;"
 ```
@@ -403,6 +413,7 @@ En la terminal 2 se abre una sesión interactiva de `psql` en esa base, que qued
 
 ```{bash}
 #| label: setup-sesion-psql
+#| filename: "Terminal 2 (PowerShell)"
 
 psql -d bde_tema04
 ```
@@ -983,6 +994,7 @@ La red rural se construye en una base de datos aparte, con el fin de conservar l
 
 ```{bash}
 #| label: ddl-crear-base-rural
+#| filename: "Terminal 1 (PowerShell)"
 
 psql -d sig_db_unal -c "CREATE DATABASE bde_tema04_as;"
 psql -d bde_tema04_as -c "CREATE EXTENSION postgis; CREATE EXTENSION pgrouting;"
@@ -1734,6 +1746,7 @@ Al terminar, se cierra la sesión de `psql` de la terminal 2 con `\q` y, en la t
 
 ```{bash}
 #| label: docker-detener-neo4j
+#| filename: "Terminal 1 (PowerShell)"
 
 docker stop contenedor_neo4j_tema04
 ```
@@ -1742,6 +1755,7 @@ Si no se van a conservar, las dos bases de datos del taller se eliminan en la te
 
 ```{bash}
 #| label: ddl-eliminar-bases-taller
+#| filename: "Terminal 1 (PowerShell)"
 
 psql -d sig_db_unal -c "DROP DATABASE IF EXISTS bde_tema04;"
 psql -d sig_db_unal -c "DROP DATABASE IF EXISTS bde_tema04_as;"

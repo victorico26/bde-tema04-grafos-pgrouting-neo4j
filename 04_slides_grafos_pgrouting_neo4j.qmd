@@ -956,7 +956,7 @@ Explicar qué contenedor es nuevo y qué puertos usa.
 
 ## Instalación 1: copiar el paquete y abrir las terminales {.taller data-tag="Taller · Instalación de Neo4j"}
 
-[Terminal 1 · VS Code]{.donde .term}
+[Terminales 1 y 2 · VS Code en Windows]{.donde .term}
 
 ::: {.codigo style="--tam:32px"}
 
@@ -969,11 +969,11 @@ $env:PGUSER = "profe_unal"; $env:PGPASSWORD = "geomatica2025"
 :::
 
 ::: {.esperado}
-**Resultado esperado:** Carpeta `taller_tema04` abierta en VS Code (**File > Open Folder**) y **dos terminales** de PowerShell (**Terminal > New Terminal**), con las variables definidas en cada una.
+**Resultado esperado:** Carpeta `taller_tema04` abierta en **VS Code de Windows**, no en la ventana conectada al contenedor del curso (**File > New Window** y **File > Open Folder**) y **dos terminales** de PowerShell (**Terminal > New Terminal**), con las variables definidas en cada una.
 :::
 
 ::: notes
-Esperar a que todos vean el resultado antes de pasar al siguiente paso.
+El zip se descomprime con clic derecho, Extraer todo. En el curso cada asistente tiene dos ventanas de VS Code: una en Windows y otra conectada a contenedor_sig_unal (la barra superior dice [Container image_sig_unal...]). El taller se hace en la de Windows: desde la del contenedor no hay docker, la carpeta del taller no está dentro del contenedor y PostgreSQL no responde en localhost:5434. La terminal correcta empieza con PS C:\. Esperar a que todos vean el resultado antes de pasar al siguiente paso.
 :::
 
 ## Instalación 2: comprobar Docker y arrancar PostgreSQL {.taller data-tag="Taller · Instalación de Neo4j"}
